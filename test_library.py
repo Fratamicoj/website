@@ -198,6 +198,45 @@ class LibraryTest(unittest.TestCase):
         self.assertEqual(len(lib.refresh(self.root)),1)
 
 
+    def test_project_guide_updates_only_the_default_library(self):
+        notes = self.root.parent/"PROJECT.md"
+        start = "Personal introduction\n<!-- family-summary:start -->"
+        end = "<!-- family-summary:end -->\nPersonal decisions\n"
+        notes.write_text(start+"\nOld numbers\n"+end)
+        (self.root/"Places.csv").write_text(
+            "place,latitude,longitude,radius_km,timezone,layout,winter_from,summer_from,gap_days\n"
+            "Peak | Lake,42,9,20,Europe/Paris,seasonal,11,5,4\n")
+        (self.tracks/"a.gpx").write_bytes(gpx("2025-12-31"))
+        (self.tracks/"b.gpx").write_bytes(gpx("2026-01-01"))
+        with patch.object(lib, "HERE", notes.parent):
+            lib.refresh(self.root)
+            self.assertIn("Old numbers",notes.read_text())
+            with patch.object(lib, "DEFAULT", self.root):
+                lib.refresh(self.root)
+                first=notes.read_text()
+                self.assertTrue(first.startswith(start))
+                self.assertTrue(first.endswith(end))
+                self.assertNotIn("Old numbers",first)
+                self.assertIn(r"| Peak \| Lake | Winter | 2025–26 | 1 | 2 |",first)
+                self.assertNotIn("a.gpx",first)
+                (self.tracks/"c.gpx").write_bytes(gpx("2026-07-01"))
+                lib.refresh(self.root)
+                second=notes.read_text()
+                self.assertIn("3 mapped outings",second)
+                self.assertIn("Summer & fall | 2026 | 1 | 1",second)
+                with patch.object(lib.project_notes,"write") as write_notes:
+                    lib.refresh(self.root)
+                    write_notes.assert_not_called()
+
+    def test_guide_marker_error_keeps_manual_edits(self):
+        notes=self.root.parent/"PROJECT.md"
+        for original in ("Notes\n","<!-- family-summary:end -->\n<!-- family-summary:start -->\n"):
+            notes.write_text(original)
+            with self.assertRaises(ValueError):
+                lib.project_notes.update(notes,self.root/"Catalog")
+            self.assertEqual(notes.read_text(),original)
+
+
     def test_many_years_gps(self):
         import datetime
         start=datetime.date(2011,1,1)

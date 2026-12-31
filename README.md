@@ -1,5 +1,7 @@
 # The Long Way
 
+Start with [PROJECT.md](PROJECT.md) for the current family library, destination decisions, and what remains before publishing. Refreshing the default library updates the counts in that guide locally.
+
 A family travel journal for cycling, skiing, and hiking trips. Open [index.html](index.html) locally in a browser to see eight sample trips. Try Corsica to explore three rides and the photos along each route. The example GPS paths come from published routes and piste data. The images, dates, and photo placements illustrate what an album could look like. See **Map sources** in the journal for credits.
 
 ## Working on the website

@@ -28,6 +28,7 @@ from strava_sync import feed_html, write
 import history
 import cluster
 import destinations
+import project_notes
 from tracks import EXT, UTC, Track, compare, dist, load_track, when
 
 HERE = Path(__file__).resolve().parent
@@ -634,6 +635,12 @@ def refresh(root,zone=None):
     write(root/"Library.html",catalog_page(root,groups,shots,trips,warnings,entries,dates).encode())
     if trips:
         write(catalog/"generated",b"journal")
+    # Separate libraries and test fixtures must not change the family's project notes.
+    if root.resolve() == DEFAULT.resolve():
+        try:
+            project_notes.update(HERE/"PROJECT.md", catalog)
+        except (OSError, ValueError, csv.Error) as err:
+            print(f"Library rebuilt. Could not update PROJECT.md ({err}).", file=sys.stderr)
     print(f"{len(source_names)} recordings, {len(skipped)} without a GPS path, {len(groups)} outings, "
           f"{len(trips)} visit maps, {sum(map(len,shots.values()))} linked media, {len(warnings)} review items.")
     print(root/"Library.html")
