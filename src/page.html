@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1a1a">
+<title>The Long Way • Our travel journal</title>
+<!--
+THE LONG WAY | Personal trip journal. Everything works without a server.
+For the Strava sync script, see "TRIP FEED" near the end of this file.
+Change the name and introduction here. No framework or build step needed.
+-->
+<style>
+*{box-sizing:border-box}
+:root{--paper:#fbfaf6;--ink:#192e29;--gold:#ffcc63;--green:#1c3e35;--soft:#eff0e9;--line:#d9dcd3;--pad:max(6.2vw,calc((100vw - 1696px)/2));--serif:Georgia,'Times New Roman',serif}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 'Avenir Next',-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;-webkit-font-smoothing:antialiased}
+html{scroll-behavior:smooth}
+body:has(dialog[open]){overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,a.btn{border:0;margin:0;cursor:pointer;padding:0;background:none;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #d98221;outline-offset:4px}
+a{color:inherit;text-underline-offset:4px}
+img,video{display:block;max-width:100%}
+h1,h2,h3,p,figure{margin:0}
+h1,h2,h3{font-family:var(--serif);font-weight:400;line-height:1.06;letter-spacing:-.045em}
+h2{font-size:clamp(2.25rem,3.55vw,4rem)}
+h3{font-size:clamp(1.7rem,2.2vw,2.5rem)}
+[hidden]{display:none!important}
+.ic{width:1.25em;height:1.25em;display:inline-block;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.row,.btn,.round,.stat,.brand{display:flex;align-items:center}
+.row{justify-content:space-between;gap:18px}
+.btn,.round{justify-content:center;font-size:.94rem;gap:10px;font-weight:600;border-radius:100px;transition:background .22s,transform .22s,color .22s,border-color .22s}
+.btn{min-height:50px;padding:0 24px;white-space:nowrap}
+.btn:hover,.round:hover{transform:translateY(-2px)}
+.round{width:44px;height:44px;border:1px solid #ffffff91}.round .ic{width:22px;height:22px}
+.gold{background:var(--gold);color:#162722}.gold:hover{background:#ffda8c}
+.primary{background:var(--green);color:white}.primary:hover{background:#305f50}
+.line{border:1px solid var(--line)}.line:hover,.close:hover{background:#e7ebe4}
+nav{position:absolute;left:var(--pad);right:var(--pad)}
+nav{top:0;height:clamp(84px,7vw,112px);z-index:5}
+.brand{gap:12px;font:600 clamp(1.5rem,2vw,2.05rem)/1 var(--serif);letter-spacing:-.048em;text-decoration:none;white-space:nowrap}
+.logo{width:53px;height:44px}
+.links{gap:clamp(24px,3.15vw,60px);font-size:.98rem;font-weight:500}
+.links>a,.links>button{position:relative;text-decoration:none;padding:8px 0}
+.links>a:after,.links>button:after{content:"";position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--gold);transform:scaleX(0);transition:transform .2s}
+.links>a:hover:after,.links>a.active:after,.links>button:hover:after{transform:scaleX(1)}
+.smallcaps{display:flex;align-items:center;gap:10px;font-size:.81rem;letter-spacing:.175em;font-weight:650;text-transform:uppercase;line-height:1.4}
+h1{overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;padding-bottom:0.065em;font-size:clamp(4rem,7.55vw,9.3rem);margin:14px 0 23px -.043em;letter-spacing:-.058em;text-wrap:balance;line-height:1.04}
+.stats{display:flex;flex-wrap:wrap;align-items:center;gap:0;font-weight:500}
+.stat{gap:9px;line-height:1.3;font-size:clamp(.94rem,1.17vw,1.22rem);white-space:nowrap}
+.stat .ic{width:1.32em;height:1.32em}
+.stat+.stat:before{content:"";width:1px;height:1em;background:currentColor;opacity:.43;margin:0 10px 0 18px}
+#trips{padding:clamp(42px,4vw,80px) var(--pad) 65px}
+.sectionTop{margin-bottom:30px;align-items:center}
+.filters{display:flex;gap:10px}.filters button{min-height:42px;font-size:.93rem;gap:8px;border:1px solid #d5d9cf;padding:0 19px;font-weight:500}
+.filters .ic{width:19px;height:19px}
+.filters button:hover{border-color:var(--ink)}
+.filters button[aria-pressed=true]{color:white;background:var(--green);border-color:var(--green)}
+#cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 24px}
+.card{text-align:left;display:block;min-width:0}
+.cardImg{background:#d4dfd5;aspect-ratio:1.56;position:relative;overflow:hidden;border-radius:15px}
+.cardImg img,.cardImg video{width:100%;height:100%;object-fit:cover;transition:transform .55s;object-position:65% center}
+.card:hover img{transform:scale(1.05)}
+.badge{position:absolute;top:16px;left:16px;display:flex;align-items:center;background:#fffefaed;backdrop-filter:blur(10px);border-radius:24px;padding:6px 12px;gap:6px;font-size:.83rem;font-weight:600}
+.card h3{margin:17px 0 7px;overflow-wrap:anywhere}
+.meta{display:flex;align-items:center;gap:9px;font-size:.92rem;color:#55655e;flex-wrap:wrap}.meta span{color:#799389}
+footer{margin:0 var(--pad);border-top:1px solid var(--line);padding:30px 0 42px}
+footer .brand{font-size:1.44rem}
+footer .logo{width:42px}
+footer p{font-size:.88rem;color:#506059}
+footer .btn{min-height:43px}
+#menu{display:none}
+dialog{background:var(--paper);color:var(--ink);border:0;border-radius:22px;padding:0;max-width:calc(100% - 32px);max-height:92svh;overscroll-behavior:contain;width:640px;box-shadow:0 20px 100px #011d2440}
+dialog::backdrop{background:#081718ba;backdrop-filter:blur(7px)}
+.close{position:absolute;z-index:6;right:18px;top:18px;width:40px;height:40px;border:1px solid #dcded8;background:#fff;color:var(--ink)}
+#about img{width:100%;height:245px;object-fit:cover}
+.padded{padding:clamp(22px,3vw,42px)}
+.padded p{margin-top:15px;line-height:1.65}
+.padded h2{font-size:2.5rem}
+.padded p.note,.note{font-size:.87rem;color:#53665b}
+#about .btn{margin-top:21px}
+
+@media(max-width:940px){
+:root{--pad:5vw}#cards{grid-template-columns:repeat(2,minmax(0,1fr))}.links{gap:24px}.stat+.stat:before{margin:0 4px 0 12px} .filters button{padding:0 15px}
+}
+@media(max-width:740px){
+nav{height:76px}.brand{font-size:1.47rem;gap:9px}.logo{width:44px}#menu{display:flex;width:40px;height:40px;border:0;background:#122f3345}
+.links{display:none;position:absolute;top:68px;right:0;background:var(--green);padding:18px 26px;border-radius:18px;box-shadow:0 18px 48px #07181059;align-items:stretch;gap:9px}
+.links.open{display:flex;flex-direction:column}.links>a,.links>button{text-align:left}
+.stat{font-size:.85rem;gap:5px}.stat+.stat:before{margin:0 4px 0 9px}.stat .ic{width:17px;height:17px}
+.sectionTop{align-items:flex-start;flex-direction:column;gap:19px;margin-bottom:22px}
+#trips{padding-top:32px;padding-bottom:35px}.filters{gap:6px}.filters button{font-size:.84rem;gap:5px;min-height:39px;padding:0 13px}.filters .ic{width:16px;height:16px}#cards{gap:30px 16px}.card h3{margin-top:13px}.meta{font-size:.85rem}
+footer{flex-wrap:wrap}footer p{order:3}
+}
+@media(max-width:580px){#cards{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:390px){.filters button{padding:0 10px}.stat{font-size:.79rem}.stat+.stat:before{margin:0 2px 0 7px}.stat{gap:4px}}
+@media(max-width:350px){.filters button{padding:0 8px}.filters .ic{display:none}.stat:last-child{display:none}}
+@media(prefers-reduced-motion:reduce){*,html{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+/* MORESTYLES */
+/* ATLASSTYLE */
+/* NEWSTYLE */
+</style>
+</head>
+<body>
+<header id="home">
+<nav class="row" aria-label="Main">
+<a href="#home" class="brand"><svg class="logo" viewBox="0 0 60 43" fill="none" aria-hidden="true"><circle fill="#ff8954" cx="38" cy="11.5" r="8"/><g stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.6"><path d="m2 34 19-26 13 18 7-7 17 15M18 33l10-14m3 16 11-12 4 6"/><path d="M3 40c16-7 37-5 54 0" stroke-width="2"/></g></svg><span>The <i>Long</i> Way</span></a>
+<div class="row links" id="links">
+<a class="active" id="goMap" href="#home">World map</a><a id="goTrips" href="#trips">Trips</a><button id="bio">About us</button>
+<button class="round" id="searchNav" aria-label="Search trips"><svg class="ic" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button></div>
+<button id="menu" class="round" aria-controls="links" aria-label="Open navigation" aria-expanded="false"><i data-icon="menu"></i></button>
+</nav>
+</header>
+<div id="landing">
+<section id="atlas" aria-label="World map of our trips">
+<div class="cinema"><img id="still" fetchpriority="high" alt=""></div>
+<div id="captionBlock"><div id="coverType" aria-live="polite" aria-atomic="true"></div>
+<div class="cue">
+<button id="enterTrip" class="btn"><i data-icon="map"></i>Explore trip</button>
+<button id="playFeature" class="btn"><span><i data-icon="play"></i></span> Replay</button>
+</div></div>
+<div id="mapBox">
+<div id="globe"><canvas id="world" aria-hidden="true"></canvas><div id="markers"></div></div>
+<div id="feature"></div>
+</div>
+<div class="mapControls" id="scaleWorld" hidden><button aria-label="Zoom in on world map" id="more"><i data-icon="plus"></i></button><button aria-label="Zoom out of world map" id="less"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button aria-label="Reset world map" id="reset"><i data-icon="expand"></i></button></div>
+<div class="atlasBar row">
+<div id="browseTrips">
+<button class="round" id="earlier" aria-label="Previous destination"><i data-icon="prev"></i></button>
+<button class="round" id="later" aria-label="Next destination"><i data-icon="next"></i></button>
+<div class="folio"><span id="idx"></span><span class="folioLine"><i id="pace"></i></span><span id="max"></span></div>
+</div>
+<button id="fullAtlas" aria-expanded="false"><i data-icon="expand"></i> Expand map</button>
+</div>
+</section>
+<main id="trips"><div class="row sectionTop"><h1>Our <i>trips</i></h1><div class="filters" role="group" aria-label="Filter trips by activity" id="filters"></div></div>
+<div id="searchbar" hidden><input type="search" hidden id="find" aria-label="Search trips" placeholder="Search by place, trip, or year"><button id="clearSearch" class="round" aria-label="Close search"><i data-icon="close"></i></button></div>
+<div id="cards"></div></main>
+</div>
+
+<main id="detail" hidden>
+<div class="tripHero"><img id="tripImage" alt=""><div class="heroCopy">
+<a class="crumb" href="#trips"><i data-icon="prev"></i> All trips</a>
+<div><div id="tripMeta" class="smallcaps"></div><h1 id="tripName"></h1><div class="stats" id="tripStats"></div></div></div><button id="albumShortcut" aria-label="Jump to photos"></button>
+</div>
+<div class="tripContent">
+<div class="row sectionTop routeTop"><h2 id="routeHeading">Our routes</h2><div class="row miniButtons"><button class="btn line" id="editLocal">Edit trip</button><button id="replay" class="btn primary"><i data-icon="play"></i><span id="replayLabel">Replay trip</span></button></div></div>
+<div class="itinerary">
+<div id="mapPanel"><div id="geoLayer"></div>
+<div class="mapControls"><button id="routePlus" aria-label="Zoom in"><i data-icon="plus"></i></button><button id="routeMinus" aria-label="Zoom out"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="fit" aria-label="Fit all routes"><i data-icon="expand"></i></button></div>
+<div class="north">N<svg viewBox="0 0 18 23" width="16" height="19"><path d="M9 1 17 22 9 17 1 22Z" fill="#20473f"/><path d="M9 3 15 19 9 15Z" fill="#fff"/></svg></div>
+<div id="scale"></div><button id="showCredits">Map sources</button></div>
+<aside id="legs"><div class="row"><strong id="legCount"></strong><button id="seeAll" class="under">Show all</button></div><div id="legList"></div><div id="highlight" aria-live="polite"></div></aside>
+</div>
+<div class="sourceRow"><span id="tripNote"></span><button class="under" id="downloadHere" hidden>Save trip as HTML</button><button class="under" id="routeFile">Download trip GPX</button></div>
+<div class="row sectionTop albumTop"><h2 id="photoHeading">Trip photos</h2><div class="row"><button id="allPics" class="under">View all photos</button><span class="note" id="albumTotal"></span></div></div>
+<div id="album"></div>
+<div class="row endLinks"><a href="#home" class="btn line"><i data-icon="map"></i>World map</a><button id="another" class="btn primary">Next trip</button></div>
+</div>
+</main>
+<footer class="row"><a class="brand" id="homeLink" href="#home"></a><p id="demo">Sample trips with real routes and AI-generated photos.</p><div class="row"><button class="under" id="sources">Map sources</button><button class="btn line" id="add"><i data-icon="plus"></i>Add trip</button></div></footer>
+<dialog id="credits"><button class="close round" aria-label="Close"><i data-icon="close"></i></button><section class="padded"><h2>Map sources</h2><div id="creditBody"></div></section></dialog>
+<dialog id="nearby"><button class="close round" aria-label="Close"><i data-icon="close"></i></button><section class="padded"><h2>Nearby trips</h2><div id="locationList"></div></section></dialog><dialog id="about" aria-label="About us"><button class="round close" aria-label="Close"><i data-icon="close"></i></button><img id="aboutPic" alt="Trip cover"><section class="padded"><h2>About us</h2><p>We’re happiest on a trail, on two wheels, or on skis. One of us has pedaled across the United States. When we ride together, sometimes we share a tandem.</p><p>This is our family photo album. Choose a place on the map to see the routes we took, the views we stopped for, and, inevitably, the snacks.</p><button class="btn primary" id="browse">Browse trips</button><p class="note" id="aboutDemo">This preview pairs published routes with illustrative photos.</p></section></dialog>
+<!-- DIALOGS -->
+<script id="tripFeed" type="application/json">[]</script>
+<script>
+"use strict";
+const pristine="<!doctype html>\n"+document.documentElement.outerHTML;
+const $=id=>document.getElementById(id);
+const glyph={
+play:'<path fill="currentColor" stroke="none" d="M5.5 4.5Q5.5 1.9 8 3.2L21 10.6Q23.2 12 21 13.4L8 20.8Q5.5 22.1 5.5 19.5Z"/>',
+pause:'<path stroke-width="4" d="M8 5v14M16 5v14"/>',
+pin:'<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/>',
+map:'<path d="m2 5 6-2 8 3 6-2v15l-6 2-8-3-6 2zM8 3v15M16 6v15"/>',
+photos:'<rect x="5" y="3" width="17" height="15" rx="2.5"/><circle cx="10" cy="8" r="1.5"/><path d="m6 16 4-4 3 2 4-5 5 5M2 7v11a3 3 0 0 0 3 3h13"/>',
+Hiking:'<circle cx="13" cy="3.6" r="1.8"/><path d="m8 21 3.5-7 1-7 3 4H19M11.5 14l4 3v5M18.5 8.5l1.5 13M8 7l-2 6 2 .6 2-6z"/>',
+Biking:'<circle cx="5" cy="16.5" r="4"/><circle cx="19" cy="16.5" r="4"/><path d="m5 16.5 4-8.5 4 8.5H5Zm8 0 4-9.5m-8 1h8m2 8.5L16.5 5H14M7 5.5h4"/>',
+Skiing:'<circle cx="14.5" cy="3.7" r="1.8"/><path d="m12 7-5 4 7 3-4 5m2-12 4 4 4-1M2 6l14 5M2 16l16 6q2 .6 3-1"/>',
+route:'<circle cx="5.5" cy="18" r="3"/><circle cx="18.5" cy="5.5" r="3"/><path d="M8.5 18h10a3 3 0 0 0 0-6H6a3.25 3.25 0 0 1 0-6.5h9.5"/>',
+mountain:'<path d="M1 19 10 4l5 8 3-4 5 11H1Zm6-10 3 3 2.5-3m0 7 2.5-4"/>',
+time:'<circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/>',
+prev:'<path d="m15 6-6 6 6 6"/>',next:'<path d="m9 6 6 6-6 6"/>',
+close:'<path d="m6 6 12 12M6 18 18 6"/>',plus:'<path d="M12 4v16M4 12h16"/>',menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',
+expand:'<path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/>',
+camera:'<rect x="2" y="6" width="20" height="15" rx="3"/><circle cx="12" cy="13.5" r="4"/><path d="m7 6 2-3h6l2 3"/>'
+};
+const icon=name=>'<svg aria-hidden="true" class="ic" viewBox="0 0 24 24">'+glyph[name]+'</svg>';
+document.querySelectorAll('[data-icon]').forEach(i=>i.outerHTML=icon(i.dataset.icon));
+$('homeLink').innerHTML=document.querySelector('.brand').innerHTML;
+const mediaAssets=/* ASSETS */{};
+const asset=name=>mediaAssets[name]||name+'.webp';

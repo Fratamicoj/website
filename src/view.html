@@ -1,0 +1,28 @@
+<dialog id="visit" aria-labelledby="vTitle">
+<button class="round close" aria-label="Close trip"><i data-icon="close"></i></button>
+<div class="vHead"><div><span class="smallcaps" id="vPlace"></span><h2 id="vTitle"></h2></div><div id="vStats" class="stats"></div></div>
+<div class="story">
+<div id="stage"><div id="frame"></div><div id="desc"></div><button class="round" id="bigger" aria-label="View in gallery"><i data-icon="expand"></i></button></div>
+<div class="routePane">
+<div class="row paneTop"><strong id="mile"></strong><span id="height"></span></div>
+<svg id="plot" viewBox="0 0 500 310" role="img" aria-label="Route with photo stops"></svg>
+<div class="row paneBottom"><span id="mapLabel"></span><span>↑ N</span></div>
+</div></div>
+<div class="transport"><button class="round primary" id="run" aria-label="Play route"></button><div class="profile">
+<svg id="elev" viewBox="0 0 1000 70" preserveAspectRatio="none"></svg><input aria-label="Distance along route" type="range" min="0" max="10000" step="1" id="seek">
+<div class="row"><span>0 mi</span><span>Drag to explore</span><span id="total"></span></div></div>
+<button id="speed" class="btn line" aria-label="Change replay speed">1×</button>
+</div><div id="moments" aria-label="Moments along the route"></div>
+<p class="note" id="exportWarn" hidden>Saved HTML includes the GPS route and original media. Check locations and metadata before sharing.</p><div id="localActions" class="row" hidden><button class="btn line" id="editTrip">Edit trip</button><button class="btn line" id="downloadTrip">Save trip as HTML</button></div>
+</dialog>
+<dialog id="creator" aria-labelledby="makeTitle"><button class="round close" aria-label="Close trip editor"><i data-icon="close"></i></button>
+<form class="padded" id="builder"><h2 id="makeTitle">Add a trip</h2>
+<p style="margin:10px 0 20px" class="note">Files stay in this browser. Choose several routes from the same trip to keep them together.</p>
+<div class="pick" id="dropzone"><i data-icon="route"></i><b>Drop routes, photos, and videos here</b><span class="note">GPX, TCX, trip JSON, JPEG, PNG, WebP, MOV, or MP4</span><label class="btn primary">Choose files<input id="files" type="file" multiple accept=".gpx,.tcx,.gz,.json,image/*,video/*"></label></div>
+<div role="status" id="report"></div>
+<div id="review" hidden>
+<div class="fields"><label>Trip name<input id="name" required maxlength="90" placeholder="A week in Corsica"></label><label>Activity<select id="kind"><option>Hiking</option><option>Biking</option><option>Skiing</option></select></label><label>Place<input id="where" maxlength="90" placeholder="Corsica, France"></label><label>Date<input type="date" id="when"></label></div>
+<div id="placements"></div>
+<div class="row saveRow"><button type="button" id="removeTrip" hidden>Remove trip</button><button class="btn primary" id="saveTrip">Save trip</button></div></div>
+<details><summary>Using a Strava export</summary><p class="note">Choose a GPX file and the original photos. Photos with location or time information are matched to the track. Check the mile markers and adjust them before saving. You can add more pictures later from Edit trip.</p><p class="note">For an automated collection, a script can supply a trips.json file alongside this page. The format is documented under TRIP FEED in the HTML source.</p></details>
+</form></dialog>

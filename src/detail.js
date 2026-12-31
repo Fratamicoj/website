@@ -1,0 +1,236 @@
+
+let mapZoom=1,panX=0,panY=0,viewInfo=null,filterPhotos=false,focusPhoto=-1;
+function extent(points){
+ let s=90,n=-90,w=180,e=-180;
+ for(let [lat,lon] of points){s=Math.min(lat,s);n=Math.max(lat,n);w=Math.min(lon,w);e=Math.max(lon,e)}
+ return {s,n,w,e}
+}
+function projector(t,w,h){
+ const island=t.id==='corsica'&&t.demo,mm=t.id==='mammoth'&&t.demo;
+ const points=selected<0?t.points:t.routes[selected].points;
+ let {s,n,e,w:west}=extent(points);
+ if(island&&selected<0){s=41.325;n=43.03;west=8.53;e=9.57}
+ let lat0=(s+n)/2,lon0=(e+west)/2,ratio=Math.cos(lat0*rad);
+ const scale=Math.min((w-(w<480?80:162))/(Math.max(e-west,.00001)*ratio),(h-(island&&selected<0?39:106))/Math.max(n-s,.00001))*mapZoom;
+ const project=p=>[w/2+panX+(p[1]-lon0)*ratio*scale,h/2+panY+(lat0-p[0])*scale];
+ const path=(pts,swap=false)=>{let d='';const step=Math.ceil(pts.length/8000);for(let i=0;i<pts.length;i++){if(i%step!==0&&i!==pts.length-1)continue;let p=pts[i],[x,y]=project(swap?[p[1],p[0]]:p);d+=(i?'L':'M')+round(x)+' '+round(y)}return d};
+ return {project,scale,ratio,path,island,mm}
+}
+function makeMap(){
+ if(!trip||$('detail').hidden)return;
+ const t=trip,layer=$('geoLayer'),w=layer.clientWidth,h=layer.clientHeight;
+ if(!w||!h)return;
+ const {project,scale,ratio,path,island,mm}=projector(t,w,h);
+ viewInfo={scale,project};
+ const small=w<510;
+ let base='',text='',geometry='',markers='',pointsHtml='';
+ let fill=island?'#cce4e9':mm?'#ecf2f4':'#f0f2e9';
+ const parts=t.routes;
+ $('mapPanel').classList.toggle('isle',island);
+ function word(name,pos,side='middle',size=13,cls=''){
+  const [x,y]=pos;
+  if(x<6||x>w-6||y<8||y>h-5)return '';
+  let start=side==='middle'?x-name.length*size*.26:side==='end'?x-name.length*size*.54:x;
+  if(start<3||start+name.length*size*.53>w-3){side=x<w/2?'start':'end'}
+  return `<text x="${x}" y="${y}" dy=".34em" text-anchor="${side}" font-size="${size}" fill="#233f3a" stroke="#fffdf0" stroke-width="3.4" stroke-linejoin="round" paint-order="stroke" font-weight="600" ${cls}>${esc(name)}</text>`
+ }
+ if(island){
+  const land=geo.corsica.map(r=>path(r,true)+'Z').join('');
+  const [x,y]=project([43.074,8.365]);
+  base=`<defs><clipPath id="coast"><path d="${land}"/></clipPath>
+  <radialGradient id="sea" cx="48%" cy="44%" r="73%"><stop stop-color="#247b7b"/><stop offset=".53" stop-color="#14525b"/><stop offset="1" stop-color="#0b303e"/></radialGradient>
+  <linearGradient id="lime" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#d7e6bb"/><stop offset="1" stop-color="#e4d29a"/></linearGradient>
+  </defs>
+   <rect width="${w}" height="${h}" fill="url(#sea)"/>
+   ${[210,152,105,72,43,24,12,5].map((width,k)=>`<path d="${land}" fill="none" stroke="#86ebe0" stroke-opacity="${.025+k*.007}" stroke-width="${width}" stroke-linejoin="round"/>`).join('')}
+   <path d="${land}" fill="url(#lime)" stroke="#e5e5cd" stroke-width="2.5" stroke-linejoin="round"/>
+   <g clip-path="url(#coast)"><image href="${geo.terrain}" x="${x}" y="${y}" width="${1.421*ratio*scale}" height="${1.786*scale}" preserveAspectRatio="none" style="filter:saturate(.49) contrast(1.23);opacity:.8"/></g>
+   <path d="${land}" fill="none" stroke="#dddfc4" stroke-width=".8"/>`;
+
+  if(!small&&selected<0&&mapZoom===1){
+   base+=`<g fill="#caf0ed" opacity=".71" font-size="15" font-family="Georgia" font-style="italic" text-anchor="middle" letter-spacing="1.1"><text x="${w*.17}" y="${h*.6}" transform="rotate(-12 ${w*.17} ${h*.6})">Mediterranean Sea</text><text x="${w*.845}" y="${h*.37}">Tyrrhenian Sea</text></g>`
+  }
+  const towns=[['Bastia',42.674,9.444,1,-4],['Calvi',42.56,8.757,-1,-6],['Ajaccio',41.927,8.741,-1,6],['Porto-Vecchio',41.595,9.275,1,6],['Corte',42.306,9.15,-1,2],['Porto',42.266,8.697,-1,-5],['Aléria',42.103,9.515,1,-13],['Bonifacio',41.39,9.16,-1,1],['Piana',42.239,8.636,-1,6],['Vizzavona',42.128,9.135,-1,1],['Ghisonaccia',42.016,9.404,1,3]];
+  for(let [i,[name,a,b,side,dy]] of towns.entries()){
+   if((i===4&&small&&selected<0&&mapZoom<1.6)||(i===6&&selected===-1&&mapZoom<1.7)||(i>=8&&selected===-1&&mapZoom<1.7)||(small&&i>4&&selected===-1&&mapZoom<1.7))continue;
+   if(i===5&&mapZoom>=1.7)dy=-10;
+   if(selected>=0&&i===0)dy=-12;
+   if(selected===2&&i===5)dy=-4;
+   const [u,v]=project([a,b]),major=i<4;
+   if(u<0||u>w||v<0||v>h)continue;
+   const size=major?(small?12:14):12;
+   let align=side>0?'start':'end';
+   let X=u+side*10,Y=v+dy;
+   if(side===1&&X+name.length*size*.55>w-4){X=u-9;align='end'}
+   if(side===-1&&X-name.length*size*.55<4){X=u+9;align='start'}
+   text+=`<circle cx="${u}" cy="${v}" r="${major?4.6:3.2}" fill="#233f39" stroke="#fff" stroke-width="1.6"/>`+word(name,[X,Y],align,size)
+  }
+ }else{
+  const space=small?38:52;
+  let gr='';
+  for(let i=panX%space;i<w;i+=space)gr+=`M${i} 0V${h}`;
+  for(let i=panY%space;i<h;i+=space)gr+=`M0 ${i}H${w}`;
+  base=`<path d="${gr}" stroke="#62877b" stroke-opacity=".105" fill="none"/>`;
+  if(mm){
+   base+=`<g stroke="#a8bdcc" stroke-width="1.4" fill="none">${geo.mt.map(a=>`<path d="${path(a[1])}"/>`).join('')}</g>`;
+   for(let [name,a,b] of [['Main Lodge',37.6506,-119.036],['Canyon Lodge',37.645,-119.002],['Summit',37.6304,-119.034],['Eagle Lodge',37.6366,-118.99]]){
+    let [x,y]=project([a,b]);text+=word(name,[x,y-15],'middle',12)
+   }
+  }else{
+   const places={
+    'mont-blanc':[['Les Houches',45.89,6.797],['Courmayeur',45.792,6.97],['Chamonix',45.925,6.87],['Mont Blanc',45.833,6.865],['Champex-Lac',46.029,7.116]],
+    'milford':[['Sandfly Point',-44.684,167.903],['Lake Te Anau',-44.9,167.89],['Mackinnon Pass',-44.795,167.77]],
+    'patagonia':[['Las Torres',-50.945,-72.95],['Paine Grande',-51.07,-73.093],['Lago Grey',-50.99,-73.176]],
+    'fuji':[['Mount Fuji',35.361,138.727],['Gotemba Trail',35.344,138.756]],
+    'dolomites':[['Passo Rolle',46.296,11.787],['Lake Fedaia',46.45,11.87]],
+    'zermatt':[['Stellisee',46.013,7.8],['Grindjisee',46.012,7.79],['Sunnegga',46.017,7.769]]
+   };
+   for(const [name,a,b] of places[t.id]||[]){const [x,y]=project([a,b]);text+=word(name,[x,y-15],'middle',12)}
+   if(!t.demo){
+    let p=(selected<0?t:parts[selected]).points,first=project(p[0]),last=project(p.at(-1));
+    text+=word('Start',[first[0],first[1]-19]);
+    if(Math.hypot(first[0]-last[0],first[1]-last[1])>35)text+=word('Finish',[last[0],last[1]+19])
+   }
+  }
+ }
+ const order=parts.map((_,i)=>i).sort((a,b)=>Number(a===selected)-Number(b===selected));
+ for(let i of order){
+  const r=parts[i],d=path(r.points),on=i===selected,dim=selected!==-1&&!on;
+  let thick=on?6:small?3.75:4.8;
+  geometry+=`<g class="trace" data-leg="${i}" role="button" tabindex="0" aria-label="${esc(r.title)}" fill="none" stroke-linecap="round" stroke-linejoin="round"><title>${esc(r.title)} · ${fmtMile(r,1)}</title><path d="${d}" stroke="transparent" stroke-width="21"/><path class="casing" d="${d}" stroke="white" stroke-width="${thick+3}" opacity="${dim?.35:.96}"/><path class="colored" d="${d}" stroke="${r.color}" stroke-width="${thick}" opacity="${dim?.42:1}"/></g>`;
+  if(selected===-1&&parts.length>1){
+   const v=byDistance(r.points,r.dist,island?[.47,.58,.29][i]:.52);
+   const [a,b]=project(v);let dx=island?(i===0?1:-1)*(small?(i===1?29:33):53):0,dy=island?(i===1?(small?-29:10):0):0;
+   if(a+dx>w-16||a+dx<16)dx=0;
+   markers+=`<g class="tag" data-leg="${i}" transform="translate(${a},${b})" style="cursor:pointer"><path d="M0 0L${dx} ${dy}" stroke="${r.color}" stroke-width="1.8"/><circle cx="${dx}" cy="${dy}" r="${small?12:14}" stroke="white" stroke-width="2.5" fill="${r.color}"/><text x="${dx}" y="${dy}" dy=".35em" fill="white" text-anchor="middle" font-size="13" font-weight="700">${i+1}</text></g>`
+  }
+ }
+ if(selected>=0||parts.length===1){
+  const r=parts[Math.max(0,selected)],occupied=[];
+  const photos=t.media.map((m,i)=>[m,i]).filter(([m])=>m.at!=null&&m.routeIndex===r.routeIndex);
+  if(focusPhoto>=0)photos.sort((a,b)=>Number(b[1]===focusPhoto)-Number(a[1]===focusPhoto));
+  for(const [m,i] of photos){
+   const f=clamp((m.at-r.start)/(r.end-r.start||1));
+   const [px,py]=project(byDistance(r.points,r.dist,f));
+   if(px<3||px>w-3||py<3||py>h-3)continue;
+   let loc;
+   for(const [dx,dy] of [[1,-.35],[-1,-.55],[1,.65],[-1,.8],[0,1.1],[0,-1.1]]){
+    let l=px+dx*(small?49:78),y=py+dy*(small?46:66);
+    if(l<35||l>w-35||y<35||y>h-35||occupied.some(([x,v])=>Math.hypot(x-l,v-y)<(small?52:69)))continue;
+    loc=[l,y];break
+   }
+   if(!loc||occupied.length>9)continue;
+   occupied.push(loc);
+   markers+=`<g pointer-events="none"><path d="M${px} ${py}L${loc[0]} ${loc[1]}" stroke="${island?'#fff9ec':'#253a33'}" stroke-width="1.5"/><circle cx="${px}" cy="${py}" r="5.8" fill="${r.color}" stroke="white" stroke-width="2"/></g>`;
+   pointsHtml+=`<button class="geoPhoto" data-index="${i}" style="left:${loc[0]}px;top:${loc[1]}px;${focusPhoto===i?'outline:4px solid #ffc152;z-index:5':''}" aria-label="${esc(m.title)}" title="${esc(m.title)}">${visual(m)}</button>`
+  }
+ }
+ if(island&&w>592&&selected===-1&&mapZoom===1){
+  for(const [k,x1,y1] of [[8,.224,.18],[5,.231,.789],[0,.793,.732]]){
+   const m=t.media[k],r=parts[m.routeIndex];
+   const f=clamp((m.at-r.start)/(r.end-r.start||1)),[px,py]=project(byDistance(r.points,r.dist,f));
+   const ex=w*x1,ey=h*y1;
+   markers+=`<g pointer-events="none"><path d="M${px} ${py}L${ex} ${ey}" stroke="#ffffed" stroke-width="1.2" stroke-dasharray="3 3"/><circle cx="${px}" cy="${py}" r="4.6" fill="${r.color}" stroke="white" stroke-width="2"/></g>`;
+   pointsHtml+=`<button class="geoPhoto polaroid" data-index="${k}" style="left:${ex}px;top:${ey}px;--rot:${k===8?-6:k===5?4:-4}deg" aria-label="${esc(m.title)}" title="${esc(m.title)}">${visual(m)}</button>`
+  }
+ }
+
+ layer.innerHTML=`<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" aria-label="Interactive route map of ${esc(t.title)}"><rect width="${w}" height="${h}" fill="${fill}"/>${base}${geometry}<g pointer-events="none">${text}</g>${markers}</svg>${pointsHtml}`;
+ let unit=scale/69.094,feet=unit>95;
+ const q=feet?unit/5280:unit;
+ let val=[.01,.02,.05,.1,.2,.5,1,2,5,10,20,50,100,200,500,1000,2000,5000,10000,25000].filter(n=>n*q<95).at(-1)??.01;
+ $('scale').style.width=(q*val)+'px';$('scale').textContent=val+(feet?' ft':' mi');
+ $all('#geoLayer [data-leg]').forEach(g=>{
+  const i=+g.dataset.leg;g.onclick=()=>choose(i);
+  g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(i)}};
+  g.onmouseenter=()=>glow(i,true);g.onmouseleave=()=>glow(i,false)
+ });
+ $all('.geoPhoto').forEach(b=>b.onclick=()=>photo(t,+b.dataset.index))
+}
+function glow(i,on){$all('[data-leg="'+i+'"]').forEach(x=>x.classList.toggle('hovered',on))}
+function zoomMap(r){
+ const z=clamp(mapZoom*r,1,12);
+ $('mapPanel').style.touchAction=z>1?'none':'pan-y';panX*=z/mapZoom;panY*=z/mapZoom;mapZoom=z;makeMap()
+}
+$('routePlus').onclick=()=>zoomMap(1.48);$('routeMinus').onclick=()=>zoomMap(1/1.48);
+$('fit').onclick=$('seeAll').onclick=()=>choose(-1);
+pan($('mapPanel'),()=>mapZoom>1,(dx,dy)=>{
+ let a=$('mapPanel'),x=a.clientWidth*(mapZoom-1)/2,y=a.clientHeight*(mapZoom-1)/2;
+ panX=clamp(panX+dx,-x,x);panY=clamp(panY+dy,-y,y);makeMap()
+});
+function visual(m){
+ const src=esc(m.src);
+ return m.video?`<video preload="metadata" muted playsinline src="${src}#t=0.1"></video>`:`<img src="${src}" alt="${esc(m.title)}" loading="lazy">`
+}
+function album(){
+ const t=trip;
+ const photos=t.media.map((m,i)=>[m,i]).filter(([m])=>!filterPhotos||selected<0||m.routeIndex===selected);
+ $('album').innerHTML=photos.map(([m,i])=>{
+ const r=t.routes[m.routeIndex];
+ return `<button class="foto" data-index="${i}">${visual(m)}<span class="albumLabel">${r?'<i style="--c:'+r.color+'"></i>':''}${esc(m.title)} ${m.video?icon('play'):icon('expand')}</span></button>`
+ }).join('');
+ if(!photos.length)$('album').textContent=filterPhotos?'No photos pinned to this route.':'No photos yet.';
+ $all('.foto').forEach(b=>b.onclick=()=>photo(t,+b.dataset.index));
+ $('photoHeading').innerHTML=filterPhotos&&selected>=0?'Route <i>photos</i>':'Trip <i>photos</i>';
+ $('albumTotal').textContent=mediaCount({media:photos.map(([m])=>m)});
+ $('allPics').hidden=!filterPhotos;
+}
+function choose(i,j=-1){
+ const t=trip;
+ selected=i;focusPhoto=j;mapZoom=1;panX=panY=0;filterPhotos=i>=0&&t.routes.length>1;
+ const r=t.routes[selected],active=r||t;
+ $('mapPanel').style.touchAction='pan-y';
+ $('routeFile').textContent=r?'Download route GPX':'Download trip GPX';
+ $('tripNote').textContent=t.temporary?'Session only. Save the HTML to keep this trip.':t.demo?(t.id==='corsica'?'Bikemap GPX tracks · Example photos':t.id==='mammoth'?'Piste data © OpenStreetMap contributors · Example photos':'Published GPX track · Example photos'):'';
+ $('downloadHere').hidden=!t.local;$('downloadHere').onclick=()=>saveOffline(t);
+ $('legCount').textContent=r?(activityUnit(t)==='run'?'Run ':t.kind==='Biking'?'Ride ':'Hike ')+(selected+1)+' of '+t.routes.length:routeCount(t)+' · '+fmtMile(t,1);
+ $('seeAll').hidden=!r;
+ $('legList').innerHTML=t.routes.map((s,n)=>{
+ const im=s.media.find(m=>!m.video);
+ return `<button class="leg" data-leg="${n}" aria-pressed="${n===i}" style="--c:${s.color}"><span class="legPhoto"><img alt="" src="${esc(im?.src||heroSrc(t))}"><i>${n+1}</i></span><span class="legText"><strong>${esc(s.title)}</strong><small>${fmtMile(s,1)} <em></em> ${mediaCount(s)}</small></span>${icon('next')}</button>`
+ }).join('');
+ $all('.leg[data-leg]').forEach((b,n)=>{b.onclick=()=>choose(i===n?-1:n);b.onmouseenter=()=>glow(n,true);b.onmouseleave=()=>glow(n,false)});
+ $('replayLabel').textContent=r?'Replay '+activityUnit(t):'Replay trip';
+ $('replay').onclick=()=>viewer(active,true);
+ const panel=$('highlight');
+ if(r){
+  panel.innerHTML=`<div class="strip">${r.media.slice(0,3).map((m,i)=>`<button aria-label="${esc(m.title)}" data-j="${i}">${visual(m)}</button>`).join('')}</div><div class="row"><button class="btn line" id="showDetails">${icon('route')} Route details</button>${r.media.length?'<button class="under" id="scrollPics">See photos</button>':''}</div>`;
+  $all('#highlight .strip button').forEach((b,k)=>b.onclick=()=>photo(t,t.media.findIndex(m=>m.src===r.media[k].src&&m.routeIndex===selected)));
+  $('showDetails').onclick=()=>viewer(r,false);
+  if($('scrollPics'))$('scrollPics').onclick=()=>{$('photoHeading').scrollIntoView({block:'start',behavior:'smooth'})};
+ }else{
+  panel.innerHTML=`<div class="row"><button class="under" id="browseAll">${icon("photos")} View all photos</button></div>`;
+  $('browseAll').onclick=()=>$('photoHeading').scrollIntoView({block:'start'})
+ }
+ makeMap();album()
+}
+$('allPics').onclick=()=>{filterPhotos=false;album()};
+function openTrip(t){
+ trip=groupTrip(t);$('landing').hidden=true;$('detail').hidden=false;
+ $('tripImage').src=heroSrc(t);$('tripName').textContent=t.title;$('tripName').style.fontSize=t.title.length>20?'clamp(2.35rem,5vw,4.8rem)':t.title.length>11?'clamp(2.8rem,6.8vw,7.8rem)':'';
+ $('tripMeta').innerHTML=lead(t);
+ const photos=t.media.filter(m=>!m.video).slice(0,3);
+ $('albumShortcut').hidden=!photos.length;
+ $('albumShortcut').innerHTML='<span class="stack">'+photos.map((m,i)=>`<img alt="" src="${esc(m.src)}" style="--n:${i}">`).join('')+'</span><span>'+icon('photos')+' View photos</span>';
+ $('albumShortcut').onclick=()=>{filterPhotos=false;album();$('photoHeading').scrollIntoView({block:'start'})};
+ $('tripStats').innerHTML=[[t.kind,routeCount(t)],['route',fmtMile(t,1)],['photos',mediaCount(t)]].map(([glyph,s])=>`<div class="stat">${icon(glyph)}${s}</div>`).join('');
+ $('routeHeading').innerHTML=t.routes.length===1?'The <i>route</i>':'Our <i>routes</i>';
+ $('editLocal').hidden=!t.local;$('editLocal').onclick=()=>editTrip(t);
+ $('another').hidden=data.length===1;$('another').onclick=()=>go(data[(data.indexOf(t)+1)%data.length]);
+ choose(-1)
+}
+function navigate(scroll=true){
+ let id=location.hash.slice(6),t=location.hash.startsWith('#trip/')?data.find(a=>encodeURIComponent(a.id)===id):null;
+ for(const d of $all('dialog[open]'))d.close();
+ const atTrips=location.hash==='#trips';
+ $('goMap').classList.toggle('active',!t&&!atTrips);$('goTrips').classList.toggle('active',!!t||atTrips);
+ if(wide)setWide(false);
+ if(t){openTrip(t)}
+ else{const last=trip?data.indexOf(trip):current;trip=null;selected=-1;focusPhoto=-1;filterPhotos=false;$('landing').hidden=false;$('detail').hidden=true;feature(last<0?0:last)}
+ document.title=t?t.title+' · The Long Way':'The Long Way • Our travel atlas';
+ if(scroll){if(atTrips)$('trips').scrollIntoView({block:'start',behavior:'instant'});else window.scrollTo({top:0,behavior:'instant'})}
+}
+window.addEventListener('hashchange',()=>navigate());
+window.addEventListener('resize',()=>{if(trip)makeMap();else{worldZoom=1;wx=wy=0;drawDots();worldPins()}});
+cards();navigate(false);
+
