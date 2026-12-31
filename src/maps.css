@@ -34,7 +34,7 @@
 #atlas[data-scene=family] .dot.hot .loc{top:auto;bottom:100%;left:50%;transform:translate(-37%,-4px);color:#fff3dc;letter-spacing:0}
 #atlas[data-scene=family] .dot.hot .loc:before{display:none}
 #atlas[data-scene=family] .dot.hot{z-index:5}
-#atlas[data-scene=family] .dot:not(.hot):hover{z-index:11}
+#atlas[data-scene=family] .dot:not(.hot):is(.aimed,:focus-visible){z-index:11}
 #home .brand{font-size:clamp(1.64rem,2.46vw,2.85rem)}
 #home .brand .logo{flex:none}
 nav .brand i{color:#fcedd3}

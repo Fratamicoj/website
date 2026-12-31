@@ -2,7 +2,7 @@
 /* Trip chapters */
 .wide #globe{height:min(38.5965vw,64.91svh,772px)}
 #scaleWorld button{color:var(--ivory)}
-.dot:focus-visible,.dot:hover{z-index:12}
+.dot:focus-visible,.dot.aimed{z-index:12}
 .dot .loc{line-height:1.25}
 .dot .loc img{flex:none}
 .card .legend h3{margin:6px 0 0}
@@ -57,7 +57,7 @@
 #caption b{font:400 1.74rem/1.25 var(--serif)}
 #big img,#big video{background:#091212!important}
 #big img{touch-action:pan-y pinch-zoom}
-#visit,#about,#nearby,#credits{border-radius:15px}
+#visit,#about,#credits{border-radius:15px}
 #visit .vHead h2{line-height:1.06}
 #desc{font-size:1.8rem}
 #highlight .row:empty{display:none}
@@ -129,7 +129,7 @@ footer p{order:3;width:100%}
 .dot.hot .loc{max-width:min(129px,33vw);font-size:.77rem;padding:6px 10px}
 .dot.hot .spark{width:15px;height:15px}
 .dot .loc{font-size:.75rem;max-width:124px}
-.dot:not(.hot) .loc{display:none}
+.dot:not(.hot):not(:focus-visible,.aimed) .loc{display:none}
 #atlas.wide{height:clamp(520px,82svh,750px)}
 .wide #mapBox{inset:var(--bar) 0 78px}
 .wide #globe{inset:0;width:95vw;height:42vw}
@@ -186,7 +186,4 @@ footer .row{width:100%;justify-content:space-between}
 .legPhoto img{display:block}
 #light .line:hover{background:#ffffff1a}
 #light .close:hover{background:#142625}
-#locationList{margin-top:22px}
-#locationList .leg img{width:83px;height:64px}
-#locationList .leg:hover{background:#e9ede5}
 .foto:has(video):after{position:absolute;content:"";top:14px;left:14px;height:36px;width:36px;border:1px solid #ffffff8c;border-radius:50%;background:#0a1b1c98 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 3L21 12L6 21Z' fill='white'/%3E%3C/svg%3E") center/17px no-repeat}

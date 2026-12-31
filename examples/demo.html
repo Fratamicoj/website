@@ -510,20 +510,27 @@ h1,h2,h3{font-family:var(--serif);letter-spacing:-.027em;font-weight:400}
 #markers,#world,#feature{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
 #world{opacity:.88;filter:drop-shadow(0 0 5px #0b1c1e66)}
 .dot{position:absolute;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;pointer-events:auto;z-index:3;touch-action:manipulation}
-.dot:focus-visible,.dot:hover{z-index:10}
+.dot:focus-visible,.dot.aimed{z-index:10}
 .spark{width:12px;height:12px;display:grid;place-items:center;background:#ff8353;border:2px solid #fff4d9;border-radius:50%;box-shadow:0 0 0 4px #19262447,0 1px 7px #071814ca;position:relative;transition:scale .18s,background .2s}
-.dot:hover .spark,.dot:focus-visible .spark{scale:1.26}
+.dot.aimed .spark,.dot:focus-visible .spark{scale:1.26}
 .dot.hot{z-index:5}
 .dot.hot .spark{width:17px;height:17px;background:var(--coral);border:3px solid #fff;box-shadow:0 0 0 6px #f66c3544,0 0 22px #ff6f36}
 .dot.hot .spark:before{content:'';position:absolute;inset:-5px;pointer-events:none;border:1px solid #ff925a;border-radius:50%;animation:ping 3s ease-out infinite}
 @keyframes ping{from{opacity:.96;transform:scale(.9)}85%,to{opacity:0;transform:scale(2.5)}}
-.many .spark{width:22px;height:22px;color:#1d2b2a;border:1px solid #fff;background:#fff9ed;font-size:.74rem;font-weight:700}
+.dot.tight .spark{width:8px;height:8px;border-width:1.5px;box-shadow:0 0 0 1px #0821249c}
+.dot.hot.tight .spark{width:10px;height:10px;border-width:2px;box-shadow:0 0 9px #ff6f368c}
+.dot.hot.tight .spark:before{inset:-3px}
+@media(max-width:600px){
+ .dot.tight .spark{width:6px;height:6px;border-width:1px}
+ .dot.hot.tight .spark{width:8px;height:8px;border-width:1.5px}
+}
+#markers:has(.dot:not(.hot):is(.aimed,:focus-visible)) .dot.hot .loc{opacity:0;pointer-events:none}
 .loc{position:absolute;transform:translate(-50%,-100%) translateY(-22px);top:50%;left:50%;display:flex;align-items:center;gap:8px;pointer-events:none;text-align:left;white-space:nowrap;max-width:210px;opacity:0;font-size:.88rem;letter-spacing:-.01em;padding:6px 12px;border-radius:6px;background:#fcfaf2;color:#102322;font-weight:650;box-shadow:0 5px 19px #03101161;transition:opacity .17s}
 .loc span{overflow:hidden;text-overflow:ellipsis}
 .loc img{width:46px;height:36px;object-fit:cover;border-radius:4px}
 .dot.onLeft .loc{left:100%;transform:translate(-100%,-100%) translateY(-19px)}
 .dot.low .loc{top:auto;bottom:50%;transform:translate(-50%,100%) translateY(20px)}
-.dot:focus-visible .loc,.dot:hover .loc{opacity:1}
+.dot:focus-visible .loc,.dot.aimed .loc{opacity:1}
 .dot.hot .loc{opacity:1;transform:translate(23px,-50%);left:50%;top:50%;bottom:auto;background:#102122f5;color:#fffcf3;box-shadow:0 2px 14px #0004;border:1px solid #fff5;padding:6px 13px;font-weight:550;pointer-events:auto;border-radius:25px}
 .dot.hot.onLeft .loc{transform:translate(calc(-100% - 23px),-50%)}
 .dot.hot .loc:before{content:'';position:absolute;left:-16px;top:50%;width:16px;height:1px;background:#fff8}
@@ -537,7 +544,7 @@ h1,h2,h3{font-family:var(--serif);letter-spacing:-.027em;font-weight:400}
 .wide .medal img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 .wide .medal:hover{background:var(--coral)}
 .wide .stick{position:absolute;left:50%;top:50%;height:1px;background:white;transform-origin:0 50%;pointer-events:none}
-.wide .dot:hover .loc,.wide .dot:focus-visible .loc{opacity:1}
+.wide .dot.aimed .loc,.wide .dot:focus-visible .loc{opacity:1}
 .wide .loc{transition:none}
 .wide .dot:has(.medal):not(.hot) .loc{transform:translate(-50%,18px)}
 .wide .dot.low:has(.medal):not(.hot) .loc{transform:translate(-50%,-20px)}
@@ -587,7 +594,7 @@ footer .row{gap:24px}
 /* Trip chapters */
 .wide #globe{height:min(38.5965vw,64.91svh,772px)}
 #scaleWorld button{color:var(--ivory)}
-.dot:focus-visible,.dot:hover{z-index:12}
+.dot:focus-visible,.dot.aimed{z-index:12}
 .dot .loc{line-height:1.25}
 .dot .loc img{flex:none}
 .card .legend h3{margin:6px 0 0}
@@ -642,7 +649,7 @@ footer .row{gap:24px}
 #caption b{font:400 1.74rem/1.25 var(--serif)}
 #big img,#big video{background:#091212!important}
 #big img{touch-action:pan-y pinch-zoom}
-#visit,#about,#nearby,#credits{border-radius:15px}
+#visit,#about,#credits{border-radius:15px}
 #visit .vHead h2{line-height:1.06}
 #desc{font-size:1.8rem}
 #highlight .row:empty{display:none}
@@ -714,7 +721,7 @@ footer p{order:3;width:100%}
 .dot.hot .loc{max-width:min(129px,33vw);font-size:.77rem;padding:6px 10px}
 .dot.hot .spark{width:15px;height:15px}
 .dot .loc{font-size:.75rem;max-width:124px}
-.dot:not(.hot) .loc{display:none}
+.dot:not(.hot):not(:focus-visible,.aimed) .loc{display:none}
 #atlas.wide{height:clamp(520px,82svh,750px)}
 .wide #mapBox{inset:var(--bar) 0 78px}
 .wide #globe{inset:0;width:95vw;height:42vw}
@@ -771,9 +778,6 @@ footer .row{width:100%;justify-content:space-between}
 .legPhoto img{display:block}
 #light .line:hover{background:#ffffff1a}
 #light .close:hover{background:#142625}
-#locationList{margin-top:22px}
-#locationList .leg img{width:83px;height:64px}
-#locationList .leg:hover{background:#e9ede5}
 .foto:has(video):after{position:absolute;content:"";top:14px;left:14px;height:36px;width:36px;border:1px solid #ffffff8c;border-radius:50%;background:#0a1b1c98 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 3L21 12L6 21Z' fill='white'/%3E%3C/svg%3E") center/17px no-repeat}
 
 /* OpenStreetMap credit and controls remain visible below the drawing. */
@@ -812,7 +816,7 @@ footer .row{width:100%;justify-content:space-between}
 #atlas[data-scene=family] .dot.hot .loc{top:auto;bottom:100%;left:50%;transform:translate(-37%,-4px);color:#fff3dc;letter-spacing:0}
 #atlas[data-scene=family] .dot.hot .loc:before{display:none}
 #atlas[data-scene=family] .dot.hot{z-index:5}
-#atlas[data-scene=family] .dot:not(.hot):hover{z-index:11}
+#atlas[data-scene=family] .dot:not(.hot):is(.aimed,:focus-visible){z-index:11}
 #home .brand{font-size:clamp(1.64rem,2.46vw,2.85rem)}
 #home .brand .logo{flex:none}
 nav .brand i{color:#fcedd3}
@@ -920,7 +924,7 @@ nav .brand i{color:#fcedd3}
 </main>
 <footer class="row"><a class="brand" id="homeLink" href="#home"></a><p id="demo">Sample trips with real routes and AI-generated photos. <button class="under" id="sources">Sample sources</button></p><div class="row"><button class="btn line" id="add"><i data-icon="plus"></i>Add trip</button></div></footer>
 <dialog id="credits"><button class="close round" aria-label="Close"><i data-icon="close"></i></button><section class="padded"><h2>Sample sources</h2><div id="creditBody"></div></section></dialog>
-<dialog id="nearby"><button class="close round" aria-label="Close"><i data-icon="close"></i></button><section class="padded"><h2>Nearby trips</h2><div id="locationList"></div></section></dialog><dialog id="about" aria-label="About us"><button class="round close" aria-label="Close"><i data-icon="close"></i></button><img id="aboutPic" alt="Trip cover"><section class="padded"><h2>About us</h2><p>We’re happiest on a trail, on two wheels, or on skis. One of us has pedaled across the United States. When we ride together, sometimes we share a tandem.</p><p>This is our family photo album. Choose a place on the map to see the routes we took, the views we stopped for, and, inevitably, the snacks.</p><button class="btn primary" id="browse">Browse trips</button><p class="note" id="aboutDemo">This preview pairs published routes with illustrative photos.</p></section></dialog>
+<dialog id="about" aria-label="About us"><button class="round close" aria-label="Close"><i data-icon="close"></i></button><img id="aboutPic" alt="Trip cover"><section class="padded"><h2>About us</h2><p>We’re happiest on a trail, on two wheels, or on skis. One of us has pedaled across the United States. When we ride together, sometimes we share a tandem.</p><p>This is our family photo album. Choose a place on the map to see the routes we took, the views we stopped for, and, inevitably, the snacks.</p><button class="btn primary" id="browse">Browse trips</button><p class="note" id="aboutDemo">This preview pairs published routes with illustrative photos.</p></section></dialog>
 <dialog id="light" aria-label="Trip photos" style="width:940px"><button class="round close" aria-label="Close"><i data-icon="close"></i></button><div id="big"></div><div class="row" style="padding:20px"><button id="back" aria-label="Previous photo" class="round line"><i data-icon="prev"></i></button><div id="caption" style="text-align:center"></div><button id="forward" aria-label="Next photo" class="round line"><i data-icon="next"></i></button></div></dialog>
 <dialog id="visit" aria-labelledby="vTitle">
 <button class="round close" aria-label="Close trip"><i data-icon="close"></i></button>
@@ -1477,48 +1481,51 @@ function drawDots(){
 function dims(){const a=$('globe');return {x:a.offsetLeft,y:a.offsetTop,w:a.clientWidth,h:a.clientHeight,W:$('mapBox').clientWidth,H:$('mapBox').clientHeight}}
 function pos(t){let d=dims();return [(t.lon+180)/360*d.w*worldZoom+wx,(84-t.lat)/144*d.h*worldZoom+wy]}
 function pick(t){const i=tripIndex().indexOf(t);if(i===current||wide){explore(t);return}feature(i)}
-function groupList(arr){
- const c=$('locationList');c.replaceChildren();
- for(let item of arr){
-  let b=document.createElement('button');b.className='leg';b.innerHTML=`<div><strong>${esc(item.title)}</strong><small>${esc(item.visits?'By season':item.region)} · ${esc(chapterInfo(item))}</small></div><img alt="" src="${esc(heroSrc(item))}">`;
-  b.onclick=()=>{$('nearby').close();pick(item)};c.append(b)
- }
- $('nearby').showModal()
-}
+// Keep geographic centers fixed. Resolve overlapping button hit areas by
+// distance to the pointer, while keyboard activation uses the focused trip.
 function worldPins(){
- const d=dims(),mobile=d.w<520;
- $('markers').replaceChildren();$('feature').replaceChildren();
- const data=tripIndex(),chosen=data[current]||data[0];
- const groups=[],ordered=[chosen,...data.filter(t=>t!==chosen)];
- for(let t of ordered){
-  const [x,y]=pos(t);if(x+d.x<0||x+d.x>d.W||y+d.y<0||y+d.y>d.H)continue;
-  const group=groups.find(g=>!g.main&&Math.hypot(x-g.x,y-g.y)<(mobile?26:29));
-  if(group)group.arr.push(t);else groups.push({arr:[t],x,y,main:t===chosen})
+ const d=dims(),markers=$('markers'),globe=$('globe');
+ markers.replaceChildren();$('feature').replaceChildren();
+ const data=tripIndex(),chosen=data[current]||data[0],pins=[];
+ for(const t of data){
+  const [x,y]=pos(t);
+  if(x+d.x<0||x+d.x>d.W||y+d.y<0||y+d.y>d.H)continue;
+  pins.push({t,x,y})
  }
- $('globe').style.transform=`translate(${wx}px,${wy}px) scale(${worldZoom})`;
- groups.sort((a,b)=>Number(a.main)-Number(b.main));
- for(let {arr,x,y,main} of groups){
-  const t=arr[0],p=document.createElement('button'),[cx,cy]=pos(chosen);
-  let overlap=!main&&Math.hypot(cx-x,cy-y)<40;
-  let dx=overlap?(x<=cx?-1:1)*(mobile?17:22):0,dy=overlap?(y<=cy?-1:1)*(mobile?16:19):0;
-  if(overlap){dx=-(mobile?23:29);dy=dy>0?(mobile?20:25):-(mobile?20:25)}
-  if(y+dy<10)dy=Math.abs(dy);
-  if(x+dx<10)dx=Math.abs(dx);
-  if(x+dx>d.w-8)dx=-Math.abs(dx);
-  p.className='dot'+(main?' hot':'')+(arr.length>1?' many':'')+(x>d.w*.75?' onLeft':'')+(y<74?' low':'');
-  p.style.cssText=`left:${(x-wx)/worldZoom}px;top:${(y-wy)/worldZoom}px;transform:translate(-50%,-50%) scale(${1/worldZoom}) translate(${dx}px,${dy}px)`;
-  const label=arr.map(r=>r.title).join(', ');p.setAttribute('aria-label',(main||wide?'Explore ':'Preview ')+label);
-  const bubbleTitle=arr.length>1?human(arr.length,'nearby trip'):t.title;
-  const photoSide=y<d.h*.41?1:-1;
-  let ox=(x<d.w*.6?1:-1)*(mobile?24:40),oy=photoSide*(mobile?30:46);
-  if(overlap){ox=dx*1.45;oy=dy*1.3}
-  if(x+ox<35||x+ox>d.w-35)ox=-ox;
-  let face=wide&&groups.length<=16&&!mobile&&!!t.cover;
-  let mark=face?`<span class="stick" style="width:${Math.hypot(ox,oy)}px;transform:rotate(${Math.atan2(oy,ox)}rad)"></span><span class="medal" style="transform:translate(-50%, -50%) translate(${ox}px,${oy}px)"><img alt="" src="${esc(heroSrc(t))}"></span>`:'';
-  let tip=arr.length>1?`<span class="nombre">${arr.length}</span>`:'';
-  p.innerHTML=mark+`<span class="spark">${tip}</span>`+`<span class="loc">${!main&&!wide?`<img alt="" src="${esc(heroSrc(t))}">`:''}<span>${esc(bubbleTitle)}</span></span>`;
-  p.onclick=()=>arr.length>1?groupList(arr):pick(t);
-  $('markers').append(p)
+ globe.style.transform=`translate(${wx}px,${wy}px) scale(${worldZoom})`;
+ function target(e,pin){
+  if(!e||(e.type==='click'&&e.detail===0)||e.target.closest('.medal,.loc'))return pin;
+  const rect=globe.getBoundingClientRect();
+  const x=e.clientX-rect.left+wx,y=e.clientY-rect.top+wy;
+  const distance=p=>(p.x-x)**2+(p.y-y)**2;
+  return pins.reduce((best,p)=>distance(p)<distance(best)?p:best,pin)
+ }
+ let hovered;
+ function highlight(pin){
+  if(pin===hovered)return;
+  hovered?.button.classList.remove('aimed');
+  hovered=pin;
+  hovered?.button.classList.add('aimed')
+ }
+ markers.onpointerleave=()=>highlight(null);
+ for(const pin of pins){
+  const {t,x,y}=pin,main=t===chosen,p=document.createElement('button');
+  pin.button=p;
+  // Only the dot size changes in dense areas. Its hit area stays full size.
+  const close=pins.some(other=>other!==pin&&Math.hypot(other.x-x,other.y-y)<18);
+  p.className='dot'+(main?' hot':'')+(close?' tight':'')+(x+d.x>d.W*.75?' onLeft':'')+(y+d.y<74?' low':'');
+  p.style.cssText=`left:${(x-wx)/worldZoom}px;top:${(y-wy)/worldZoom}px;transform:translate(-50%,-50%) scale(${1/worldZoom})`;
+  p.setAttribute('aria-label',(main||wide?'Explore ':'Preview ')+t.title);
+  let mark='';
+  if(wide&&pins.length<=16&&d.w>=520&&t.cover&&!close){
+   const ox=x+d.x<d.W*.6?40:-40,oy=y+d.y<d.H*.41?46:-46;
+   mark=`<span class="stick" style="width:${Math.hypot(ox,oy)}px;transform:rotate(${Math.atan2(oy,ox)}rad)"></span><span class="medal" style="transform:translate(-50%, -50%) translate(${ox}px,${oy}px)"><img alt="" src="${esc(heroSrc(t))}"></span>`
+  }
+  const photo=!main&&!wide?`<img alt="" src="${esc(heroSrc(t))}">`:'';
+  p.innerHTML=mark+`<span class="spark"></span><span class="loc">${photo}<span>${esc(t.title)}</span></span>`;
+  p.onpointermove=e=>{if(e.pointerType!=='touch')highlight(target(e,pin))};
+  p.onclick=e=>pick(target(e,pin).t);
+  markers.append(p)
  }
 }
 function feature(i=0){

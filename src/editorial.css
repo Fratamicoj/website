@@ -59,20 +59,27 @@ h1,h2,h3{font-family:var(--serif);letter-spacing:-.027em;font-weight:400}
 #markers,#world,#feature{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
 #world{opacity:.88;filter:drop-shadow(0 0 5px #0b1c1e66)}
 .dot{position:absolute;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;pointer-events:auto;z-index:3;touch-action:manipulation}
-.dot:focus-visible,.dot:hover{z-index:10}
+.dot:focus-visible,.dot.aimed{z-index:10}
 .spark{width:12px;height:12px;display:grid;place-items:center;background:#ff8353;border:2px solid #fff4d9;border-radius:50%;box-shadow:0 0 0 4px #19262447,0 1px 7px #071814ca;position:relative;transition:scale .18s,background .2s}
-.dot:hover .spark,.dot:focus-visible .spark{scale:1.26}
+.dot.aimed .spark,.dot:focus-visible .spark{scale:1.26}
 .dot.hot{z-index:5}
 .dot.hot .spark{width:17px;height:17px;background:var(--coral);border:3px solid #fff;box-shadow:0 0 0 6px #f66c3544,0 0 22px #ff6f36}
 .dot.hot .spark:before{content:'';position:absolute;inset:-5px;pointer-events:none;border:1px solid #ff925a;border-radius:50%;animation:ping 3s ease-out infinite}
 @keyframes ping{from{opacity:.96;transform:scale(.9)}85%,to{opacity:0;transform:scale(2.5)}}
-.many .spark{width:22px;height:22px;color:#1d2b2a;border:1px solid #fff;background:#fff9ed;font-size:.74rem;font-weight:700}
+.dot.tight .spark{width:8px;height:8px;border-width:1.5px;box-shadow:0 0 0 1px #0821249c}
+.dot.hot.tight .spark{width:10px;height:10px;border-width:2px;box-shadow:0 0 9px #ff6f368c}
+.dot.hot.tight .spark:before{inset:-3px}
+@media(max-width:600px){
+ .dot.tight .spark{width:6px;height:6px;border-width:1px}
+ .dot.hot.tight .spark{width:8px;height:8px;border-width:1.5px}
+}
+#markers:has(.dot:not(.hot):is(.aimed,:focus-visible)) .dot.hot .loc{opacity:0;pointer-events:none}
 .loc{position:absolute;transform:translate(-50%,-100%) translateY(-22px);top:50%;left:50%;display:flex;align-items:center;gap:8px;pointer-events:none;text-align:left;white-space:nowrap;max-width:210px;opacity:0;font-size:.88rem;letter-spacing:-.01em;padding:6px 12px;border-radius:6px;background:#fcfaf2;color:#102322;font-weight:650;box-shadow:0 5px 19px #03101161;transition:opacity .17s}
 .loc span{overflow:hidden;text-overflow:ellipsis}
 .loc img{width:46px;height:36px;object-fit:cover;border-radius:4px}
 .dot.onLeft .loc{left:100%;transform:translate(-100%,-100%) translateY(-19px)}
 .dot.low .loc{top:auto;bottom:50%;transform:translate(-50%,100%) translateY(20px)}
-.dot:focus-visible .loc,.dot:hover .loc{opacity:1}
+.dot:focus-visible .loc,.dot.aimed .loc{opacity:1}
 .dot.hot .loc{opacity:1;transform:translate(23px,-50%);left:50%;top:50%;bottom:auto;background:#102122f5;color:#fffcf3;box-shadow:0 2px 14px #0004;border:1px solid #fff5;padding:6px 13px;font-weight:550;pointer-events:auto;border-radius:25px}
 .dot.hot.onLeft .loc{transform:translate(calc(-100% - 23px),-50%)}
 .dot.hot .loc:before{content:'';position:absolute;left:-16px;top:50%;width:16px;height:1px;background:#fff8}
@@ -86,7 +93,7 @@ h1,h2,h3{font-family:var(--serif);letter-spacing:-.027em;font-weight:400}
 .wide .medal img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 .wide .medal:hover{background:var(--coral)}
 .wide .stick{position:absolute;left:50%;top:50%;height:1px;background:white;transform-origin:0 50%;pointer-events:none}
-.wide .dot:hover .loc,.wide .dot:focus-visible .loc{opacity:1}
+.wide .dot.aimed .loc,.wide .dot:focus-visible .loc{opacity:1}
 .wide .loc{transition:none}
 .wide .dot:has(.medal):not(.hot) .loc{transform:translate(-50%,18px)}
 .wide .dot.low:has(.medal):not(.hot) .loc{transform:translate(-50%,-20px)}

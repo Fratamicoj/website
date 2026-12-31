@@ -50,3 +50,49 @@ const cards=index([{title:'Mountain',seasonal:true,tracksCount:2},{title:'Island
 assert.equal(cards.length,3);
 assert.equal(cards[0].visits.length,2);
 console.log('Map decoding, projection, attribution data, ski overlay, and trip grouping passed.');
+
+// These three trip centers are closer than one button width on a phone.
+// Switching the highlighted trip must never move a dot or hide a neighbor.
+const places=[
+  {title:'Mammoth Lakes',lon:-119,lat:37.6},
+  {title:'San Diego',lon:-117,lat:32.7},
+  {title:'Paso Robles',lon:-120.7,lat:35.6}
+];
+const drawPins=new Function('document','$','tripIndex','current','worldZoom','wx','wy','wide','pick','heroSrc','esc',
+  code.slice(code.indexOf('function dims()'),code.indexOf('function pick('))+
+  code.slice(code.indexOf('function worldPins()'),code.indexOf('function feature('))+'worldPins()');
+function pinFixture(width,zoom,current,wide){
+  const height=width*.42,wx=-width*.16*(zoom-1),wy=-height*.32*(zoom-1);
+  const buttons=[],selected=[];
+  const globe={style:{},clientWidth:width,clientHeight:height,offsetLeft:0,offsetTop:0,
+    getBoundingClientRect:()=>({left:40+wx,top:100+wy})};
+  const markers={replaceChildren(){},append(button){buttons.push(button)}};
+  const dom={globe,markers,mapBox:globe,feature:{replaceChildren(){}}};
+  const document={createElement:()=>({style:{},classList:Object.assign(new Set(),{remove(k){this.delete(k)}}),setAttribute(k,v){this[k]=v}})};
+  drawPins(document,k=>dom[k],()=>places,current,zoom,wx,wy,wide,t=>selected.push(t),()=>'',s=>s);
+  assert.equal(buttons.length,places.length);
+  for(const [i,t] of places.entries()){
+    const b=buttons[i];
+    const x=(t.lon+180)/360*width,y=(84-t.lat)/144*height;
+    const match=b.style.cssText.match(/^left:([^p]+)px;top:([^p]+)px;transform:translate\(-50%,-50%\) scale\(([^)]+)\)$/);
+    assert.ok(match,'Each dot stays centered at its own coordinates.');
+    assert.ok(Math.abs(+match[1]-x)<1e-6 && Math.abs(+match[2]-y)<1e-6);
+    assert.equal(+match[3],1/zoom);
+    assert.equal(b['aria-label'],(i===current||wide?'Explore ':'Preview ')+t.title);
+    assert.match(b.innerHTML,/<span class="spark"><\/span>/);
+    b.onclick({type:'click',detail:0});
+    assert.equal(selected.pop(),t);
+    const target={closest:()=>null};
+    const at={target,clientX:40+wx+x*zoom,clientY:100+wy+y*zoom};
+    // Simulate the higher button intercepting input above another dot.
+    const top=buttons[current];
+    top.onpointermove({...at,type:'pointermove',pointerType:'mouse'});
+    assert.ok(b.classList.has('aimed'));
+    top.onclick({...at,type:'click',detail:1});
+    assert.equal(selected.pop(),t);
+  }
+}
+for(const [width,zoom,wide] of [[352,1,false],[768,1,false],[800,2,true]]){
+  for(let i=0;i<places.length;i++)pinFixture(width,zoom,i,wide);
+}
+console.log('Separate world pins, fixed positions, pointer selection, and keyboard activation passed.');

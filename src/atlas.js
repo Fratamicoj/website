@@ -155,48 +155,51 @@ function drawDots(){
 function dims(){const a=$('globe');return {x:a.offsetLeft,y:a.offsetTop,w:a.clientWidth,h:a.clientHeight,W:$('mapBox').clientWidth,H:$('mapBox').clientHeight}}
 function pos(t){let d=dims();return [(t.lon+180)/360*d.w*worldZoom+wx,(84-t.lat)/144*d.h*worldZoom+wy]}
 function pick(t){const i=tripIndex().indexOf(t);if(i===current||wide){explore(t);return}feature(i)}
-function groupList(arr){
- const c=$('locationList');c.replaceChildren();
- for(let item of arr){
-  let b=document.createElement('button');b.className='leg';b.innerHTML=`<div><strong>${esc(item.title)}</strong><small>${esc(item.visits?'By season':item.region)} · ${esc(chapterInfo(item))}</small></div><img alt="" src="${esc(heroSrc(item))}">`;
-  b.onclick=()=>{$('nearby').close();pick(item)};c.append(b)
- }
- $('nearby').showModal()
-}
+// Keep geographic centers fixed. Resolve overlapping button hit areas by
+// distance to the pointer, while keyboard activation uses the focused trip.
 function worldPins(){
- const d=dims(),mobile=d.w<520;
- $('markers').replaceChildren();$('feature').replaceChildren();
- const data=tripIndex(),chosen=data[current]||data[0];
- const groups=[],ordered=[chosen,...data.filter(t=>t!==chosen)];
- for(let t of ordered){
-  const [x,y]=pos(t);if(x+d.x<0||x+d.x>d.W||y+d.y<0||y+d.y>d.H)continue;
-  const group=groups.find(g=>!g.main&&Math.hypot(x-g.x,y-g.y)<(mobile?26:29));
-  if(group)group.arr.push(t);else groups.push({arr:[t],x,y,main:t===chosen})
+ const d=dims(),markers=$('markers'),globe=$('globe');
+ markers.replaceChildren();$('feature').replaceChildren();
+ const data=tripIndex(),chosen=data[current]||data[0],pins=[];
+ for(const t of data){
+  const [x,y]=pos(t);
+  if(x+d.x<0||x+d.x>d.W||y+d.y<0||y+d.y>d.H)continue;
+  pins.push({t,x,y})
  }
- $('globe').style.transform=`translate(${wx}px,${wy}px) scale(${worldZoom})`;
- groups.sort((a,b)=>Number(a.main)-Number(b.main));
- for(let {arr,x,y,main} of groups){
-  const t=arr[0],p=document.createElement('button'),[cx,cy]=pos(chosen);
-  let overlap=!main&&Math.hypot(cx-x,cy-y)<40;
-  let dx=overlap?(x<=cx?-1:1)*(mobile?17:22):0,dy=overlap?(y<=cy?-1:1)*(mobile?16:19):0;
-  if(overlap){dx=-(mobile?23:29);dy=dy>0?(mobile?20:25):-(mobile?20:25)}
-  if(y+dy<10)dy=Math.abs(dy);
-  if(x+dx<10)dx=Math.abs(dx);
-  if(x+dx>d.w-8)dx=-Math.abs(dx);
-  p.className='dot'+(main?' hot':'')+(arr.length>1?' many':'')+(x>d.w*.75?' onLeft':'')+(y<74?' low':'');
-  p.style.cssText=`left:${(x-wx)/worldZoom}px;top:${(y-wy)/worldZoom}px;transform:translate(-50%,-50%) scale(${1/worldZoom}) translate(${dx}px,${dy}px)`;
-  const label=arr.map(r=>r.title).join(', ');p.setAttribute('aria-label',(main||wide?'Explore ':'Preview ')+label);
-  const bubbleTitle=arr.length>1?human(arr.length,'nearby trip'):t.title;
-  const photoSide=y<d.h*.41?1:-1;
-  let ox=(x<d.w*.6?1:-1)*(mobile?24:40),oy=photoSide*(mobile?30:46);
-  if(overlap){ox=dx*1.45;oy=dy*1.3}
-  if(x+ox<35||x+ox>d.w-35)ox=-ox;
-  let face=wide&&groups.length<=16&&!mobile&&!!t.cover;
-  let mark=face?`<span class="stick" style="width:${Math.hypot(ox,oy)}px;transform:rotate(${Math.atan2(oy,ox)}rad)"></span><span class="medal" style="transform:translate(-50%, -50%) translate(${ox}px,${oy}px)"><img alt="" src="${esc(heroSrc(t))}"></span>`:'';
-  let tip=arr.length>1?`<span class="nombre">${arr.length}</span>`:'';
-  p.innerHTML=mark+`<span class="spark">${tip}</span>`+`<span class="loc">${!main&&!wide?`<img alt="" src="${esc(heroSrc(t))}">`:''}<span>${esc(bubbleTitle)}</span></span>`;
-  p.onclick=()=>arr.length>1?groupList(arr):pick(t);
-  $('markers').append(p)
+ globe.style.transform=`translate(${wx}px,${wy}px) scale(${worldZoom})`;
+ function target(e,pin){
+  if(!e||(e.type==='click'&&e.detail===0)||e.target.closest('.medal,.loc'))return pin;
+  const rect=globe.getBoundingClientRect();
+  const x=e.clientX-rect.left+wx,y=e.clientY-rect.top+wy;
+  const distance=p=>(p.x-x)**2+(p.y-y)**2;
+  return pins.reduce((best,p)=>distance(p)<distance(best)?p:best,pin)
+ }
+ let hovered;
+ function highlight(pin){
+  if(pin===hovered)return;
+  hovered?.button.classList.remove('aimed');
+  hovered=pin;
+  hovered?.button.classList.add('aimed')
+ }
+ markers.onpointerleave=()=>highlight(null);
+ for(const pin of pins){
+  const {t,x,y}=pin,main=t===chosen,p=document.createElement('button');
+  pin.button=p;
+  // Only the dot size changes in dense areas. Its hit area stays full size.
+  const close=pins.some(other=>other!==pin&&Math.hypot(other.x-x,other.y-y)<18);
+  p.className='dot'+(main?' hot':'')+(close?' tight':'')+(x+d.x>d.W*.75?' onLeft':'')+(y+d.y<74?' low':'');
+  p.style.cssText=`left:${(x-wx)/worldZoom}px;top:${(y-wy)/worldZoom}px;transform:translate(-50%,-50%) scale(${1/worldZoom})`;
+  p.setAttribute('aria-label',(main||wide?'Explore ':'Preview ')+t.title);
+  let mark='';
+  if(wide&&pins.length<=16&&d.w>=520&&t.cover&&!close){
+   const ox=x+d.x<d.W*.6?40:-40,oy=y+d.y<d.H*.41?46:-46;
+   mark=`<span class="stick" style="width:${Math.hypot(ox,oy)}px;transform:rotate(${Math.atan2(oy,ox)}rad)"></span><span class="medal" style="transform:translate(-50%, -50%) translate(${ox}px,${oy}px)"><img alt="" src="${esc(heroSrc(t))}"></span>`
+  }
+  const photo=!main&&!wide?`<img alt="" src="${esc(heroSrc(t))}">`:'';
+  p.innerHTML=mark+`<span class="spark"></span><span class="loc">${photo}<span>${esc(t.title)}</span></span>`;
+  p.onpointermove=e=>{if(e.pointerType!=='touch')highlight(target(e,pin))};
+  p.onclick=e=>pick(target(e,pin).t);
+  markers.append(p)
  }
 }
 function feature(i=0){
