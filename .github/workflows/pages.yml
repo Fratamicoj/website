@@ -27,8 +27,10 @@ jobs:
             build.cjs
             src/
           sparse-checkout-cone-mode: false
-      - run: |
+      - name: Build and verify the standalone journal
+        run: |
           node build.cjs
+          node build.cjs --check
           mkdir public
           cp index.html public/
       - uses: actions/upload-pages-artifact@v4
