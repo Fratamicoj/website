@@ -431,6 +431,8 @@ def albums(groups, photos):
         trip=dict(id="family-"+uid,title=title or extra.get("title") or extra.get("activityname") or first.title,
                   kind=kind,region=extra.get("season") or extra.get("region",""),
                   date=extra.get("localday") or day,tracks=[],routeNames=[],routeKinds=[],media=[])
+        trip["lastDay"]=members[-1][0].meta.get("localday") or trip["date"]
+        trip["seasonal"]=bool(extra.get("season"))
         total=sum(t.length for t,_,_,_ in members)
         offset=0
         for t,names,_,sport in members:
@@ -455,7 +457,7 @@ def albums(groups, photos):
                 trip["media"].append(m)
             offset+=t.length
         output.append(trip)
-    return sorted(output,key=lambda t:t["date"],reverse=True)
+    return sorted(output,key=lambda t:(t["lastDay"],t["date"]),reverse=True)
 
 
 def catalog_page(root,groups,shots,trips,warnings,entries,dates):
@@ -472,7 +474,7 @@ def catalog_page(root,groups,shots,trips,warnings,entries,dates):
         return f'<details><summary>{label} <small>{date} · {t.recorded_length/1609.344:.1f} mi · {count_label} · {len(shots.get(t,[]))} photos &amp; videos</small></summary><p>{e(people)} {names}</p></details>'
     content="".join(block(g) for g in reversed(groups))
     review="".join(f"<li><b>{e(n)}</b> · {e(v)}</li>" for n,v in warnings[:120])
-    button='<a class="button" href="The-Long-Way.html">Explore destinations →</a>' if groups else '<a class="button" href="https://connect.garmin.com/app/activities">Open Garmin Connect ↗</a>'
+    button='<a class="button" href="index.html">Explore the world map →</a>' if groups else '<a class="button" href="https://connect.garmin.com/app/activities">Open Garmin Connect ↗</a>'
     annual=history.annual(entries)
     years="".join(f'<div><b>{year}</b><meter min="0" max="{max(n for _,n in annual)}" value="{n}"></meter>{n}</div>' for year,n in annual)
     candidates="".join('<details><summary>'+e(g["place"] or g["sports"])+
@@ -488,15 +490,15 @@ def catalog_page(root,groups,shots,trips,warnings,entries,dates):
                '<p>Dates and titles can suggest places. Only recorded GPS tracks appear on the map.</p>'
                +candidates+'</details>') if entries else ""
     return f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The Long Way · Library</title>
+<title>Fratamico Adventures · Library</title>
 <style>
 *{{box-sizing:border-box}}body{{margin:0;background:#faf8f1;color:#173d38;font:16px/1.6 system-ui;overflow-wrap:anywhere}}
 header{{background:#103c3b;color:#fff9ed}}main,section{{width:min(90vw,1000px);margin:auto;padding:42px 0}}
 h1,h2{{font-family:Georgia,serif;font-weight:400;line-height:1.04;letter-spacing:-.04em;margin:24px 0}}h1{{font-size:clamp(45px,8vw,88px)}}h2{{font-size:38px}}
 header b{{text-transform:uppercase;font-size:12px;letter-spacing:.21em;color:#ffad82}}a{{color:inherit;text-underline-offset:4px}}.button{{display:inline-block;text-decoration:none;padding:11px 22px;border-radius:30px;background:#ffbc8f;color:#143633;font-weight:650;margin:6px 0}}
 meter{{width:50%;height:18px;margin:0 15px}}nav{{display:flex;gap:22px;flex-wrap:wrap}}details,li{{border-top:1px solid #ced7cc;padding:14px 0}}li{{list-style:none}}ul{{padding:0}}summary{{font-weight:600;cursor:pointer}}small{{display:block;color:#516d66;font-weight:400}}
-</style><header><section><b>The Long Way &nbsp; / &nbsp; Private library</b><h1>Our <i>outings</i></h1>
-<p>{count} GPS recordings &nbsp;·&nbsp; {len(groups)} outings &nbsp;·&nbsp; {len(trips)} mapped trips &nbsp;·&nbsp; {sum(map(len,shots.values()))} photos and videos matched</p>{button}</section></header>
+</style><header><section><b>Fratamico Adventures &nbsp; / &nbsp; Private library</b><h1>Our <i>outings</i></h1>
+<p>{count} GPS recordings &nbsp;·&nbsp; {len(groups)} outings &nbsp;·&nbsp; {len(trips)} mapped visits &nbsp;·&nbsp; {sum(map(len,shots.values()))} photos and videos matched</p>{button}</section></header>
 <main><nav><a href="Tracks/">Tracks</a><a href="Media/">Media</a><a href="Exports/">Exports</a><a href="Catalog/Sources.csv">All source files</a><a href="Catalog/Recordings.csv">Mapped recordings</a><a href="Catalog/PhotoMatches.csv">Photo matches</a></nav>
 <h2>GPS activity history</h2>
 {gps_years or '<p>Connect your Garmin and open <b>ImportWatch.command</b> in Finder to copy up to 100 GPS recordings. You can also add FIT, GPX, TCX, or ZIP files with <b>AddFiles.command</b>.</p>'}
@@ -644,13 +646,12 @@ def refresh(root,zone=None):
     write(root/"Destinations.html",index.encode())
     family=index
     if trips:
-        journal=feed_html(trips).replace('class="crumb" href="#trips"', 'class="crumb" href="Destinations.html"')
-        journal=journal.replace('id="goTrips" href="#trips">Trips</a>', 'id="goTrips" href="Destinations.html">Destinations</a>')
+        journal=feed_html(trips)
         write(root/"Journal.html",journal.encode())
         family=destinations.family_page(journal,index)
     elif (root/"Journal.html").exists() and (catalog/"generated").exists():
         write(root/"Journal.html",b'<meta charset="utf-8"><a href="Library.html">No GPS recordings. Open the library.</a>')
-    write(root/"The-Long-Way.html",family.encode())
+    write(root/"index.html",family.encode())
     write(root/"Library.html",catalog_page(root,groups,shots,trips,warnings,entries,dates).encode())
     if trips:
         write(catalog/"generated",b"journal")

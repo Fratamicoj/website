@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The Long Way • single-athlete local reader. Python 3.9+ on macOS."""
+"""Fratamico Adventures • single-athlete local reader. Python 3.9+ on macOS."""
 from __future__ import annotations
 
 import argparse
@@ -28,8 +28,6 @@ import webbrowser
 
 SOURCE = Path(__file__).resolve()
 TEMPLATE = SOURCE.with_name("index.html")
-if not TEMPLATE.is_file():
-    TEMPLATE = SOURCE.with_name("The-Long-Way.html")
 ROOT = Path.home() / "Library/Application Support/TheLongWaySync"
 CACHE = Path.home() / "Library/Caches/TheLongWaySync"
 ACCOUNT = ROOT / "connection.json"
@@ -202,7 +200,7 @@ def authorize(client, scope):
                     code = validate_callback(self.path, state, scope)
                     if code:
                         answer.append(code)
-                        self.send(200, b"<title>The Long Way</title>Response received. Return to Terminal to finish.")
+                        self.send(200, b"<title>Fratamico Adventures</title>Response received. Return to Terminal to finish.")
                         return
                 except Problem as err:
                     answer.append(err)
@@ -548,6 +546,7 @@ glyph.Snowshoe=glyph.Hiking;""", 1)
     page = page.replace("kind==='Skiing'?stats.down", "['Skiing','Downhill','Snowboarding'].includes(kind)?stats.down")
     page = page.replace("</style>", ".filters{flex-wrap:wrap;row-gap:4px}</style>", 1)
     if private:
+        page = page.replace("const allowBasemaps=true;", "const allowBasemaps=false;")
         # Resolve photo GPS and timestamps within the source activity even if
         # another day's ride crossed precisely the same road.
         page = page.replace("src:safeSource(m.src),routeIndex:Number.isInteger(m.routeIndex)?m.routeIndex:undefined,lat:m.lat",
@@ -752,7 +751,7 @@ def combine(folder, output):
         page = path.read_text(encoding="utf8")
         raw = page.partition(marker)[2].partition("</script>")[0]
         if not raw:
-            raise Problem(f"{path.name} is not a saved trip from The Long Way.")
+            raise Problem(f"{path.name} is not a saved trip from Fratamico Adventures.")
         entries = json.loads(raw)
         if not isinstance(entries, list) or len(entries) != 1:
             raise Problem(f"Expected one saved, manually created trip per file in {folder}.")
@@ -865,7 +864,7 @@ def main():
                 tick(args)
             return
         if not TEMPLATE.exists() and not getattr(args, "no_open", False):
-            raise Problem("Place the supplied index.html or The-Long-Way.html next to this script.")
+            raise Problem("Place the supplied index.html next to this script.")
         if args.command == "setup":
             setup(args)
             if args.weekly:
@@ -882,11 +881,11 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         print("\nStopped.")
     except Problem as err:
-        print("The Long Way:", err, file=sys.stderr)
+        print("Fratamico Adventures:", err, file=sys.stderr)
         sys.exit(1)
     except (OSError, ValueError, KeyError, TypeError, OverflowError) as err:
         # Never include a request URL, token, response body or user data in scheduled logs.
-        print("The Long Way:", type(err).__name__, "while reading local files, starting the preview, "
+        print("Fratamico Adventures:", type(err).__name__, "while reading local files, starting the preview, "
               "or interpreting a response. Check permissions and the included template.", file=sys.stderr)
         sys.exit(1)
 

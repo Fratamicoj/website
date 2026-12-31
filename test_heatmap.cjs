@@ -19,7 +19,7 @@ const frame = {contentWindow:{},style:{}}, events = {}, location = {hash:''};
 const document = {documentElement:{style:{}},getElementById:()=>frame,querySelectorAll:()=>[]};
 const window = {addEventListener:(key,handler)=>{events[key]=handler}};
 new Function('window','document','location',script.replace('{{destinations}}','"test"'))(window,document,location);
-assert.equal(frame.style.display,'block');
+assert.equal(frame.style.display,'none');
 const go = (route,source=frame.contentWindow)=>events.message({source,data:{familyRoute:route}});
 go('home',{});
 go('unrelated');

@@ -42,7 +42,9 @@ def summary(catalog):
     def quantity(n, noun):
         return f"{n:,} {noun}" + ("" if n == 1 else "s")
 
+    home_count = sum(1 if layout=="seasonal" else len(group) for (_,layout),group in by_place.items())
     lines = [
+        f"**{quantity(home_count, 'homepage card')}** · "
         f"**{quantity(sources['Mapped'], 'mapped outing')}** across **{quantity(len(visits), 'visit')}**"
         + (f" from {span}." if span else "."),
         "",

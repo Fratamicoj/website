@@ -10,9 +10,9 @@ const fonts = typeFace('Instrument','display','normal','400')
   + typeFace('Instrument','italic','italic','400')
   + typeFace('DM','sans','normal','100 900')
   + '\n/* '+read('fonts/ilicense.txt')+'\n'+read('fonts/slicense.txt')+' */';
-const styles = [fonts, read('editorial.css'), read('polish.css')].join('\n');
-const scripts = ['home','light','view','import','atlas','detail','downloads','edit']
-  .map(name => read(name+'.js').replace('/* GEODATA */{}', () => read('routeData.json'))).join('\n');
+const styles = [fonts, read('editorial.css'), read('polish.css'), read('maps.css')].join('\n');
+const scripts = ['home','light','view','import','atlas','vector','maps','detail','downloads','edit']
+  .map(name => read(name+'.js').replace('/* MOUNTAIN */{}',()=>read('mammoth.json').trim()).replace('/* GEODATA */{}', () => read('routeData.json'))).join('\n');
 const files = fs.readdirSync(path.join(__dirname, 'src/media')).filter(n => /\.(mp4|webp)$/.test(n)).sort();
 const assets = Object.fromEntries(files.map(file => [
   path.parse(file).name,

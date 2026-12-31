@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1a1a">
-<title>The Long Way • Our travel journal</title>
+<title>Fratamico Adventures • Our travel journal</title>
 <!--
-THE LONG WAY | Personal trip journal. Everything works without a server.
+FRATAMICO ADVENTURES | Personal trip journal. Everything works without a server.
 For the Strava sync script, see "TRIP FEED" near the end of this file.
 Change the name and introduction here. No framework or build step needed.
 -->
@@ -105,7 +105,7 @@ footer{flex-wrap:wrap}footer p{order:3}
 <body>
 <header id="home">
 <nav class="row" aria-label="Main">
-<a href="#home" class="brand"><svg class="logo" viewBox="0 0 60 43" fill="none" aria-hidden="true"><circle fill="#ff8954" cx="38" cy="11.5" r="8"/><g stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.6"><path d="m2 34 19-26 13 18 7-7 17 15M18 33l10-14m3 16 11-12 4 6"/><path d="M3 40c16-7 37-5 54 0" stroke-width="2"/></g></svg><span>The <i>Long</i> Way</span></a>
+<a href="#home" class="brand"><svg class="logo" viewBox="0 0 60 43" fill="none" aria-hidden="true"><circle fill="#ff8954" cx="38" cy="11.5" r="8"/><g stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.6"><path d="m2 34 19-26 13 18 7-7 17 15M18 33l10-14m3 16 11-12 4 6"/><path d="M3 40c16-7 37-5 54 0" stroke-width="2"/></g></svg><span>Fratamico <i>Adventures</i></span></a>
 <div class="row links" id="links">
 <a class="active" id="goMap" href="#home">World map</a><a id="goTrips" href="#trips">Trips</a><button id="bio">About us</button>
 <button class="round" id="searchNav" aria-label="Search trips"><svg class="ic" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button></div>
@@ -136,7 +136,7 @@ footer{flex-wrap:wrap}footer p{order:3}
 </section>
 <main id="trips"><div class="row sectionTop"><h1>Our <i>trips</i></h1><div class="filters" role="group" aria-label="Filter trips by activity" id="filters"></div></div>
 <div id="searchbar" hidden><input type="search" hidden id="find" aria-label="Search trips" placeholder="Search by place, trip, or year"><button id="clearSearch" class="round" aria-label="Close search"><i data-icon="close"></i></button></div>
-<div id="cards"></div></main>
+<div id="cards"></div><div id="previewCredit" class="mapCredit"></div></main>
 </div>
 
 <main id="detail" hidden>
@@ -147,10 +147,10 @@ footer{flex-wrap:wrap}footer p{order:3}
 <div class="tripContent">
 <div class="row sectionTop routeTop"><h2 id="routeHeading">Our routes</h2><div class="row miniButtons"><button class="btn line" id="editLocal">Edit trip</button><button id="replay" class="btn primary"><i data-icon="play"></i><span id="replayLabel">Replay trip</span></button></div></div>
 <div class="itinerary">
-<div id="mapPanel"><div id="geoLayer"></div>
+<div id="mapColumn"><div id="mapPanel"><div id="geoLayer"></div>
 <div class="mapControls"><button id="routePlus" aria-label="Zoom in"><i data-icon="plus"></i></button><button id="routeMinus" aria-label="Zoom out"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="fit" aria-label="Fit all routes"><i data-icon="expand"></i></button></div>
 <div class="north">N<svg viewBox="0 0 18 23" width="16" height="19"><path d="M9 1 17 22 9 17 1 22Z" fill="#20473f"/><path d="M9 3 15 19 9 15Z" fill="#fff"/></svg></div>
-<div id="scale"></div><button id="showCredits">Map sources</button></div>
+<div id="scale"></div><button id="showCredits">Map sources</button></div><div id="localMapTools"></div></div>
 <aside id="legs"><div class="row"><strong id="legCount"></strong><button id="seeAll" class="under">Show all</button></div><div id="legList"></div><div id="highlight" aria-live="polite"></div></aside>
 </div>
 <div class="sourceRow"><span id="tripNote"></span><button class="under" id="downloadHere" hidden>Save trip as HTML</button><button class="under" id="routeFile">Download trip GPX</button></div>

@@ -1,6 +1,6 @@
-# The Long Way · Family travel journal
+# Fratamico Adventures · Family travel journal
 
-**Open [The-Long-Way.html](../TravelLibrary/The-Long-Way.html) on the Mac.** It starts with Mammoth’s heatmap. Select a sport and a winter, open a visit to explore its routes, or choose **World map** to browse the full journal. Use **Destinations** to return with the filters intact.
+**Open [index.html](../TravelLibrary/index.html) in the family library on the Mac.** The dotted world map opens with the most recent trip highlighted. The trip’s photo appears when available. Otherwise the cover shows an outline of its routes. Click a pin or use the arrows to preview another trip. Choose **Explore trip** to see its routes or **Explore seasons** for a recurring destination.
 
 This journal is for Mom and Dad’s hiking, biking, and skiing trips. Start with a place, choose a visit, and explore the recorded routes. A photo can open at the point where they took it, and the whole trip should also have a gallery with captions and videos.
 
@@ -10,19 +10,21 @@ The last project review was December 30, 2026. The project lives in [Fratamicoj/
 
 | Open | What it shows |
 | --- | --- |
-| [The-Long-Way.html](../TravelLibrary/The-Long-Way.html) | Family edition with the destination index, heatmaps, world map, and visit pages together |
+| [index.html](../TravelLibrary/index.html) in the library | Family edition with the destination index, heatmaps, world map, and visit pages together |
 | [Destinations.html](../TravelLibrary/Destinations.html) | Family destinations, seasonal filters, and links to visits |
 | [Journal.html](../TravelLibrary/Journal.html) | World map, visit maps, individual routes, replay, and matched media |
 | [Library.html](../TravelLibrary/Library.html) | Import results, files needing review, and links to the catalogs |
-| [index.html](index.html) | The original website design with sample content |
+| [index.html](index.html) in the repository | Public template with sample content |
 
-The family previews are generated locally. On this Mac, the original `outputs/The-Long-Way.html` links to the refreshed family edition. The original samples remain in `outputs/The-Long-Way-Demo.html`. The maps are embedded in the family edition. Keep the library together for linked photos and videos. Refreshing them does not publish the site, sync GitHub, or replace the sample homepage. The initial 200 FIT files came from the repository’s `GarminActivities/` folder at commit `896818b`. The local library has its own copy. The repo remains public for now. The family plans to revisit visibility later.
+The family site is generated locally. Keep the library together for linked photos and videos. The world map, GPS traces, and Mammoth ski runs and lifts are embedded. Online, each trip, replay, seasonal heatmap, and map preview can show OpenStreetMap geography. The browser requests visible map tiles from OpenFreeMap, which reveals the approximate map area. GPS files, captions, and photos stay on the Mac. When tiles are unavailable, the recorded routes still work. Choose **Retry** to reload the map.
+
+Refreshing the library does not publish the site, sync GitHub, or replace the sample homepage. The initial 200 FIT files came from the repository’s `GarminActivities/` folder at commit `896818b`. The local library has its own copy. The repo remains public for now. The family plans to revisit visibility later.
 
 ## Current library
 
 <!-- family-summary:start -->
 
-**125 mapped outings** across **30 visits** from September 2025 to December 2026.
+**6 homepage cards** · **125 mapped outings** across **27 visits** from September 2025 to December 2026.
 
 - **Recording files** — 200 total, 73 without a usable GPS path, 1 grouped with another recording, and 1 held for review.
 - **Photos and videos** — 0 linked to outings and 0 unassigned.
@@ -31,7 +33,7 @@ The family previews are generated locally. On this Mac, the original `outputs/Th
 | Destination | Presentation | Visits | Outings |
 | --- | --- | ---: | ---: |
 | Mammoth Lakes | Season and year | 10 | 95 |
-| San Diego | Local collection | 16 | 18 |
+| San Diego | Season and year | 13 | 18 |
 | Central Europe | Standalone trip | 1 | 5 |
 | Bastrop &amp; Austin | Standalone trip | 1 | 3 |
 | Bogotá | Standalone trip | 1 | 2 |
@@ -43,6 +45,10 @@ The family previews are generated locally. On this Mac, the original `outputs/Th
 | Mammoth Lakes | Winter | 2026–27 | 2 | 22 |
 | Mammoth Lakes | Summer & fall | 2025 | 1 | 2 |
 | Mammoth Lakes | Summer & fall | 2026 | 1 | 2 |
+| San Diego | Winter | 2025–26 | 5 | 8 |
+| San Diego | Winter | 2026–27 | 1 | 2 |
+| San Diego | Summer & fall | 2025 | 4 | 5 |
+| San Diego | Summer & fall | 2026 | 3 | 3 |
 
 | Destination | Activity across all seasons | Outings | Distinct days |
 | --- | --- | ---: | ---: |
@@ -51,6 +57,8 @@ The family previews are generated locally. On this Mac, the original `outputs/Th
 | Mammoth Lakes | Cross-country | 9 | 8 |
 | Mammoth Lakes | Snowshoe | 9 | 9 |
 | Mammoth Lakes | Biking | 2 | 2 |
+| San Diego | Hike &amp; walk | 14 | 12 |
+| San Diego | Biking | 4 | 4 |
 
 <!-- family-summary:end -->
 
@@ -58,11 +66,12 @@ The family previews are generated locally. On this Mac, the original `outputs/Th
 
 ## How the family wants to tell the stories
 
+- **The homepage features trips.** Each standalone trip has one card, globe location, and album containing all its routes and photos. A return visit stays distinct unless the place uses the seasonal layout. Each seasonal destination has one card and one map location across all years. Nearby pins can share a marker at low zoom. The newest recorded local date sets the order. The next-trip button follows the same list.
 - **Mammoth Lakes** gets one destination page. Choose **Winter** or **Summer & fall**, then a year or all years, then a visit. A winter spans New Year. Keep a hike on a ski vacation in the same album as the ski days. The first recorded local day determines the season. The current rule starts winter in November and summer in May, with up to four days between recorded dates in one visit.
 - **Mammoth heatmaps** open on downhill skiing across all winters. Choose cross-country, snowshoe, hiking and walking, biking, or all sports when available. Hover over a visit to isolate it or open it to see the entire trip. **Fit all** restores outlying tracks. Each 25 m square gets one count per local outing date, even after multiple laps or recordings that day. Counts across sports can overlap. Downhill hides estimated climbs by default to reduce the effect of lift rides. **Include uphill sections** restores them. Visit maps keep the full route.
 - **Central Europe** is one September 2026 journey with stops in Lucerne, Linz, Krems, and Český Krumlov. The dates and places in [Journeys.csv](../TravelLibrary/Journeys.csv) let later uploads join that journey.
 - **Bogotá**, **Bastrop & Austin**, and **Paso Robles** each have their own album. Use a standalone trip for a new destination unless it deserves a recurring collection.
-- **San Diego** lives in a separate local collection. This keeps regular outings accessible without filling the travel highlights with nearby routes.
+- **San Diego** has a single seasonal destination like Mammoth, with a gap of up to three days between activities in a visit. Select **Summer & fall** to compare biking and walking routes. Both places use the local calendar in California. To add another recurring place, set its layout to `seasonal` in `Places.csv`.
 - **One shared outing gets one route.** Keep both parents’ original recordings and combine their photos. Exact file copies collapse automatically. Compare timing, overlap, distance, sport, and path shape for different recordings. Keep uncertain pairs separate for review. Repeating a favorite route on another day counts as another outing.
 
 ## Adding another batch
@@ -83,7 +92,7 @@ The family previews are generated locally. On this Mac, the original `outputs/Th
 
 ## Next work
 
-1. Review the January 16, 2026 outing with the family. Both recordings indicate cross-country while one filename suggests snowshoe. If necessary set `kind` to `Snowshoe` for both rows in `Trips.csv`, then refresh. Check a few uphill sections against the original visit maps.
+1. Confirm live basemap delivery on a networked browser. Local checks covered vector tile decoding, map alignment, offline ski features, and navigation. Review the January 16, 2026 outing with the family. Both recordings indicate cross-country while one filename suggests snowshoe. If necessary set `kind` to `Snowshoe` for both rows in `Trips.csv`, then refresh. Check a few uphill sections against the original visit maps.
 2. Add the remaining activity history and the first set of family photos, captions, and videos. Check a shared outing, a repeat route, and a trip across New Year.
 3. Review the public version with the family before publishing it. Decide which routes and photos to share and revisit repository visibility.
 
@@ -91,4 +100,4 @@ The family previews are generated locally. On this Mac, the original `outputs/Th
 
 The default [library refresh](family_library.py) updates only the marked **Current library** summary. The figures come from the generated catalogs. Changes to the project status, design decisions, or next steps belong in the surrounding text. Keep personal coordinates, raw filenames, and credentials out of the guide.
 
-See [README.md](README.md) for setup and commands. [tracks.py](tracks.py) reads recordings, [cluster.py](cluster.py) groups visits, [heatmap.py](heatmap.py) computes coverage, [destinations.py](destinations.py) builds the family edition, and [src/](src/) contains the website source. Run `/usr/bin/python3 -B -m unittest -q`, `node test_heatmap.cjs`, and `node build.cjs --check` from the repo to verify changes.
+See [README.md](README.md) for setup and commands. [tracks.py](tracks.py) reads recordings, [cluster.py](cluster.py) groups visits, [heatmap.py](heatmap.py) computes coverage, [destinations.py](destinations.py) builds the family edition, and [src/](src/) contains the website source. Run `/usr/bin/python3 -B -m unittest -q`, `node test_heatmap.cjs && node test_maps.cjs`, and `node build.cjs --check` from the repo to verify changes.

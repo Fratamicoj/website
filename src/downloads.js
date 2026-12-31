@@ -9,7 +9,7 @@ function routeXML(t){
  const lines=target.map(r=>`<trk><name>${esc(r.title)}</name><type>${esc(r.kind)}</type><trkseg>\n`+
   r.points.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}">${p[2]==null?'':`<ele>${p[2]}</ele>`}${p[3]?`<time>${new Date(p[3]).toISOString()}</time>`:''}</trkpt>`).join('\n')+'\n</trkseg></trk>').join('\n');
  const source=t.sources?.length?`<desc>Example route data from ${esc([...new Set(t.sources)].join(' '))}. See the journal for full attribution.</desc>`:'';
- return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="The Long Way"><metadata><name>${esc(t.title)}</name>${source}</metadata>\n${lines}\n</gpx>`
+ return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="Fratamico Adventures"><metadata><name>${esc(t.title)}</name>${source}</metadata>\n${lines}\n</gpx>`
 }
 function exampleJSON(){
  const t=samples[0];

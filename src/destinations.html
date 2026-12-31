@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Our destinations · The Long Way</title>
+<title>Our destinations · Fratamico Adventures</title>
 <style>
 @font-face{font-family:Instrument;src:url(data:font/woff;base64,{{display}})}
 @font-face{font-family:Instrument;src:url(data:font/woff;base64,{{italic}});font-style:italic}
@@ -62,8 +62,9 @@ footer{margin-top:50px;padding:25px 0 40px;border-top:1px solid var(--rule)}
 .heatBox{min-width:0}.visits{max-height:224px}.feature{padding:42px 0 50px}.artcaption{min-height:18px}
 @media(max-width:830px){.feature{display:flex;flex-direction:column;align-items:stretch;gap:22px}.feature>div:first-child{display:contents}.feature .eyebrow,.feature h1,.feature .select,.feature .sports,.feature .count{order:1;margin:0}.heatBox{order:2;max-width:570px;width:100%;margin:auto}.visits{order:3}.feature .art{max-width:none}.heatLegend{gap:10px}.feature{gap:15px}}
 @media(max-width:410px){.heatLegend{gap:8px;font-size:11px}.sports button{padding:6px 10px}.heatTop{gap:6px}}
+{{maps_css}}
 </style></head>
-<body><header><nav class="wrap"><a class="brand" href="#"><svg width="43" height="30" viewBox="0 0 46 30" fill="none" stroke="#ffae7a" stroke-linejoin="round" stroke-width="2"><path d="M1 26 15 6 29 26H1M19 20 30 2 45 26H25M24 12l6-1 4-3"/></svg>The Long Way</a><div><a href="#journeys">Trips</a><a href="Journal.html">World map ↗</a><a href="Library.html">Library</a></div></nav></header>
+<body><header><nav class="wrap"><a class="brand" href="Journal.html"><svg width="43" height="30" viewBox="0 0 46 30" fill="none" stroke="#ffae7a" stroke-linejoin="round" stroke-width="2"><path d="M1 26 15 6 29 26H1M19 20 30 2 45 26H25M24 12l6-1 4-3"/></svg>Fratamico <i>Adventures</i></a><div><a href="Journal.html#trips">Trips</a><a href="Journal.html">World map ↗</a><a href="Library.html">Library</a></div></nav></header>
 <main id="content"></main><div class="wrap"><footer><span>Private preview · GPS tracks from the family library</span><span><a href="Catalog/Visits.csv">Visit list</a> &nbsp; / &nbsp; <a href="Library.html">Review library →</a></span></footer></div>
 <script id="feed" type="application/json">{{data}}</script>
 <script>
@@ -71,31 +72,20 @@ const sections=JSON.parse(document.getElementById('feed').textContent),root=docu
 const h=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const qty=(n,noun)=>n+' '+noun+(n===1?'':'s');
 const count=vs=>vs.reduce((s,v)=>s+v.outings,0);
-const palette=['#155451','#c95524','#395e92','#74643c','#7b4977'];
-function routes(vs,big=false){
- const all=vs.flatMap(v=>v.paths),pts=all.flat(),base=pts[0][1];
- const local=p=>[(p[1]-base+540)%360-180,-p[0]];
- let l=Infinity,r=-Infinity,u=Infinity,b=-Infinity;
- for(const point of pts){const [x,y]=local(point);l=Math.min(l,x);r=Math.max(r,x);u=Math.min(u,y);b=Math.max(b,y)}
- const cos=Math.max(.03,Math.cos((u+b)*Math.PI/360)),H=big?450:260;
- const k=Math.min(542/((r-l)*cos||.00001),(H-46)/(b-u||.00001));
- const xy=p=>{let [x,y]=local(p);return [(300+(x-(l+r)/2)*cos*k).toFixed(1),(H/2+(y-(u+b)/2)*k).toFixed(1)]};
- const paths=vs.map((v,i)=>v.paths.map((ps,j)=>{
- const color=big?['#f3b073','#9fccc5','#dbecd1','#fff7db','#ff8657','#bfcfdf'][i%6]:palette[j%5];
- const d='M'+ps.map(p=>xy(p).join(',')).join('L'),[x,y]=xy(ps[0]);
- return '<path data-i="'+i+'" d="'+d+'" fill="none" stroke="'+color+'" stroke-opacity="'+(big ? .72 : 1)+'" stroke-width="'+(big?1.4:2.5)+'"/>'+(big?'':'<circle cx="'+x+'" cy="'+y+'" r="4.8" fill="'+color+'" stroke="#fffdf5" stroke-width="2"/>')
- }).join('')).join('');
- return '<svg role="img" aria-label="Recorded routes" viewBox="0 0 600 '+H+'" stroke-linejoin="round" stroke-linecap="round">'+paths+'</svg>'
-}
 const visit=(v,i)=>'<a class="visit" data-index="'+i+'" href="'+v.url+'">'+h(v.when)+'<span>'+qty(v.outings,'outing')+' &nbsp; ↗</span></a>';
+{{maps}}
 {{heatcode}}
 sections.filter(s=>s[0].layout==='seasonal').forEach(recurring);
 const trips=sections.filter(s=>s[0].layout==='trip').flat(),paper=document.createElement('section');paper.id='journeys';paper.className='wrap paper';
 paper.innerHTML='<div class="eyebrow">The travel journal</div><div class="row sectionTitle"><h2>Our <i>trips</i></h2><span>'+qty(trips.length,'trip')+' &nbsp; · &nbsp; '+qty(count(trips),'outing')+'</span></div><div class="grid">'+trips.map((v,i)=>{
  const note=v.stops.length>1?v.stops.join(' · '):v.sports.join(' & ');
- return '<a class="journey" href="'+v.url+'"><div class="art">'+routes([v])+'<span class="num">'+String(i+1).padStart(2,'0')+'</span><span class="cta">↗</span></div><div class="eyebrow">'+h(v.when)+' &nbsp; · &nbsp; '+qty(v.outings,'outing')+'</div><h3>'+h(v.name)+'</h3><div class="note">'+h(note)+'</div></a>'
+ return '<a class="journey" href="'+v.url+'"><div class="art"><div class="destinationMap"></div><span class="num">'+String(i+1).padStart(2,'0')+'</span><span class="cta">↗</span></div><div class="eyebrow">'+h(v.when)+' &nbsp; · &nbsp; '+qty(v.outings,'outing')+'</div><h3>'+h(v.name)+'</h3><div class="note">'+h(note)+'</div></a>'
 }).join('')+'</div>';
 root.appendChild(paper);
+if(trips.length){
+ paper.querySelectorAll('.destinationMap')?.forEach((el,i)=>TrailMap.preview(el,trips[i].paths,resortRuns));
+ const credit=document.createElement('div');credit.className='mapCredit';credit.innerHTML=TrailMap.credits;paper.appendChild(credit)
+}
 const more=sections.filter(s=>['local','archive'].includes(s[0].layout));
 if(more.length){
  const local=document.createElement('aside');local.className="wrap small";
@@ -104,10 +94,17 @@ if(more.length){
 }
 if(!sections.length)paper.innerHTML='<h2>Our <i>trips</i></h2><p>Import GPS recordings from the <a href="Library.html">library</a> to see destinations.</p>';
 // The combined family page opens visits in the surrounding journal.
+if(window.name==='familyPlaces'&&window.parent!==window)window.addEventListener('message',e=>{
+ if(e.source!==parent||typeof e.data?.openPlace!=='string')return;
+ const key=e.data.openPlace;
+ const chosen=Array.from(root.children).find(node=>node.place&&encodeURIComponent(node.place)===key);
+ for(const node of root.children)node.hidden=!!chosen&&node!==chosen;
+ if(chosen)window.scrollTo(0,0)
+});
 if(window.name==='familyPlaces'&&window.parent!==window)document.addEventListener('click',e=>{
  const href=e.target.closest('a')?.getAttribute('href');
  if(!href)return;
- if(href==='Journal.html'||href.startsWith('Journal.html#trip/')){
+ if(href==='Journal.html'||href==='Journal.html#trips'||href.startsWith('Journal.html#trip/')){
   e.preventDefault();
   parent.postMessage({familyRoute:href.split('#')[1]||'home'},'*')
  }else if(href==='#journeys'||href==='#'){

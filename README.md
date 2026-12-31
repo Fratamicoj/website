@@ -1,4 +1,4 @@
-# The Long Way
+# Fratamico Adventures
 
 Start with [PROJECT.md](PROJECT.md) for the current family library, destination decisions, and what remains before publishing. Refreshing the default library updates the counts in that guide locally.
 
@@ -6,7 +6,7 @@ A family travel journal for cycling, skiing, and hiking trips. Open [index.html]
 
 ## Working on the website
 
-- **View** — Open `index.html` directly. The maps, fonts, photo samples, and short video are embedded. No account, dependency installation, or server is needed.
+- **View** — Open `index.html` directly. The world map, GPS traces, fonts, photo samples, and short video are embedded. Local street and trail backgrounds load online. No account, dependency installation, or server is needed.
 - **Edit** — Work in `src/`. The layout starts in `page.html`, with the world map in `atlas.js`, trip maps in `detail.js`, and photo matching in `import.js`.
 - **Rebuild** — Run `node build.cjs` with Node.js 18 or later. Commit the source and updated `index.html` together. Run `node build.cjs --check` to verify they match.
 - **Family trips** — Use **Add trip** in the footer with original photos and GPS tracks. For Garmin, [export the activity to GPX or TCX](https://support.garmin.com/en-US/?faq=W1TvTPW8JZ6LfJSfK512Q8). See [A separate family website](#a-separate-family-website) to combine trips into a shareable journal. Loading a trip in the editor keeps it local to your browser.
@@ -21,7 +21,7 @@ Run `/usr/bin/python3 -B family_library.py` from the checkout on a Mac with Pyth
 1. **From a watch** — Connect one Garmin, choose MTP or File Transfer if asked, and double-click `ImportWatch.command` in the library. The tool reads only FIT files in the Garmin Activity folder and keeps up to 100 distinct GPS recordings, newest first by available file dates. It never deletes files from the device. It can only copy what is still stored there. A drive visible in Finder works directly. MTP requires Homebrew's `libusb` and exclusive access to the transfer interface. Quit other transfer apps first. On a transfer error, reconnect and try again. A repeat import does not overwrite existing recordings.
 2. **From an export** — Double-click `AddFiles.command` to select original FIT, GPX, TCX, their gzip versions, media, or ZIPs for either parent. For [Garmin Connect](https://connect.garmin.com/app/activities), select an activity, then the gear and **Export Original** or **Export to GPX**. Add the full [Garmin export ZIP](https://www.garmin.com/account/datamanagement/) once available. The list CSV is optional and has no route geometry. Strava account exports with activity files and media can be added later.
 3. **From folders** — Alternatively, copy archives into `Exports/`, tracks into `Tracks/`, and photos, videos, and same-stem caption text files into `Media/`. Open `Refresh.command` after changing files. Content already extracted from an archive remains in the library even after removing the ZIP.
-4. **Review** — Open `The-Long-Way.html` for the family edition. It combines the heatmaps and visit list from `Destinations.html` with the world map, routes, and galleries from `Journal.html`. Each refresh rebuilds all three pages. Open `Library.html` for import totals, uncertain matches, and reports. Keep these files together.
+4. **Review** — Open `TravelLibrary/index.html` for the family edition. It combines the heatmaps and visit list from `Destinations.html` with the world map, routes, and galleries from `Journal.html`. Each refresh rebuilds all three pages. Open `Library.html` for import totals, uncertain matches, and reports. Keep these files together.
 
 ### Rebuilding from all activities
 
@@ -32,6 +32,14 @@ Use `TravelLibrary/Tracks/` as the single source folder, with any number of subf
 - `Places.csv` defines named regions with a center, radius in kilometers, IANA time zone, and layout. The closest matching region relative to its radius wins based on nine samples along the route. Choose `trip` for individual visits, `seasonal` for a single destination with season and year filters, `local` for a secondary collection grouped by day, or `archive` for a collapsed list. Set `winter_from` and `summer_from` to month numbers. The first local date sets the visit's season. Across New Year, December and January belong to the same winter. Set `gap_days` for the maximum days between recorded dates on the same visit.
 - `Journeys.csv` groups named places on a multi-stop trip. Use a unique trip title, inclusive ISO dates, and place names separated by a vertical bar. Future recordings that match those dates and places join the journey. An explicit trip in `Trips.csv` takes precedence.
 - Other destinations use GPS proximity within 45 km or connecting endpoints within 15 km and a gap of at most three calendar days. With no time zone rule, dates use UTC. `Catalog/Visits.csv` lists the suggested visits, dates, primary recordings, and basis for grouping. Edit the rules above and refresh to revise them.
+
+### Homepage and maps
+
+Open the generated `TravelLibrary/index.html` to start at the world map. The homepage, carousel, and next-trip link use one entry per trip, ordered by the last day of the visit. Recurring places such as Mammoth Lakes and San Diego use one entry across all seasons and years. The **Latest visit** button takes you directly to the newest visit. The standalone templates in this repository continue to use sample data.
+
+[OpenStreetMap contributors](https://www.openstreetmap.org/copyright) supply the geographic data under ODbL 1.0. [OpenFreeMap](https://openfreemap.org/) serves [OpenMapTiles](https://openmaptiles.org/) vector tiles for visible maps. The HTML reads the tiles locally. Requests reveal the approximate viewport to the tile service. They do not include the original tracks, photos, or captions. The separate private Strava API reader disables basemap requests.
+
+The offline Mammoth overlay uses OSM runs, lifts, and landmarks from [Trailcheat](https://github.com/peptoklife/trailcheat/tree/main/ski/mammoth-mountain/data). The bundled data in `src/routeData.json` and `src/mammoth.json` uses latitude, longitude order. No server or API key is required to open a page. With no network, use the route overlays or try **Retry** after reconnecting.
 
 ### Shared recordings and seasonal heatmaps
 
@@ -63,7 +71,7 @@ The USB interface is tested with simulated MTP responses. Device compatibility a
 ## First run
 
 1. Use the athlete’s own Mac login. Open [Strava API settings](https://www.strava.com/settings/api) while signed into that athlete’s Strava account. Strava currently requires a subscription to create an application. A new single-player app works for the account that created it.
-2. Create or open a personal app. Give it a name such as The Long Way, use the authorization callback domain `localhost`, and complete the remaining fields truthfully. Keep the client ID and secret handy. Never put the secret in an HTML file, message, screenshot, or shared folder.
+2. Create or open a personal app. Give it a name such as Fratamico Adventures, use the authorization callback domain `localhost`, and complete the remaining fields truthfully. Keep the client ID and secret handy. Never put the secret in an HTML file, message, screenshot, or shared folder.
 3. Double-click **Journal.command**. Choose **1** to try it once or **2** for a first sync plus Sunday updates. Enter the client ID and paste the secret in the hidden Terminal prompt. Sign in and approve read access in the browser. Only Strava sees your password.
 4. When the journal opens, try **Explore trip**, then a route or photo. **Activities** lists everything in the requested date window, including entries without GPS. Click **View on Strava** for the source. The map includes activities with usable GPS only.
 5. Later, double-click **Journal.command** and choose **3** to view, **4** to refresh, **6** to stop the schedule, or **8** to disconnect.

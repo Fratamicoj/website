@@ -1,5 +1,5 @@
 #!/bin/zsh
-# The Long Way — run on the athlete's Mac.
+# Fratamico Adventures — run on the athlete's Mac.
 set -u
 cd -- "${0:A:h}" || exit 1
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
@@ -7,7 +7,7 @@ if ! python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3,9) else 1)' 2>
   echo 'Install Python 3.9 or newer from https://www.python.org/downloads/macos/ first.'
   exit 1
 fi
-echo "The Long Way"
+echo "Fratamico Adventures"
 echo "1   Connect to Strava and preview"
 echo "2   Connect and enable weekly updates every Sunday at 9 AM"
 echo "3   Open private journal"

@@ -14,19 +14,23 @@ function projector(t,w,h){
  const scale=Math.min((w-(w<480?80:162))/(Math.max(e-west,.00001)*ratio),(h-(island&&selected<0?39:106))/Math.max(n-s,.00001))*mapZoom;
  const project=p=>[w/2+panX+(p[1]-lon0)*ratio*scale,h/2+panY+(lat0-p[0])*scale];
  const path=(pts,swap=false)=>{let d='';const step=Math.ceil(pts.length/8000);for(let i=0;i<pts.length;i++){if(i%step!==0&&i!==pts.length-1)continue;let p=pts[i],[x,y]=project(swap?[p[1],p[0]]:p);d+=(i?'L':'M')+round(x)+' '+round(y)}return d};
- return {project,scale,ratio,path,island,mm}
+ const inverse=(x,y)=>[lat0-(y-h/2-panY)/scale,lon0+(x-w/2-panX)/(scale*ratio)];
+ return {project,inverse,scale,ratio,path,island,mm}
 }
 function makeMap(){
  if(!trip||$('detail').hidden)return;
  const t=trip,layer=$('geoLayer'),w=layer.clientWidth,h=layer.clientHeight;
  if(!w||!h)return;
- const {project,scale,ratio,path,island,mm}=projector(t,w,h);
+ const {project,inverse,scale,ratio,path,island,mm}=projector(t,w,h);
  viewInfo={scale,project};
  const small=w<510;
+ const live=allowBasemaps;
+ const host=$('mapColumn');
+ if(live&&!$('localMapTools').innerHTML)$('localMapTools').innerHTML=TrailMap.controls;
  let base='',text='',geometry='',markers='',pointsHtml='';
- let fill=island?'#cce4e9':mm?'#ecf2f4':'#f0f2e9';
+ let fill=live?'#eef0e6':island?'#cce4e9':mm?'#ecf2f4':'#f0f2e9';
  const parts=t.routes;
- $('mapPanel').classList.toggle('isle',island);
+ $('mapPanel').classList.toggle('isle',island&&!live);
  function word(name,pos,side='middle',size=13,cls=''){
   const [x,y]=pos;
   if(x<6||x>w-6||y<8||y>h-5)return '';
@@ -34,7 +38,7 @@ function makeMap(){
   if(start<3||start+name.length*size*.53>w-3){side=x<w/2?'start':'end'}
   return `<text x="${x}" y="${y}" dy=".34em" text-anchor="${side}" font-size="${size}" fill="#233f3a" stroke="#fffdf0" stroke-width="3.4" stroke-linejoin="round" paint-order="stroke" font-weight="600" ${cls}>${esc(name)}</text>`
  }
- if(island){
+ if(island&&!live){
   const land=geo.corsica.map(r=>path(r,true)+'Z').join('');
   const [x,y]=project([43.074,8.365]);
   base=`<defs><clipPath id="coast"><path d="${land}"/></clipPath>
@@ -71,7 +75,7 @@ function makeMap(){
   for(let i=panX%space;i<w;i+=space)gr+=`M${i} 0V${h}`;
   for(let i=panY%space;i<h;i+=space)gr+=`M0 ${i}H${w}`;
   base=`<path d="${gr}" stroke="#62877b" stroke-opacity=".105" fill="none"/>`;
-  if(mm){
+  if(mm&&!live){
    base+=`<g stroke="#a8bdcc" stroke-width="1.4" fill="none">${geo.mt.map(a=>`<path d="${path(a[1])}"/>`).join('')}</g>`;
    for(let [name,a,b] of [['Main Lodge',37.6506,-119.036],['Canyon Lodge',37.645,-119.002],['Summit',37.6304,-119.034],['Eagle Lodge',37.6366,-118.99]]){
     let [x,y]=project([a,b]);text+=word(name,[x,y-15],'middle',12)
@@ -85,7 +89,7 @@ function makeMap(){
     'dolomites':[['Passo Rolle',46.296,11.787],['Lake Fedaia',46.45,11.87]],
     'zermatt':[['Stellisee',46.013,7.8],['Grindjisee',46.012,7.79],['Sunnegga',46.017,7.769]]
    };
-   for(const [name,a,b] of places[t.id]||[]){const [x,y]=project([a,b]);text+=word(name,[x,y-15],'middle',12)}
+   for(const [name,a,b] of (live?[]:places[t.id]||[])){const [x,y]=project([a,b]);text+=word(name,[x,y-15],'middle',12)}
    if(!t.demo){
     let p=(selected<0?t:parts[selected]).points,first=project(p[0]),last=project(p.at(-1));
     text+=word('Start',[first[0],first[1]-19]);
@@ -135,7 +139,8 @@ function makeMap(){
   }
  }
 
- layer.innerHTML=`<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" aria-label="Interactive route map of ${esc(t.title)}"><rect width="${w}" height="${h}" fill="${fill}"/>${base}${geometry}<g pointer-events="none">${text}</g>${markers}</svg>${pointsHtml}`;
+ layer.innerHTML=`<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" aria-label="Interactive route map of ${esc(t.title)}"><rect width="${w}" height="${h}" fill="${fill}"/>${base}<g class="geoBase" pointer-events="none"></g>${geometry}<g class="geoNames" pointer-events="none"></g><g pointer-events="none">${text}</g>${markers}</svg>${pointsHtml}`;
+ if(live)TrailMap.update(host,TrailMap.viewport(w,h,project,inverse),geo.mt);
  let unit=scale/69.094,feet=unit>95;
  const q=feet?unit/5280:unit;
  let val=[.01,.02,.05,.1,.2,.5,1,2,5,10,20,50,100,200,500,1000,2000,5000,10000,25000].filter(n=>n*q<95).at(-1)??.01;
@@ -216,7 +221,13 @@ function openTrip(t){
  $('tripStats').innerHTML=[[t.kind,routeCount(t)],['route',fmtMile(t,1)],['photos',mediaCount(t)]].map(([glyph,s])=>`<div class="stat">${icon(glyph)}${s}</div>`).join('');
  $('routeHeading').innerHTML=t.routes.length===1?'The <i>route</i>':'Our <i>routes</i>';
  $('editLocal').hidden=!t.local;$('editLocal').onclick=()=>editTrip(t);
- $('another').hidden=data.length===1;$('another').onclick=()=>go(data[(data.indexOf(t)+1)%data.length]);
+ const chapters=tripIndex();
+ $('another').hidden=chapters.length===1;$('another').onclick=()=>explore(chapters[(chapterIndex(t)+1)%chapters.length]);
+ const back=document.querySelector('.crumb');
+ if(t.lastDay&&back){
+  back.innerHTML=icon('prev')+(t.seasonal?' All seasons':' All trips');
+  back.href=t.seasonal?($('destinations')?'':'index.html')+'#places/'+encodeURIComponent(t.title):'#trips'
+ }
  choose(-1)
 }
 function navigate(scroll=true){
@@ -226,8 +237,8 @@ function navigate(scroll=true){
  $('goMap').classList.toggle('active',!t&&!atTrips);$('goTrips').classList.toggle('active',!!t||atTrips);
  if(wide)setWide(false);
  if(t){openTrip(t)}
- else{const last=trip?data.indexOf(trip):current;trip=null;selected=-1;focusPhoto=-1;filterPhotos=false;$('landing').hidden=false;$('detail').hidden=true;feature(last<0?0:last)}
- document.title=t?t.title+' · The Long Way':'The Long Way • Our travel atlas';
+ else{const last=trip?chapterIndex(trip):current;trip=null;selected=-1;focusPhoto=-1;filterPhotos=false;$('landing').hidden=false;$('detail').hidden=true;feature(last<0?0:last)}
+ document.title=t?t.title+' · Fratamico Adventures':'Fratamico Adventures • Our travel atlas';
  if(scroll){if(atTrips)$('trips').scrollIntoView({block:'start',behavior:'instant'});else window.scrollTo({top:0,behavior:'instant'})}
 }
 window.addEventListener('hashchange',()=>navigate());

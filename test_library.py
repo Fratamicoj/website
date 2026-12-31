@@ -99,8 +99,8 @@ class LibraryTest(unittest.TestCase):
         trips=lib.refresh(self.root)
         row, = self.rows("SeasonSports.csv")
         self.assertEqual((row["sport"],row["outings"],row["days"]),("Downhill","3","2"))
-        page=(self.root/"The-Long-Way.html").read_text()
-        self.assertIn('id="goTrips" href="#places"',page)
+        page=(self.root/"index.html").read_text()
+        self.assertIn('id="goTrips" href="#trips"',page)
         embedded=json.JSONDecoder().raw_decode(page.split("frame.srcdoc=",1)[1])[0]
         index=json.loads(embedded.split('id="feed" type="application/json">')[1].split('</script>')[0])
         visit=index[0][0]
@@ -109,7 +109,7 @@ class LibraryTest(unittest.TestCase):
         self.assertTrue(all(row["cells"] for row in visit["heat"]))
         self.assertEqual(len({row["day"] for row in visit["heat"]}),2)
         self.assertEqual(trips,lib.refresh(self.root))
-        self.assertEqual(page,(self.root/"The-Long-Way.html").read_text())
+        self.assertEqual(page,(self.root/"index.html").read_text())
 
     def test_shared_trip_and_repeat(self):
         (self.tracks/"mom.gpx").write_bytes(gpx())

@@ -13,7 +13,7 @@ function coveredDays(rows,uphill){
  return locations
 }
 const bands=[[1,'#64bbc1'],[2,'#93e1c3'],[4,'#f8d578'],[8,'#ff894e'],[16,'#ff5441']];
-function drawHeat(art,rows,uphill,focus){
+function drawHeat(art,rows,uphill,focus,origin){
  const locations=coveredDays(rows,uphill),pts=[...locations.values()];
  if(!pts.length){
   art.innerHTML='<p class="emptyHeat">No track segments in this view. Try including uphill sections.</p>';
@@ -42,9 +42,9 @@ function drawHeat(art,rows,uphill,focus){
   strokes[b].push('M'+p.x+' '+p.y+'h.01')
  }
  const paths=strokes.map((a,i)=>a.length?'<path d="'+a.join('')+'" stroke="'+bands[i][1]+'" fill="none" stroke-linecap="round"/>':'').join('');
- art.innerHTML='<svg class="coverage" role="img" aria-label="Number of distinct days on each part of the trail" viewBox="0 0 640 450"><g>'+paths+'</g></svg>'+
+ art.innerHTML='<svg class="coverage" role="img" aria-label="Number of distinct days on each part of the trail" viewBox="0 0 640 450"><g class="geoBase" pointer-events="none"></g><g class="heatInk">'+paths+'</g><g class="geoNames" pointer-events="none"></g></svg>'+
  '<div class="scaleBar"></div><output class="heatHint" hidden></output><div class="tools"><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button><button type="button" aria-label="Fit all tracks">Fit all</button></div>';
- const svg=art.querySelector('svg'),layer=art.querySelector('g'),scale=art.querySelector('.scaleBar'),hint=art.querySelector('output');
+ const svg=art.querySelector('svg'),layer=art.querySelector('.heatInk'),scale=art.querySelector('.scaleBar'),hint=art.querySelector('output');
  function position(){
   const w=width/zoom,h=height/zoom;
   layer.setAttribute('transform','translate(320,225) scale('+zoom+') translate('+(-x)+','+(-y)+')');
@@ -52,7 +52,13 @@ function drawHeat(art,rows,uphill,focus){
   const m=[10,25,50,100,200,500,1000,2000,5000,10000].filter(n=>n<125*cellSize/zoom).pop()||10;
   scale.style.width=(m/cellSize/w*100)+'%';
   scale.textContent=m>=1000?m/1000+' km':m+' m';
-  hint.hidden=true
+  hint.hidden=true;
+  if(origin){
+   const [a,b]=origin,north=111195/cellSize,east=north*Math.cos(a*Math.PI/180);
+   const project=([lat,lon])=>[320+((lon-b)*east-x)*zoom,225+((a-lat)*north-y)*zoom];
+   const inverse=(u,v)=>[a-((v-225)/zoom+y)/north,b+((u-320)/zoom+x)/east];
+   TrailMap.update(art.parentElement,TrailMap.viewport(width,height,project,inverse,true),resortRuns)
+  }
  }
  function changeZoom(factor){
   zoom=Math.max(whole.zoom,Math.min(Math.max(whole.zoom*8,12),zoom*factor));
@@ -90,9 +96,9 @@ function drawHeat(art,rows,uphill,focus){
 }
 
 function recurring(vs){
- const node=document.createElement('section');node.className='frequent';
+ const node=document.createElement('section');node.className='frequent';node.place=vs[0].name;
  const parts=vs[0].name.split(' '),last=parts.pop(),seasons=[...new Set(vs.map(v=>v.season))];
- node.innerHTML='<div class="wrap feature"><div><div class="eyebrow">Through the seasons &nbsp; / &nbsp; '+qty(count(vs),'outing')+'</div><h1>'+h(parts.join(' '))+' <i>'+h(last)+'</i></h1><div class="select"></div><div class="sports" role="group" aria-label="Activity"></div><div class="count" aria-live="polite"></div><div class="visits"></div></div><div class="heatBox"><div class="heatTop"><span>Days on the trail</span><label><input type="checkbox"> Include uphill sections</label></div><div class="art heroArt"></div><div class="heatLegend"></div><div class="artcaption"></div></div></div>';
+ node.innerHTML='<div class="wrap feature"><div><div class="eyebrow">Through the seasons &nbsp; / &nbsp; '+qty(count(vs),'outing')+'</div><h1>'+h(parts.join(' '))+' <i>'+h(last)+'</i></h1><div class="select"></div><div class="sports" role="group" aria-label="Activity"></div><div class="count" aria-live="polite"></div><div class="visits"></div></div><div class="heatBox"><div class="heatTop"><span>Days on the trail</span><label><input type="checkbox"> Include uphill sections</label></div><div class="art heroArt"></div>'+TrailMap.controls+'<div class="heatLegend"></div><div class="artcaption"></div></div></div>';
  const el=s=>node.querySelector(s),field=el('.select'),sports=el('.sports'),art=el('.heroArt'),list=el('.visits');
  const up=el('input'),caption=el('.artcaption');
  let season=seasons.includes('Winter')?'Winter':seasons[0],year='',sport='Downhill';
@@ -119,7 +125,7 @@ function recurring(vs){
   el('.heatTop label').hidden=!alpine;
   const summary='One count per day in each {{cell}} m cell.'+(alpine&&!up.checked?' Estimated climbs hidden.':'');
   function display(rows=all,when=''){
-   drawHeat(art,rows,up.checked,!when&&sport==='Downhill');
+   drawHeat(art,rows,up.checked,!when&&sport==='Downhill',vs[0].origin);
    caption.textContent=when||summary
   }
   up.onchange=()=>display();

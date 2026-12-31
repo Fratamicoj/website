@@ -9,7 +9,7 @@ if CommandLine.arguments.contains("--pick") {
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)
     let box = NSOpenPanel()
-    box.title = "The Long Way"
+    box.title = "Fratamico Adventures"
     box.message = "Select a folder of GPS tracks or individual exports, tracks, photos, videos, and captions. Originals stay where they are."
     box.allowsMultipleSelection = true
     box.canChooseDirectories = true
