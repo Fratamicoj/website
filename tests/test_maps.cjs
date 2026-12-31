@@ -1,8 +1,8 @@
-// Run with node test_maps.cjs. No network connection or family files required.
+// Run with node tests/test_maps.cjs. No network connection or family files required.
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const read=file=>fs.readFileSync(path.join(__dirname,'src',file),'utf8');
+const read=file=>fs.readFileSync(path.join(__dirname,'..','src',file),'utf8');
 const {mt:runs}=JSON.parse(read('routeData.json'));
 const maps=read('maps.js').replace('/* MOUNTAIN */{}',read('mammoth.json'));
 const [decode,map]=new Function(read('vector.js')+maps+'\nreturn [vectorTile,TrailMap]')();

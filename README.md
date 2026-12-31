@@ -12,7 +12,15 @@ A family travel journal for cycling, skiing, and hiking trips. Open [index.html]
 - **Family trips** — Use **Add trip** in the footer with original photos and GPS tracks. For Garmin, [export the activity to GPX or TCX](https://support.garmin.com/en-US/?faq=W1TvTPW8JZ6LfJSfK512Q8). See [A separate family website](#a-separate-family-website) to combine trips into a shareable journal. Loading a trip in the editor keeps it local to your browser.
 - **Private sync** — The optional Mac tool below opens a local view of one athlete’s recent activities. It does not publish activities, write to the website, or push private data into Git.
 
-This is a public source repository. Keep personal recordings, private activity data, and credentials outside the checkout. Check every route, photo, and embedded metadata field before publishing any family album. The checked-in website uses example content only.
+### Repository layout
+
+- [src/](src/) contains the website templates, styles, JavaScript, sample media, and map assets.
+- [processing/](processing/) reads tracks, groups outings, matches media, and generates the family edition.
+- [tests/](tests/) covers the website, imports, and optional sync.
+- [build.cjs](build.cjs), [family_library.py](family_library.py), [Journal.command](Journal.command), and [strava_sync.py](strava_sync.py) stay at the top level so existing commands still work.
+- [GitHub Pages](.github/workflows/pages.yml) builds only the sample homepage from `build.cjs` and `src/`. The family edition lives in the adjacent `TravelLibrary/` folder.
+
+This is a public source repository. Its existing `GarminActivities/` folder contains the first 200 recordings and is excluded from the Pages build. Keep new recordings, private activity data, and credentials outside the checkout. Check every route, photo, and embedded metadata field before publishing any family album. The checked-in website uses example content only.
 
 ## GPS library for the family
 
@@ -27,7 +35,7 @@ Run `/usr/bin/python3 -B family_library.py` from the checkout on a Mac with Pyth
 
 Use `TravelLibrary/Tracks/` as the single source folder, with any number of subfolders. Alternatively select a directory with **AddFiles.command** to copy supported GPS files. Keep the original directory outside the repository. **Refresh.command** scans every source, compares the path shape and timing of shared outings, and rebuilds the journal. Originals stay on disk. Return visits on different dates remain distinct. GPS-free files are indexed in `Catalog/Sources.csv` and never produce map dots. Traces with fewer than ten points and less than 30 meters wait for review.
 
-`cluster.py` groups different sports in the same visit. The optional local GeoNames city list shipped with `reverse_geocoder` helps name unfamiliar places. To use another copy, set `JOURNAL_CITIES` to the path of its `rg_cities1000.csv`. All lookups stay offline. Review nearest-town names before sharing.
+`processing/cluster.py` groups different sports in the same visit. The optional local GeoNames city list shipped with `reverse_geocoder` helps name unfamiliar places. To use another copy, set `JOURNAL_CITIES` to the path of its `rg_cities1000.csv`. All lookups stay offline. Review nearest-town names before sharing.
 
 - `Places.csv` defines named regions with a center, radius in kilometers, IANA time zone, and layout. The closest matching region relative to its radius wins based on nine samples along the route. Choose `trip` for individual visits, `seasonal` for a single destination with season and year filters, `local` for a secondary collection grouped by day, or `archive` for a collapsed list. Set `winter_from` and `summer_from` to month numbers. The first local date sets the visit's season. Across New Year, December and January belong to the same winter. Set `gap_days` for the maximum days between recorded dates on the same visit.
 - `Journeys.csv` groups named places on a multi-stop trip. Use a unique trip title, inclusive ISO dates, and place names separated by a vertical bar. Future recordings that match those dates and places join the journey. An explicit trip in `Trips.csv` takes precedence.
@@ -128,7 +136,7 @@ Use original files from the GPS device or recording app, plus photos and videos 
 
 ## Verification and references
 
-Run `python3 -B -m unittest -v` in this folder for offline tests. These use simulated API responses, temporary files, and no network. The script has no embedded account or tokens.
+Run `python3 -B -m unittest -v`, `node tests/test_maps.cjs`, and `node tests/test_heatmap.cjs` from the repository root for offline tests. These use simulated API responses, temporary files, and no network. The script has no embedded account or tokens.
 
 - [Developer registration](https://developers.strava.com/docs/getting-started/)
 - [OAuth scopes and token refresh](https://developers.strava.com/docs/authentication/)

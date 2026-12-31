@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import base64
-import heatmap
+from . import heatmap
 from collections import defaultdict
 import datetime as dt
 import json
@@ -29,7 +29,7 @@ def sketch(t):
 
 
 def render(visits,shots,cache_dir=None):
-    src=Path(__file__).resolve().parent/"src"
+    src=Path(__file__).resolve().parents[1]/"src"
     sections=defaultdict(list)
     for v in visits:
         tracks=v["tracks"]
@@ -66,7 +66,7 @@ def render(visits,shots,cache_dir=None):
 
 def family_page(journal, index):
     """Bundle the two views, keeping visit links, filters and browser history local."""
-    src = Path(__file__).resolve().parent / "src"
+    src = Path(__file__).resolve().parents[1] / "src"
     frame = (src / "family.html").read_text(encoding="utf-8")
     # Local reports are available from Library.html. Keep only internal
     # navigation in this edition so the maps also work away from the folder.

@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const source = name => fs.readFileSync(path.join(__dirname, 'src', name), 'utf8');
+const source = name => fs.readFileSync(path.join(__dirname, '..', 'src', name), 'utf8');
 const aggregate = new Function(source('heatmap.js').replaceAll('{{cell}}','25') + '\nreturn coveredDays;')();
 const day = '2025-12-31';
 const ski = {day, cells:[[0,0],[1,0],[0,0]], uphill:[[0,1]]};

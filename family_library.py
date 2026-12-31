@@ -25,12 +25,8 @@ import zipfile
 from zoneinfo import ZoneInfo
 
 from strava_sync import feed_html, write
-import history
-import cluster
-import destinations
-import project_notes
-import heatmap
-from tracks import EXT, UTC, Track, compare, discipline, dist, load_track, when
+from processing import cluster, destinations, heatmap, history, project_notes
+from processing.tracks import EXT, UTC, Track, compare, discipline, dist, load_track, when
 
 HERE = Path(__file__).resolve().parent
 DEFAULT = HERE.parent / "TravelLibrary"
@@ -71,7 +67,7 @@ def digest_file(p):
 def native(root, jobs=None):
     base = root/"Catalog"
     binary = base/"read-media"
-    src = HERE/"media.swift"
+    src = HERE/"processing"/"media.swift"
     if not binary.exists() or binary.stat().st_mtime < src.stat().st_mtime:
         subprocess.run(["/usr/bin/swiftc","-suppress-warnings","-module-cache-path",
                         str(base/"Modules"),str(src),"-o",str(binary)], check=True)
@@ -689,7 +685,7 @@ def main():
             parser.error("An import is already running.")
         init(root)
         if args.watch:
-            import garmin_watch
+            from processing import garmin_watch
             if args.limit < 1:
                 parser.error("--limit must be at least 1")
             try:

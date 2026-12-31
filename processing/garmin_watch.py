@@ -7,7 +7,7 @@ import hashlib
 from pathlib import Path
 import re
 import struct
-from tracks import read_fit, MAX
+from .tracks import read_fit, MAX
 
 VENDOR = 0x091e
 # Only session control, device info, storage listing, object metadata and reads.

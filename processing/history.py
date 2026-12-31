@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 import re
 
-from tracks import UTC, sport
+from .tracks import UTC, sport
 
 
 def parse_date(value):

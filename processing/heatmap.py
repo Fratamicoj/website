@@ -4,7 +4,7 @@ import hashlib
 import json
 import math
 
-from tracks import load_track
+from .tracks import load_track
 from strava_sync import write
 
 CELL = 25  # metres

@@ -12,7 +12,7 @@ from pathlib import Path
 import os
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from tracks import dist, UTC
+from .tracks import dist, UTC
 
 FIELDS = ("place","latitude","longitude","radius_km","timezone","layout","winter_from","summer_from","gap_days")
 LAYOUTS = {"trip","seasonal","local","archive"}

@@ -11,9 +11,8 @@ from unittest.mock import patch
 import zipfile
 
 import family_library as lib
-import garmin_watch as watch
-import heatmap
-from tracks import CRC_TABLE, read_fit
+from processing import garmin_watch as watch, heatmap
+from processing.tracks import CRC_TABLE, read_fit
 
 
 def gpx(day="2024-06-01", shift=0):
