@@ -24,13 +24,13 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: |
-            build.cjs
-            src/
+            /index.html
+            /src/icons.js
+            /tests/test_public.cjs
           sparse-checkout-cone-mode: false
-      - name: Build and verify the standalone journal
+      - name: Verify and stage only the prepared family homepage
         run: |
-          node build.cjs
-          node build.cjs --check
+          node tests/test_public.cjs
           mkdir public
           cp index.html public/
       - uses: actions/upload-pages-artifact@v4

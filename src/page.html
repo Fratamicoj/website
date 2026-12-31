@@ -53,7 +53,7 @@ h1{overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webki
 .stat+.stat:before{content:"";width:1px;height:1em;background:currentColor;opacity:.43;margin:0 10px 0 18px}
 #trips{padding:clamp(42px,4vw,80px) var(--pad) 65px}
 .sectionTop{margin-bottom:30px;align-items:center}
-.filters{display:flex;gap:10px}.filters button{min-height:42px;font-size:.93rem;gap:8px;border:1px solid #d5d9cf;padding:0 19px;font-weight:500}
+.filters{display:flex;flex-wrap:wrap;gap:10px}.filters button{min-height:42px;font-size:.93rem;gap:8px;border:1px solid #d5d9cf;padding:0 19px;font-weight:500}
 .filters .ic{width:19px;height:19px}
 .filters button:hover{border-color:var(--ink)}
 .filters button[aria-pressed=true]{color:white;background:var(--green);border-color:var(--green)}
@@ -95,7 +95,7 @@ footer{flex-wrap:wrap}footer p{order:3}
 }
 @media(max-width:580px){#cards{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:390px){.filters button{padding:0 10px}.stat{font-size:.79rem}.stat+.stat:before{margin:0 2px 0 7px}.stat{gap:4px}}
-@media(max-width:350px){.filters button{padding:0 8px}.filters .ic{display:none}.stat:last-child{display:none}}
+@media(max-width:350px){.filters button{padding:0 8px}.stat:last-child{display:none}}
 @media(prefers-reduced-motion:reduce){*,html{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 /* MORESTYLES */
 /* ATLASSTYLE */
@@ -168,24 +168,7 @@ footer{flex-wrap:wrap}footer p{order:3}
 "use strict";
 const pristine="<!doctype html>\n"+document.documentElement.outerHTML;
 const $=id=>document.getElementById(id);
-const glyph={
-play:'<path fill="currentColor" stroke="none" d="M5.5 4.5Q5.5 1.9 8 3.2L21 10.6Q23.2 12 21 13.4L8 20.8Q5.5 22.1 5.5 19.5Z"/>',
-pause:'<path stroke-width="4" d="M8 5v14M16 5v14"/>',
-pin:'<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/>',
-map:'<path d="m2 5 6-2 8 3 6-2v15l-6 2-8-3-6 2zM8 3v15M16 6v15"/>',
-photos:'<rect x="5" y="3" width="17" height="15" rx="2.5"/><circle cx="10" cy="8" r="1.5"/><path d="m6 16 4-4 3 2 4-5 5 5M2 7v11a3 3 0 0 0 3 3h13"/>',
-Hiking:'<circle cx="13" cy="3.6" r="1.8"/><path d="m8 21 3.5-7 1-7 3 4H19M11.5 14l4 3v5M18.5 8.5l1.5 13M8 7l-2 6 2 .6 2-6z"/>',
-Biking:'<circle cx="5" cy="16.5" r="4"/><circle cx="19" cy="16.5" r="4"/><path d="m5 16.5 4-8.5 4 8.5H5Zm8 0 4-9.5m-8 1h8m2 8.5L16.5 5H14M7 5.5h4"/>',
-Skiing:'<circle cx="14.5" cy="3.7" r="1.8"/><path d="m12 7-5 4 7 3-4 5m2-12 4 4 4-1M2 6l14 5M2 16l16 6q2 .6 3-1"/>',
-route:'<circle cx="5.5" cy="18" r="3"/><circle cx="18.5" cy="5.5" r="3"/><path d="M8.5 18h10a3 3 0 0 0 0-6H6a3.25 3.25 0 0 1 0-6.5h9.5"/>',
-mountain:'<path d="M1 19 10 4l5 8 3-4 5 11H1Zm6-10 3 3 2.5-3m0 7 2.5-4"/>',
-time:'<circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/>',
-prev:'<path d="m15 6-6 6 6 6"/>',next:'<path d="m9 6 6 6-6 6"/>',
-close:'<path d="m6 6 12 12M6 18 18 6"/>',plus:'<path d="M12 4v16M4 12h16"/>',menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',
-expand:'<path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/>',
-camera:'<rect x="2" y="6" width="20" height="15" rx="3"/><circle cx="12" cy="13.5" r="4"/><path d="m7 6 2-3h6l2 3"/>'
-};
-const icon=name=>'<svg aria-hidden="true" class="ic" viewBox="0 0 24 24">'+glyph[name]+'</svg>';
+/* ICONS */
 document.querySelectorAll('[data-icon]').forEach(i=>i.outerHTML=icon(i.dataset.icon));
 $('homeLink').innerHTML=document.querySelector('.brand').innerHTML;
 const mediaAssets=/* ASSETS */{};

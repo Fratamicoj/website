@@ -1,6 +1,6 @@
 # Fratamico Adventures · Family travel journal
 
-**Open [index.html](../TravelLibrary/index.html) in the family library on the Mac.** The dotted world map opens with the most recent trip highlighted. The trip’s photo appears when available. Otherwise the cover shows an outline of its routes. Click a pin or use the arrows to preview another trip. Choose **Explore trip** to see its routes or **Explore seasons** for a recurring destination.
+**Open [index.html](index.html) at the top of the website repository.** The dotted world map opens with the most recent trip highlighted. The trip’s photo appears when available. Otherwise the cover shows an outline of its routes. Click a pin or use the arrows to preview another trip. Choose **Explore trip** to see its routes or **Explore seasons** for a recurring destination.
 
 This journal is for Mom and Dad’s hiking, biking, and skiing trips. Start with a place, choose a visit, and explore the recorded routes. A photo can open at the point where they took it, and the whole trip should also have a gallery with captions and videos.
 
@@ -10,17 +10,20 @@ The last project review was December 30, 2026. The project lives in [Fratamicoj/
 
 | Open | What it shows |
 | --- | --- |
-| [index.html](../TravelLibrary/index.html) in the library | Family edition with the destination index, heatmaps, world map, and visit pages together |
-| [Destinations.html](../TravelLibrary/Destinations.html) | Family destinations, seasonal filters, and links to visits |
-| [Journal.html](../TravelLibrary/Journal.html) | World map, visit maps, individual routes, replay, and matched media |
+| [index.html](index.html) | Family homepage prepared for GitHub Pages with real trips, visit dates, routes, and seasonal maps |
+| [Preview.html](../TravelLibrary/Preview.html) | Local preview of every import with matched photos and videos |
 | [Library.html](../TravelLibrary/Library.html) | Import results, files needing review, and links to the catalogs |
-| [index.html](index.html) in the repository | Public template with sample content |
+| [demo.html](examples/demo.html) | Sample content and the manual trip editor |
+
+On this Mac, the project folder also has an `index.html` shortcut to the repository homepage. `TravelLibrary/` holds the working data and preview. `Archive/` keeps earlier drafts, research, and generated design assets outside Git.
 
 The family site is generated locally. Keep the library together for linked photos and videos. The world map, GPS traces, and Mammoth ski runs and lifts are embedded. Online, each trip, replay, seasonal heatmap, and map preview can show OpenStreetMap geography. The browser requests visible map tiles from OpenFreeMap, which reveals the approximate map area. The refresh reads family files locally and sends no tracks, captions, or photos to the tile service. When tiles are unavailable, the recorded routes still work. Choose **Retry** to reload the map.
 
 Map credits sit at the lower right below each local map. The two links credit OpenStreetMap and OpenMapTiles. Each grid of map previews shares one line. The dotted world map stays clear. The [README](README.md#homepage-and-maps) and the Mammoth data retain source and license details.
 
-Refreshing the library does not publish the site, sync GitHub, or replace the sample homepage. The initial 200 FIT files came from the repository’s `GarminActivities/` folder at commit `896818b`. The local library has its own copy. The [Pages workflow](.github/workflows/pages.yml) publishes only the sample homepage built from `src/` and `build.cjs`. The original recordings are still accessible in the public repository. The repo remains public for now. The family plans to revisit visibility later.
+The family chose to publish the real trips and maps. An ordinary refresh updates the local preview and this summary. The [publication step](README.md#updating-the-site) prepares the repository homepage with precise map geometry and trip dates, omitting exact recording times and local media. The [Pages workflow](.github/workflows/pages.yml) deploys only that file after a push to `main`. The original 200 FIT files from commit `896818b` remain in the public repository. The local library has its own verified copies.
+
+The activity filters share [one icon set](src/icons.js) with the seasonal maps. All uses a grid, Mixed uses crossing arrows, Downhill shows a crouched skier, Cross-country shows a skier striding on flat terrain, and Snowshoe shows a bound snowshoe. Hiking and Biking use a hiker and a bicycle.
 
 ## Current library
 
@@ -80,7 +83,7 @@ Refreshing the library does not publish the site, sync GitHub, or replace the sa
 
 1. Put both parents’ FIT, GPX, or TCX files in [Tracks](../TravelLibrary/Tracks/). Subfolders are fine. Put Garmin or Strava export ZIPs in [Exports](../TravelLibrary/Exports/). Alternatively, [AddFiles.command](../TravelLibrary/AddFiles.command) copies selected files or a folder of GPS tracks and runs the refresh.
 2. Put photos, videos, and same-name caption text files in [Media](../TravelLibrary/Media/). For example, pair `ridge.jpg` with `ridge.txt`. The importer uses capture time and GPS when available. A known outing can keep a photo in its gallery even when there is no reliable map pin.
-3. After copying files or changing rules, run [Refresh.command](../TravelLibrary/Refresh.command). It scans the full library again, rebuilds the family edition, and updates the tables in this guide. Check the review queue, open a visit, and verify its map and gallery.
+3. After copying files or changing rules, run [Refresh.command](../TravelLibrary/Refresh.command). It scans the full library again, rebuilds the local preview, and updates the tables in this guide. Check the review queue, open a visit, and verify its map and gallery.
 4. Correct any mismatches in the tables below and refresh again. The generated HTML and catalog reports are replaced each time.
 
 | To change | Edit |
@@ -96,10 +99,10 @@ Refreshing the library does not publish the site, sync GitHub, or replace the sa
 
 1. Confirm live basemap delivery on a networked browser. Local checks covered vector tile decoding, map alignment, offline ski features, credit links, and navigation. Review the January 16, 2026 outing with the family. Both recordings indicate cross-country while one filename suggests snowshoe. If necessary set `kind` to `Snowshoe` for both rows in `Trips.csv`, then refresh. Check a few uphill sections against the original visit maps.
 2. Add the remaining activity history and the first set of family photos, captions, and videos. Check a shared outing, a repeat route, and a trip across New Year.
-3. Review the family edition before replacing the public sample homepage. Decide which routes and photos to share and revisit repository visibility.
+3. Verify the family homepage on Pages after the first deployment. Choose which photos to publish and revisit visibility of the original recordings.
 
 ## Keeping this guide current
 
 The default [library refresh](family_library.py) updates only the marked **Current library** summary. The figures come from the generated catalogs. Changes to the project status, design decisions, or next steps belong in the surrounding text. Keep personal coordinates, raw filenames, and credentials out of the guide.
 
-See [README.md](README.md) for setup and commands. [tracks.py](processing/tracks.py) reads recordings, [cluster.py](processing/cluster.py) groups visits, [heatmap.py](processing/heatmap.py) computes coverage, [destinations.py](processing/destinations.py) builds the family edition, and [src/](src/) contains the website source. Run `/usr/bin/python3 -B -m unittest -q`, `node tests/test_heatmap.cjs && node tests/test_maps.cjs`, and `node build.cjs --check` from the repo to verify changes.
+See [README.md](README.md) for setup and commands. [tracks.py](processing/tracks.py) reads recordings, [cluster.py](processing/cluster.py) groups visits, [heatmap.py](processing/heatmap.py) computes coverage, [destinations.py](processing/destinations.py) builds the family edition, and [src/](src/) contains the website source. Run `/usr/bin/python3 -B -m unittest -q`, `node tests/test_heatmap.cjs && node tests/test_maps.cjs && node tests/test_public.cjs`, and `node build.cjs --check` from the repo to verify changes.

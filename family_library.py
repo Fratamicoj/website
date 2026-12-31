@@ -470,7 +470,7 @@ def catalog_page(root,groups,shots,trips,warnings,entries,dates):
         return f'<details><summary>{label} <small>{date} · {t.recorded_length/1609.344:.1f} mi · {count_label} · {len(shots.get(t,[]))} photos &amp; videos</small></summary><p>{e(people)} {names}</p></details>'
     content="".join(block(g) for g in reversed(groups))
     review="".join(f"<li><b>{e(n)}</b> · {e(v)}</li>" for n,v in warnings[:120])
-    button='<a class="button" href="index.html">Explore the world map →</a>' if groups else '<a class="button" href="https://connect.garmin.com/app/activities">Open Garmin Connect ↗</a>'
+    button='<a class="button" href="Preview.html">Explore the world map →</a>' if groups else '<a class="button" href="https://connect.garmin.com/app/activities">Open Garmin Connect ↗</a>'
     annual=history.annual(entries)
     years="".join(f'<div><b>{year}</b><meter min="0" max="{max(n for _,n in annual)}" value="{n}"></meter>{n}</div>' for year,n in annual)
     candidates="".join('<details><summary>'+e(g["place"] or g["sports"])+
@@ -565,7 +565,7 @@ def cached(path):
     return {}
 
 
-def refresh(root,zone=None):
+def refresh(root,zone=None,*,prepare_site=False):
     warnings=[]
     catalog=root/"Catalog"
     zips=cached(catalog/"archives.json")
@@ -639,18 +639,25 @@ def refresh(root,zone=None):
     write_rows(catalog/"Review.csv",["file","reason"],warnings)
     trips=albums(groups,shots)
     index=destinations.render(visits,shots,catalog/"Coverage")
-    write(root/"Destinations.html",index.encode())
-    family=index
     if trips:
-        journal=feed_html(trips)
-        write(root/"Journal.html",journal.encode())
-        family=destinations.family_page(journal,index)
-    elif (root/"Journal.html").exists() and (catalog/"generated").exists():
-        write(root/"Journal.html",b'<meta charset="utf-8"><a href="Library.html">No GPS recordings. Open the library.</a>')
-    write(root/"index.html",family.encode())
+        preview=destinations.family_page(feed_html(trips),index)
+    else:
+        preview=index.replace("Journal.html#trips","Library.html").replace("Journal.html","Library.html")
+    write(root/"Preview.html",preview.encode())
     write(root/"Library.html",catalog_page(root,groups,shots,trips,warnings,entries,dates).encode())
-    if trips:
-        write(catalog/"generated",b"journal")
+    if prepare_site:
+        if not trips:
+            raise ValueError("No mapped trips. The public homepage was left unchanged.")
+        # The public snapshot is maps only. Keep the private feed, photos, and original times intact.
+        public_trips = albums(groups,{})
+        for trip in public_trips:
+            for leg in trip["tracks"]:
+                for point in leg:
+                    point[3] = None
+        public_index = destinations.render(visits,{},catalog/"Coverage") if shots else index
+        public_page = destinations.family_page(feed_html(public_trips),public_index,public=True)
+        write(HERE/"index.html",public_page.encode())
+        print(f"Prepared {HERE/'index.html'} with trip dates and routes. No upload was made.")
     # Separate libraries and test fixtures must not change the family's project notes.
     if root.resolve() == DEFAULT.resolve():
         try:
@@ -666,6 +673,7 @@ def refresh(root,zone=None):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root",type=Path,default=DEFAULT)
+    parser.add_argument("--prepare-site",action="store_true",help="Prepare the public index.html with trip dates and precise routes, excluding media and recording times")
     parser.add_argument("--watch",action="store_true",help="Copy recent GPS activities from one USB Garmin")
     parser.add_argument("--limit",type=int,default=100,help="GPS recording limit for watch imports")
     parser.add_argument("--pick",action="store_true",help="Choose files in Finder")
@@ -674,6 +682,8 @@ def main():
     parser.add_argument("inputs",type=Path,nargs="*",help="Files to copy into the library before scanning")
     args=parser.parse_args()
     root=args.root.expanduser().resolve()
+    if args.prepare_site and root != DEFAULT.resolve():
+        parser.error("Only the default family library can prepare the public site.")
     if root==HERE or HERE in root.parents:
         parser.error("Keep private data outside the website repository.")
     os.umask(0o077)
@@ -711,7 +721,7 @@ def main():
                         put(root,item)
             elif not put(root,source):
                 print("Unsupported file, skipped:",p.name)
-        refresh(root,ZoneInfo(args.timezone) if args.timezone else None)
+        refresh(root,ZoneInfo(args.timezone) if args.timezone else None,prepare_site=args.prepare_site)
     if args.open:
         subprocess.run(["/usr/bin/open",str(root/"Library.html")],check=True)
 

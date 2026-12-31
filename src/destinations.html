@@ -46,7 +46,8 @@ summary span{font:14px DM;margin-left:14px}.small .visit{border-color:var(--rule
 footer{margin-top:50px;padding:25px 0 40px;border-top:1px solid var(--rule)}
 @media(max-width:830px){.feature{grid-template-columns:1fr;gap:30px;padding:36px 0}.feature .art{max-width:520px;margin:auto}h2{font-size:52px}}
 @media(max-width:600px){.grid{grid-template-columns:1fr}nav{padding:16px 0;gap:10px}nav div{gap:13px}nav a{font-size:13px}h1{font-size:63px}button,select{font-size:13px;padding:8px 10px}section.paper{padding-top:40px}.sectionTitle{gap:10px}footer{font-size:12px}}
-.sports{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 18px}.sports button{font-size:13px;padding:7px 12px;border-color:#8bc8be6b}
+.sports{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 18px}.sports .ic{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.sports button{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:7px 11px;border-color:#8bc8be6b}
 .sports button[aria-pressed=true]{color:#0e332e;background:#a5e2cc}
 .heatTop,.heatLegend,.tools{display:flex;align-items:center;gap:8px}.heatTop{justify-content:space-between;flex-wrap:wrap;color:#f6f1da;margin-bottom:10px;font-size:14px}
 .heatTop span{font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:700}
@@ -73,6 +74,7 @@ const h=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const qty=(n,noun)=>n+' '+noun+(n===1?'':'s');
 const count=vs=>vs.reduce((s,v)=>s+v.outings,0);
 const visit=(v,i)=>'<a class="visit" data-index="'+i+'" href="'+v.url+'">'+h(v.when)+'<span>'+qty(v.outings,'outing')+' &nbsp; ↗</span></a>';
+{{icons}}
 {{maps}}
 {{heatcode}}
 sections.filter(s=>s[0].layout==='seasonal').forEach(recurring);

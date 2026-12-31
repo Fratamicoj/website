@@ -27,7 +27,8 @@ import urllib.request as client_http
 import webbrowser
 
 SOURCE = Path(__file__).resolve()
-TEMPLATE = SOURCE.with_name("index.html")
+TEMPLATE = SOURCE.parent / "examples" / "demo.html"
+HOMEPAGE = SOURCE.with_name("index.html")
 ROOT = Path.home() / "Library/Application Support/TheLongWaySync"
 CACHE = Path.home() / "Library/Caches/TheLongWaySync"
 ACCOUNT = ROOT / "connection.json"
@@ -537,14 +538,9 @@ def feed_html(trips, *, private=False):
     page = page.replace("const describe=kind=>", "const describe=kind=>['Running','Other','Downhill','Cross-country','Snowshoe','Snowboarding'].includes(kind)?kind:", 1)
     page = page.replace("Hiking:'hike',Biking:'ride'", "Hiking:'hike',Running:'run',Biking:'ride'", 1)
     page = page.replace("const activities=['Hiking','Biking','Skiing'];",
-                        """const activities=[...new Set(JSON.parse($('tripFeed').textContent).flatMap(t=>[t.kind,...(t.routeKinds||[])]))];
-glyph.Running='<circle cx="15" cy="4" r="2"/><path d="M3 13l5-5 5 1 4 4h5M13 9l-4 6 5 2 2 5M9 15l-3 4H1"/>';
-glyph.Other=glyph.route;glyph.Mixed=glyph.route;
-glyph.Downhill=glyph.Snowboarding=glyph['Cross-country']=glyph.Skiing;
-glyph.Snowshoe=glyph.Hiking;""", 1)
+                        "const activities=[...new Set(JSON.parse($('tripFeed').textContent).flatMap(t=>[t.kind,...(t.routeKinds||[])]))];", 1)
     page = page.replace("t.kind==='Skiing'?", "['Skiing','Downhill','Snowboarding'].includes(t.kind)?")
     page = page.replace("kind==='Skiing'?stats.down", "['Skiing','Downhill','Snowboarding'].includes(kind)?stats.down")
-    page = page.replace("</style>", ".filters{flex-wrap:wrap;row-gap:4px}</style>", 1)
     if private:
         page = page.replace("const allowBasemaps=true;", "const allowBasemaps=false;")
         # Resolve photo GPS and timestamps within the source activity even if
@@ -746,7 +742,7 @@ def combine(folder, output):
     ids = set()
     marker = '<script id="tripFeed" type="application/json">'
     for path in sorted(folder.glob("*.html")):
-        if path.resolve() in (output.resolve(), TEMPLATE.resolve()):
+        if path.resolve() in (output.resolve(), TEMPLATE.resolve(), HOMEPAGE.resolve()):
             continue
         page = path.read_text(encoding="utf8")
         raw = page.partition(marker)[2].partition("</script>")[0]
@@ -776,7 +772,7 @@ def combine(folder, output):
         trips.append(trip)
     if not trips:
         raise Problem("Put saved trip HTML files made from your originals in the input folder.")
-    if output.resolve() == TEMPLATE.resolve() or output.resolve().parent == folder.resolve():
+    if output.resolve() in (TEMPLATE.resolve(), HOMEPAGE.resolve()) or output.resolve().parent == folder.resolve():
         raise Problem("Choose an output file outside the input folder and keep the template separate.")
     if output.suffix.lower() != ".html":
         raise Problem("Choose an .html output file.")
@@ -864,7 +860,7 @@ def main():
                 tick(args)
             return
         if not TEMPLATE.exists() and not getattr(args, "no_open", False):
-            raise Problem("Place the supplied index.html next to this script.")
+            raise Problem("Run node build.cjs in the website folder to restore examples/demo.html.")
         if args.command == "setup":
             setup(args)
             if args.weekly:

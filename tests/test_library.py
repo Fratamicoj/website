@@ -98,7 +98,7 @@ class LibraryTest(unittest.TestCase):
         trips=lib.refresh(self.root)
         row, = self.rows("SeasonSports.csv")
         self.assertEqual((row["sport"],row["outings"],row["days"]),("Downhill","3","2"))
-        page=(self.root/"index.html").read_text()
+        page=(self.root/"Preview.html").read_text()
         self.assertIn('id="goTrips" href="#trips"',page)
         self.assertNotIn('World dots from',page)
         self.assertNotIn('id="showCredits"',page)
@@ -106,12 +106,39 @@ class LibraryTest(unittest.TestCase):
         embedded=json.JSONDecoder().raw_decode(page.split("frame.srcdoc=",1)[1])[0]
         index=json.loads(embedded.split('id="feed" type="application/json">')[1].split('</script>')[0])
         visit=index[0][0]
-        self.assertEqual(visit["url"],"Journal.html#trip/"+trips[0]["id"])
+        self.assertEqual(visit["url"],"Preview.html#trip/"+trips[0]["id"])
         self.assertEqual(len(visit["heat"]),3)
         self.assertTrue(all(row["cells"] for row in visit["heat"]))
         self.assertEqual(len({row["day"] for row in visit["heat"]}),2)
         self.assertEqual(trips,lib.refresh(self.root))
-        self.assertEqual(page,(self.root/"index.html").read_text())
+        self.assertEqual(page,(self.root/"Preview.html").read_text())
+
+    def test_public_site_is_explicit_and_maps_only(self):
+        site=self.root.parent/"index.html"
+        site.write_text("existing homepage")
+        with patch.object(lib, "HERE", site.parent):
+            with self.assertRaisesRegex(ValueError,"No mapped trips"):
+                lib.refresh(self.root, prepare_site=True)
+            (self.tracks/"outing.gpx").write_bytes(gpx("2025-12-20"))
+            lib.refresh(self.root)
+            self.assertEqual(site.read_text(),"existing homepage")
+            source=self.root/"Media"/"private.jpg"
+            source.write_bytes(b"test fixture")
+            photo=(source.name,source,source,False,{"caption":"Private caption","track":"outing.gpx","at":0.5})
+            with patch.object(lib,"get_media",return_value=[photo]):
+                lib.refresh(self.root,prepare_site=True)
+            def feed(path):
+                return json.loads(path.read_text().split('id="tripFeed" type="application/json">')[1].split('</script>')[0])
+            preview=feed(self.root/"Preview.html")[0]
+            public=feed(site)[0]
+            self.assertTrue(preview["media"])
+            self.assertEqual(public["media"],[])
+            self.assertTrue(preview["tracks"][0][0][3])
+            self.assertTrue(all(p[3] is None for leg in public["tracks"] for p in leg))
+            self.assertEqual(public["tracks"][0][0][:3],preview["tracks"][0][0][:3])
+            for term in ("Private caption","private.jpg","Private preview","Preview.html#trip/"):
+                self.assertFalse(term in site.read_text(),term)
+            self.assertTrue("index.html#trip/" in site.read_text())
 
     def test_shared_trip_and_repeat(self):
         (self.tracks/"mom.gpx").write_bytes(gpx())
@@ -149,7 +176,7 @@ class LibraryTest(unittest.TestCase):
                      "Cycling,2024-06-02 12:00:00,Corte Cycling,1.11,00:10:00\n")
         (self.tracks/"Activities (1).csv").write_bytes(p.read_bytes())
         self.assertEqual(lib.refresh(self.root),[])
-        self.assertFalse((self.root/"Journal.html").exists())
+        self.assertFalse("Journal.html" in (self.root/"Preview.html").read_text())
         self.assertEqual(len(self.rows("History.csv")),2)
         self.assertEqual(len(self.rows("DateGroups.csv")),1)
         (self.tracks/"one.gpx").write_bytes(gpx())

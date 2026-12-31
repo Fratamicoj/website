@@ -1,35 +1,37 @@
 # Fratamico Adventures
 
-Start with [PROJECT.md](PROJECT.md) for the current family library, destination decisions, and what remains before publishing. Refreshing the default library updates the counts in that guide locally.
+Open [index.html](index.html) in a browser to explore the family’s real trips. The site starts on the world map. Choose a destination for its visit maps, routes, and replays. Mammoth Lakes and San Diego also have seasonal heatmaps.
 
-A family travel journal for cycling, skiing, and hiking trips. Open [index.html](index.html) locally in a browser to see eight sample trips. Try Corsica to explore three rides and the photos along each route. The example GPS paths come from published routes and piste data. The images, dates, and photo placements illustrate what an album could look like. See **Sample sources** in the demo footer for credits.
+See [PROJECT.md](PROJECT.md) for current trip counts, grouping decisions, and the review queue.
 
-## Working on the website
+## Updating the site
 
-- **View** — Open `index.html` directly. The world map, GPS traces, fonts, photo samples, and short video are embedded. Local street and trail backgrounds load online. No account, dependency installation, or server is needed.
-- **Edit** — Work in `src/`. The layout starts in `page.html`, with the world map in `atlas.js`, trip maps in `detail.js`, and photo matching in `import.js`.
-- **Rebuild** — Run `node build.cjs` with Node.js 18 or later. Commit the source and updated `index.html` together. Run `node build.cjs --check` to verify they match.
-- **Family trips** — Use **Add trip** in the footer with original photos and GPS tracks. For Garmin, [export the activity to GPX or TCX](https://support.garmin.com/en-US/?faq=W1TvTPW8JZ6LfJSfK512Q8). See [A separate family website](#a-separate-family-website) to combine trips into a shareable journal. Loading a trip in the editor keeps it local to your browser.
-- **Private sync** — The optional Mac tool below opens a local view of one athlete’s recent activities. It does not publish activities, write to the website, or push private data into Git.
+1. Add GPS files, exports, or photos to the local library as described [below](#gps-library-for-the-family).
+2. Double-click **Refresh.command** and check the local **Preview.html** and **Library.html**. New imports stay on the Mac until you prepare and commit a public snapshot.
+3. To update the public maps after review, run `/usr/bin/python3 -B family_library.py --prepare-site` in this repository. This replaces the root `index.html` with all mapped trips, including visit dates, route names, and precise coordinates. It leaves out exact recording times, photo captions, and media files.
+4. Open `index.html` and run `node tests/test_public.cjs`. Review and commit the prepared homepage. A push to `main` triggers [GitHub Pages](.github/workflows/pages.yml), which checks the family site and serves only that HTML file.
 
 ### Repository layout
 
-- [src/](src/) contains the website templates, styles, JavaScript, sample media, and map assets.
+- [index.html](index.html) is the family homepage. The world map and routes are embedded. Street and trail backgrounds load online.
+- [src/](src/) contains the website templates, styles, scripts, fonts, map assets, and sample media. Start with [page.html](src/page.html), [atlas.js](src/atlas.js), and [icons.js](src/icons.js).
 - [processing/](processing/) reads tracks, groups outings, matches media, and generates the family edition.
 - [tests/](tests/) covers the website, imports, and optional sync.
-- [build.cjs](build.cjs), [family_library.py](family_library.py), [Journal.command](Journal.command), and [strava_sync.py](strava_sync.py) stay at the top level so existing commands still work.
-- [GitHub Pages](.github/workflows/pages.yml) builds only the sample homepage from `build.cjs` and `src/`. The family edition lives in the adjacent `TravelLibrary/` folder.
+- [examples/demo.html](examples/demo.html) is the standalone editor and template with eight sample trips. Try Corsica for three rides with photos. Find the credits under **Sample sources**.
+- [family_library.py](family_library.py) updates the local collection. [Journal.command](Journal.command) and [strava_sync.py](strava_sync.py) are separate tools for optional private Strava sync.
 
-This is a public source repository. Its existing `GarminActivities/` folder contains the first 200 recordings and is excluded from the Pages build. Keep new recordings, private activity data, and credentials outside the checkout. Check every route, photo, and embedded metadata field before publishing any family album. The checked-in website uses example content only.
+After editing `src/`, run `node build.cjs` with Node.js 18 or newer to rebuild the demo template. Run `node build.cjs --check` to confirm it matches the sources, then refresh the family preview. Rebuild the public snapshot separately when ready.
+
+This repository is public. The original 200 recordings in `GarminActivities/` remain accessible through GitHub even though the Pages deployment excludes them. Keep new recordings, private media, and credentials outside the checkout.
 
 ## GPS library for the family
 
-Run `/usr/bin/python3 -B family_library.py` from the checkout on a Mac with Python 3.9+ and the Xcode command line tools. This creates a private `TravelLibrary` directory next to the checkout. Keep that directory local. The original FIT files can contain health data and device information, and the route previews may reveal home addresses. These steps do not use an API, upload the library, or alter the public sample site.
+Run `/usr/bin/python3 -B family_library.py` from the checkout on a Mac with Python 3.9+ and the Xcode command line tools. This creates a private `TravelLibrary` directory next to the checkout. Keep that directory local. The original FIT files can contain health data and device information, and the route previews may reveal home addresses. These steps do not use an API, upload the library, or alter the prepared family homepage.
 
 1. **From a watch** — Connect one Garmin, choose MTP or File Transfer if asked, and double-click `ImportWatch.command` in the library. The tool reads only FIT files in the Garmin Activity folder and keeps up to 100 distinct GPS recordings, newest first by available file dates. It never deletes files from the device. It can only copy what is still stored there. A drive visible in Finder works directly. MTP requires Homebrew's `libusb` and exclusive access to the transfer interface. Quit other transfer apps first. On a transfer error, reconnect and try again. A repeat import does not overwrite existing recordings.
 2. **From an export** — Double-click `AddFiles.command` to select original FIT, GPX, TCX, their gzip versions, media, or ZIPs for either parent. For [Garmin Connect](https://connect.garmin.com/app/activities), select an activity, then the gear and **Export Original** or **Export to GPX**. Add the full [Garmin export ZIP](https://www.garmin.com/account/datamanagement/) once available. The list CSV is optional and has no route geometry. Strava account exports with activity files and media can be added later.
 3. **From folders** — Alternatively, copy archives into `Exports/`, tracks into `Tracks/`, and photos, videos, and same-stem caption text files into `Media/`. Open `Refresh.command` after changing files. Content already extracted from an archive remains in the library even after removing the ZIP.
-4. **Review** — Open `TravelLibrary/index.html` for the family edition. It combines the heatmaps and visit list from `Destinations.html` with the world map, routes, and galleries from `Journal.html`. Each refresh rebuilds all three pages. Open `Library.html` for import totals, uncertain matches, and reports. Keep these files together.
+4. **Review** — Open `TravelLibrary/Preview.html` for the family edition with local media. Open `Library.html` for import totals, uncertain matches, and reports. Keep the preview and its media together.
 
 ### Rebuilding from all activities
 
@@ -43,7 +45,7 @@ Use `TravelLibrary/Tracks/` as the single source folder, with any number of subf
 
 ### Homepage and maps
 
-Open the generated `TravelLibrary/index.html` to start at the world map. The homepage, carousel, and next-trip link use one entry per trip, ordered by the last day of the visit. Recurring places such as Mammoth Lakes and San Diego use one entry across all seasons and years. The **Latest visit** button takes you directly to the newest visit. The standalone templates in this repository continue to use sample data.
+Open the generated `TravelLibrary/Preview.html` to start at the world map. The homepage, carousel, and next-trip link use one entry per trip, ordered by the last day of the visit. Recurring places such as Mammoth Lakes and San Diego use one entry across all seasons and years. The **Latest visit** button takes you directly to the newest visit. The standalone templates in this repository continue to use sample data.
 
 The world dots use public domain [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) land polygons at 1:50 million. Local maps use data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). [OpenFreeMap](https://openfreemap.org/) serves [OpenMapTiles](https://openmaptiles.org/) vector tiles for visible maps. The HTML reads the tiles locally. Requests reveal the approximate viewport to the tile service. They do not include the original tracks, photos, or captions. The separate private Strava API reader disables basemap requests.
 
@@ -130,13 +132,13 @@ Use **disconnect** for revocation and local deletion. If you already revoked thr
 Use original files from the GPS device or recording app, plus photos and videos you have permission to share. The API reader never feeds a public site. The API rules limit visibility and storage. Read the [API Agreement](https://www.strava.com/legal/api) and [API Policy](https://www.strava.com/legal/api_policy). [Strava’s own export options](https://support.strava.com/en-us/articles/15401919-how-do-i-export-my-strava-data) are also available for personal backups.
 
 1. Prepare your originals. Trim home locations and sensitive sections first. If the site will be public, use shareable copies of photos and videos with sensitive metadata removed. You can place images by hand if you remove their GPS and times.
-2. Open **index.html** directly. Scroll to **Add trip**. Drop in one trip’s GPX or TCX files and media, check the automatically placed photos, adjust placements, and save. Choose **Save trip as HTML** on the new trip.
+2. Open [demo.html](examples/demo.html) directly. Scroll to **Add trip**. Drop in one trip’s GPX or TCX files and media, check the automatically placed photos, adjust placements, and save. Choose **Save trip as HTML** on the new trip.
 3. Put the individual trip HTML exports in a folder called **Trips** inside this package. Keep one export per trip. Run `python3 strava_sync.py build Trips`.
 4. Open **Family-Journal.html**. The builder removes exact track timestamps and combines those trips into one offline website. It retains precise route coordinates, dates, names, captions, and the embedded media bytes, including any remaining EXIF. Review all of those before sharing. Rebuild with `python3 strava_sync.py build Trips --replace` after adding another trip. No upload is performed.
 
 ## Verification and references
 
-Run `python3 -B -m unittest -v`, `node tests/test_maps.cjs`, and `node tests/test_heatmap.cjs` from the repository root for offline tests. These use simulated API responses, temporary files, and no network. The script has no embedded account or tokens.
+Run `python3 -B -m unittest -v`, `node tests/test_maps.cjs`, `node tests/test_heatmap.cjs`, and `node tests/test_public.cjs` from the repository root for offline tests. These use simulated API responses, temporary files, and no network. The script has no embedded account or tokens.
 
 - [Developer registration](https://developers.strava.com/docs/getting-started/)
 - [OAuth scopes and token refresh](https://developers.strava.com/docs/authentication/)

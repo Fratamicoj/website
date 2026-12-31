@@ -246,7 +246,7 @@ function silhouette(t){
 }
 function cards(){
  const data=tripIndex();
- $('filters').innerHTML=['All trips',...activities].map(k=>'<button class="btn" aria-pressed="'+(activeFilter===k)+'">'+(k==='All trips'?'':icon(k))+(k==='All trips'?'All':k)+'</button>').join('');
+ $('filters').innerHTML=['All trips',...activities].map(k=>'<button class="btn" aria-pressed="'+(activeFilter===k)+'">'+icon(k==='All trips'?'All':k)+esc(k==='All trips'?'All':k)+'</button>').join('');
  $all('#filters button').forEach((b,i)=>b.onclick=()=>{activeFilter=['All trips',...activities][i];cards();$('filters').querySelector('[aria-pressed=true]').focus({preventScroll:true})});
  $('cards').replaceChildren();$('find').hidden=$('searchbar').hidden=!searching;
  let term=searching?$('find').value.trim().toLowerCase():'';

@@ -114,7 +114,11 @@ function recurring(vs){
   field.innerHTML=seasons.map(s=>'<button aria-pressed="'+(s===season)+'">'+(s==='Summer'?'Summer & fall':s)+'</button>').join('')+'<select aria-label="Season year"><option value="">All years</option>'+years.map(y=>'<option '+(y===year?'selected':'')+'>'+h(y)+'</option>').join('')+'</select>';
   field.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{season=seasons[i];year='';sport='All';draw();field.querySelectorAll("button")[i].focus({preventScroll:true})});
   field.querySelector('select').onchange=e=>{year=e.target.value;draw();field.querySelector("select").focus({preventScroll:true})};
-  sports.innerHTML=keys.map(s=>'<button aria-pressed="'+(sport===s)+'">'+h(available.length===1?available[0]:s)+'</button>').join('');
+  sports.innerHTML=keys.map(s=>{
+   const label=available.length===1?available[0]:s;
+   const symbol=label==='Hike & walk'?'Hiking':label;
+   return '<button aria-pressed="'+(sport===s)+'">'+icon(symbol)+h(label)+'</button>'
+  }).join('');
   sports.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{sport=keys[i];draw();sports.querySelectorAll('button')[i].focus({preventScroll:true})});
   const selected=choice.map(v=>{
    const rows=v.heat.filter(a=>sport==='All'||a.sport===sport);

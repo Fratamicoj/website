@@ -60,11 +60,12 @@ def render(visits,shots,cache_dir=None):
     maps=(src/"vector.js").read_text()+"\n"+(src/"maps.js").read_text().replace("/* MOUNTAIN */{}",mountain)
     maps+="\nconst resortRuns="+json.dumps(runs,separators=(",",":")).replace("<",r"\u003c")+";"
     page=page.replace("{{maps}}",maps).replace("{{maps_css}}",(src/"maps.css").read_text())
+    page=page.replace("{{icons}}",(src/"icons.js").read_text(encoding="utf-8"))
     page=page.replace("{{heatcode}}",(src/"heatmap.js").read_text(encoding="utf-8"))
     return page.replace("{{cell}}",str(heatmap.CELL)).replace("{{data}}",data)
 
 
-def family_page(journal, index):
+def family_page(journal, index, *, public=False):
     """Bundle the two views, keeping visit links, filters and browser history local."""
     src = Path(__file__).resolve().parents[1] / "src"
     frame = (src / "family.html").read_text(encoding="utf-8")
@@ -72,6 +73,11 @@ def family_page(journal, index):
     # navigation in this edition so the maps also work away from the folder.
     index = index.replace('<a href="Library.html">Library</a>', '')
     index = index.replace('<span><a href="Catalog/Visits.csv">Visit list</a> &nbsp; / &nbsp; <a href="Library.html">Review library →</a></span>', '')
+    # Keep frame navigation pointed at the file the reader actually opened.
+    index = index.replace("Journal.html", "index.html" if public else "Preview.html")
+    if public:
+        index = index.replace("Private preview · GPS tracks from the family library", "Fratamico Adventures")
+        index = index.replace('Import GPS recordings from the <a href="Library.html">library</a> to see destinations.', 'No destinations yet.')
     embedded = json.dumps(index, ensure_ascii=False).replace("<", r"\u003c")
     frame = frame.replace("{{destinations}}", embedded)
     return journal.replace("</body>", frame + "</body>", 1)
