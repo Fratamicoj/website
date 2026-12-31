@@ -1,59 +1,211 @@
-"""Propose trips from recorded locations and times, retaining manual overrides."""
-from collections import defaultdict
+"""Organize deduplicated GPS outings into visits and destinations, offline."""
+from __future__ import annotations
+
+from collections import Counter, defaultdict
+import csv
 import datetime as dt
-from tracks import UTC,dist
+from functools import lru_cache
+from hashlib import sha256
+import importlib.util
+import math
+from pathlib import Path
+import os
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from tracks import dist, UTC
+
+FIELDS = ("place","latitude","longitude","radius_km","timezone","layout","winter_from","summer_from","gap_days")
+LAYOUTS = {"trip","seasonal","local","archive"}
 
 
-def day(track):
-    return dt.datetime.fromtimestamp(track.start,UTC).date().isoformat() if track.start else ""
+def key(text):
+    return sha256(text.encode()).hexdigest()[:16]
 
 
-def cell(track):
-    p=track.points[0]
-    return round(p[0]*10),round(p[1]*10)
+def places(root):
+    """Overlapping circles prefer the closest center relative to its radius."""
+    with (root/"Places.csv").open(encoding="utf-8-sig",newline="") as f:
+        for n,row in enumerate(csv.DictReader(f),2):
+            if not any(row.values()):
+                continue
+            try:
+                name = row["place"].strip()
+                center = (float(row["latitude"]),float(row["longitude"]))
+                radius = float(row["radius_km"])
+                tz = ZoneInfo(row["timezone"]) if row.get("timezone") else UTC
+                layout = (row.get("layout") or "trip").strip().lower()
+                winter = int(row.get("winter_from") or (11 if center[0]>=0 else 5))
+                summer = int(row.get("summer_from") or (5 if center[0]>=0 else 11))
+                gap = int(row.get("gap_days") or 3)
+                if not (name and abs(center[0])<=90 and abs(center[1])<=180 and 0<radius<=2000
+                        and 1<=summer<=12 and 1<=winter<=12 and winter!=summer
+                        and gap>=0 and layout in LAYOUTS):
+                    raise ValueError("Check name, coordinates, radius, months, gap and layout")
+                yield dict(name=name,center=center,radius=radius*1000,zone=tz,
+                           layout=layout,winter=winter,summer=summer,gap=gap)
+            except (KeyError,ValueError,TypeError,ZoneInfoNotFoundError) as e:
+                raise ValueError(f"Places.csv row {n} is invalid. {e}") from e
 
 
-def suggest(groups):
-    recurring=defaultdict(set)
-    for g in groups:
-        if day(g[0]):
-            recurring[cell(g[0])].add(day(g[0])[:7])
-    sets=[]
-    for group in groups:
+def nearest_rule(t,rules):
+    sample = [t.at_fraction(f/8) for f in range(9)]
+    def score(rule):
+        return sorted(dist(p,rule["center"]) for p in sample)[4]/rule["radius"]
+    best = min(rules,key=score,default=None)
+    return best if best and score(best)<=1 else None
+
+
+@lru_cache(maxsize=1)
+def city_index():
+    """Optional GeoNames city list from reverse_geocoder. No network lookups."""
+    db=defaultdict(list)
+    src = os.getenv("JOURNAL_CITIES")
+    module = importlib.util.find_spec("reverse_geocoder")
+    if not src and module and module.origin:
+        src = Path(module.origin).with_name("rg_cities1000.csv")
+    if not src:
+        src = next(Path("/opt/anaconda3/lib").glob("python*/site-packages/reverse_geocoder/rg_cities1000.csv"),None)
+    if src and Path(src).is_file():
+        with Path(src).open(encoding="utf-8-sig") as f:
+            for r in csv.DictReader(f):
+                x,y = float(r["lat"]),float(r["lon"])
+                db[math.floor(x),math.floor(y)].append(((x,y),r["name"]))
+    return db
+
+
+def town(t):
+    p=t.at_fraction(.5)
+    x,y=map(math.floor,p)
+    db=city_index()
+    nearest=min(((dist(p,c),name) for i in range(x-1,x+2) for j in range(y-2,y+3)
+                 for c,name in db.get((i,(j+180)%360-180),())),default=(math.inf,None))
+    return nearest[1] if nearest[0]<=40000 else None
+
+
+def season(date,rule):
+    """Name the season by its starting year, including cross-year winters."""
+    a,b=rule["winter"],rule["summer"]
+    winter = (date.month-a)%12 < (b-a)%12
+    first,after=(a,b) if winter else (b,a)
+    year = date.year - int(date.month<first)
+    label = str(year)
+    if first>after and after>1:
+        label += f"–{(year+1)%100:02d}"
+    return ("Winter" if winter else "Summer"),label
+
+
+def date_of(t,rule):
+    if t.start is None:
+        return None
+    return dt.datetime.fromtimestamp(t.start,rule["zone"] if rule else UTC).date()
+
+
+def journeys(root):
+    with (root/"Journeys.csv").open(encoding="utf-8-sig",newline="") as f:
+        for row in csv.DictReader(f):
+            if not any(row.values()):
+                continue
+            locations={n.strip().casefold() for n in row["places"].split("|") if n.strip()}
+            start=dt.date.fromisoformat(row["from"])
+            end=dt.date.fromisoformat(row["through"])
+            if not locations or not row["trip"].strip() or end<start:
+                raise ValueError("Check trip, dates and places in Journeys.csv")
+            yield (row["trip"].strip(),start,end,locations)
+
+
+def visits(groups,rules,itineraries=()):
+    """Explicit trip names win. Group by location and dates across sports."""
+    named=defaultdict(list)
+    buckets=[]
+    active=[]
+    for group in sorted(groups,key=lambda g:g[0].start or 0):
         t=group[0]
-        if not t.start or any(r.meta.get("trip") for r in group):
+        rule=nearest_rule(t,rules)
+        day=date_of(t,rule)
+        t.meta["localday"]=day.isoformat() if day else ""
+        explicit=next((r.meta["trip"] for r in group if r.meta.get("trip")),None)
+        if rule:
+            t.meta["stop"]=rule["name"]
+        if not explicit and day and rule:
+            explicit=next((n for n,start,end,locations in itineraries
+                           if start<=day<=end and rule["name"].casefold() in locations),None)
+        if explicit:
+            named[explicit].append((t,rule,day))
             continue
-        regular=len(recurring[cell(t)])>=4
         bucket=None
-        for b in reversed(sets):
-            last=b[-1]
-            gap=t.start-last.end
-            if gap>72*3600 or t.kind!=last.kind:
-                continue
-            near=dist(t.points[0],last.points[0])<=35000
-            connected=dist(t.points[0],last.points[-1])<=15000
-            if not near and not connected:
-                continue
-            if day(t)!=day(last) and (regular or len(recurring[cell(last)])>=4) and near:
-                continue
-            if (t.start-b[0].start)>14*86400 and near and dist(t.points[0],b[0].points[0])<35000:
-                continue
-            bucket=b
-            break
+        if day:
+            active=[b for b in active if t.start-b[-1][0].start<=(2+(b[-1][1]["gap"] if b[-1][1] else 3))*86400]
+            for candidate in reversed(active):
+                last,previous,lastday=candidate[-1]
+                if rule!=previous or (day-lastday).days>(rule["gap"] if rule else 3):
+                    continue
+                if rule:
+                    if rule["layout"]=="local" and day!=lastday:
+                        continue
+                else:
+                    near=dist(t.at_fraction(.5),last.at_fraction(.5))<=45000
+                    onward=dist(last.points[-1],t.points[0])<=15000
+                    if not near and not onward:
+                        continue
+                    if not onward and (day-candidate[0][2]).days>14:
+                        continue
+                bucket=candidate
+                break
         if bucket is None:
             bucket=[]
-            sets.append(bucket)
-        bucket.append(t)
-    proposals=[]
-    for b in sets:
-        if len(b)<2:
-            continue
-        first=b[0]
-        label=first.meta.get("region") or {"Biking":"Rides","Running":"Runs","Hiking":"Hikes","Skiing":"Ski days"}.get(first.kind,"Outings")
-        name=f"{label} · {day(first)}"
-        uid="auto-"+first.id
-        for t in b:
-            t.meta["suggestion"]=name
-            t.meta["cluster"]=uid
-        proposals.append((name,day(first),day(b[-1]),len(b)," | ".join(t.file for t in b)))
-    return proposals
+            buckets.append(bucket)
+            if day:
+                active.append(bucket)
+        bucket.append((t,rule,day))
+    for name,items in named.items():
+        yield name,items
+    for items in buckets:
+        yield None,items
+
+
+def propose(groups,rules,itineraries=()):
+    result=[]
+    for fixed,items in visits(groups,rules,itineraries):
+        tracks=[r[0] for r in items]
+        t=tracks[0]
+        rule=items[0][1] if all(r[1]==items[0][1] for r in items) else None
+        dates=[r[2] for r in items if r[2]]
+        first=min(dates).isoformat() if dates else ""
+        last=max(dates).isoformat() if dates else ""
+        layout=rule["layout"] if rule and not fixed else "trip"
+        location=rule["name"] if rule else None
+        label=fixed or location
+        if not label:
+            names=Counter(a.meta.get("region") or town(a) for a in tracks)
+            names.pop(None,None)
+            label=names.most_common(1)[0][0] if names else "Unnamed trip"
+        title=label
+        if not rule and not fixed and len(tracks)==1:
+            title=t.meta.get("title") or t.meta.get("activityname") or label
+        tag=year=""
+        if layout=="seasonal" and dates:
+            tag,year=season(min(dates),rule)
+        # Explicit trip names are stable even if earlier recordings arrive.
+        uid="visit-"+key("named:"+fixed if fixed else "gps:"+t.digest)
+        if not dates and not fixed:
+            layout="archive"
+        kinds=Counter(a.kind for a in tracks)
+        for a in tracks:
+            a.meta.update(suggestion=title,cluster=uid,area=location or label,season=tag,period=year)
+        result.append(dict(uid=uid,name=title,layout=layout,season=tag,period=year,
+                           start=first,end=last,days=len(set(dates)),sports=dict(kinds),
+                           km=sum(a.recorded_length for a in tracks)/1000,tracks=tracks,
+                           basis="Manual" if fixed else ("Place rule" if rule else "GPS proximity")))
+    return sorted(result,key=lambda v:v["start"],reverse=True)
+
+
+def save_catalog(root,result,writer):
+    writer(root/"Catalog/Visits.csv",
+           ["place","layout","season","year","first_day","last_day","active_days","outings","sports",
+            "gps_km","basis","album","primary_files"],
+           ((v["name"],v["layout"],v["season"],v["period"],v["start"],v["end"],v["days"],
+             len(v["tracks"]),", ".join(f"{n} {s}" for s,n in v["sports"].items()),round(v["km"],2),
+             v["basis"],"family-"+v["uid"]," | ".join(t.file for t in v["tracks"])) for v in result))
+    writer(root/"Catalog/GpsGroups.csv",["suggested_trip","first","last","outings","files"],
+           ((v["name"],v["start"],v["end"],len(v["tracks"])," | ".join(t.file for t in v["tracks"]))
+            for v in result if len(v["tracks"])>1))

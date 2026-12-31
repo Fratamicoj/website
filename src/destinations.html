@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Our destinations · The Long Way</title>
+<style>
+@font-face{font-family:Instrument;src:url(data:font/woff;base64,{{display}})}
+@font-face{font-family:Instrument;src:url(data:font/woff;base64,{{italic}});font-style:italic}
+@font-face{font-family:DM;src:url(data:font/woff;base64,{{sans}});font-weight:100 900}
+/* {{ilicense}}
+{{slicense}} */
+:root{--deep:#0c3336;--paper:#faf8f0;--orange:#fa955d;--ink:#113939;--rule:#cbd6cc}
+*{box-sizing:border-box}body{background:var(--paper);color:var(--ink);font:16px/1.45 DM,system-ui;margin:0}
+a,button,select{color:inherit;font:inherit}a{text-decoration:none}button,select,summary{cursor:pointer}
+button{background:none;border:0}a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #f49653;outline-offset:3px}
+.wrap{width:min(90%,1300px);margin:auto}header,.frequent{color:var(--paper);background:var(--deep)}
+nav,nav div,.row,footer{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}nav{min-height:86px;border-bottom:1px solid #ffffff30}
+nav a,footer{font-size:14px}nav a:hover,footer a:hover{text-decoration:underline}
+.brand{font:italic 33px Instrument,serif;letter-spacing:-.9px;display:flex;gap:13px;align-items:center}
+.frequent{background:radial-gradient(ellipse at 77% 54%,#205752 0,transparent 47%),var(--deep)}
+.feature{display:grid;grid-template-columns: minmax(330px,.87fr) minmax(0,1.13fr);gap:6%;align-items:center;padding:52px 0 62px}
+.eyebrow{font-weight:700;font-size:11px;letter-spacing:2.15px;text-transform:uppercase;color:#b45026}
+.feature .eyebrow{color:#ffc39d}h1,h2,h3{font:400 65px/1 Instrument,Georgia,serif;letter-spacing:-.025em;margin:0}
+h1{font-size:clamp(58px,7vw,108px);margin:12px 0 22px}
+h3{font-size:43px}p{margin:6px 0 14px}
+.select{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 17px}
+button,select{font-size:14px;border:1px solid #ffffff4a;border-radius:30px;padding:9px 15px;font-weight:550}
+select{margin-left:auto;background:var(--deep);max-width:100%}option{color:white}button[aria-pressed=true]{color:var(--deep);background:var(--paper)}
+.count{font-size:14px;color:#d3e5da;margin-bottom:12px}
+.visits{max-height:270px;overflow:auto;scrollbar-color:#92afa7 transparent;scrollbar-width:thin}
+.visit{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 6px 12px 0;border-top:1px solid #ffffff32;font-size:15px}
+.visit span{font-size:13px;white-space:nowrap;opacity:.85}.visit:hover,.visit:focus{color:#ffb17d}
+.art{position:relative;min-width:0;isolation:isolate}.art svg{width:100%;display:block;overflow:visible}
+.heroArt{background:radial-gradient(#ecf6d92d .8px,transparent 1px) 50% 50%/16px 16px}
+.heroArt:before{content:"N ↑";position:absolute;right:3%;top:3%;font-size:12px;letter-spacing:1px}
+.heroArt path{transition:opacity .16s}.heroArt .muted{opacity:.07}.heroArt .focus{opacity:1;stroke:#ffbb73;stroke-width:2.2}
+.artcaption{font-size:12px;letter-spacing:.4px;color:#dae4d8;text-align:center;margin:10px 0}
+section.paper{padding:62px 0 0}.sectionTitle{margin:8px 0 30px}.sectionTitle span{font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:42px 30px}
+.journey{display:block;min-width:0}.journey .art{background:#dee7d9;border-radius:5px;overflow:hidden;margin-bottom:20px}
+.journey:nth-child(4n+2) .art{background:#f3ded0}.journey:nth-child(4n+3) .art{background:#dbe7ea}.journey:nth-child(4n+4) .art{background:#ece5d0}
+.journey .art svg{width:100%;height:clamp(170px,20vw,265px);transition:transform .3s}
+.journey:hover svg{transform:scale(1.045)}.journey .num{position:absolute;left:20px;top:14px;font:italic 26px Instrument}
+.journey .cta{position:absolute;right:18px;bottom:16px;background:var(--paper);border-radius:50%;padding:5px 13px;font-size:23px}
+.journey:hover .cta{background:var(--orange)}.journey h3{margin:6px 0 3px}
+.note{color:#4f6964;font-size:15px}.small{padding-top:42px}details{border-top:1px solid var(--rule);padding:24px 0}summary{font:36px Instrument}
+summary span{font:14px DM;margin-left:14px}.small .visit{border-color:var(--rule)}.small .visit:hover{color:#a7431d}
+footer{margin-top:50px;padding:25px 0 40px;border-top:1px solid var(--rule)}
+@media(max-width:830px){.feature{grid-template-columns:1fr;gap:30px;padding:36px 0}.feature .art{max-width:520px;margin:auto}h2{font-size:52px}}
+@media(max-width:600px){.grid{grid-template-columns:1fr}nav{padding:16px 0;gap:10px}nav div{gap:13px}nav a{font-size:13px}h1{font-size:63px}button,select{font-size:13px;padding:8px 10px}section.paper{padding-top:40px}.sectionTitle{gap:10px}footer{font-size:12px}}
+</style></head>
+<body><header><nav class="wrap"><a class="brand" href="#"><svg width="43" height="30" viewBox="0 0 46 30" fill="none" stroke="#ffae7a" stroke-linejoin="round" stroke-width="2"><path d="M1 26 15 6 29 26H1M19 20 30 2 45 26H25M24 12l6-1 4-3"/></svg>The Long Way</a><div><a href="#journeys">Trips</a><a href="Journal.html">World map ↗</a><a href="Library.html">Library</a></div></nav></header>
+<main id="content"></main><div class="wrap"><footer><span>Private preview · GPS tracks from the family library</span><span><a href="Catalog/Visits.csv">Visit list</a> &nbsp; / &nbsp; <a href="Library.html">Review library →</a></span></footer></div>
+<script id="feed" type="application/json">{{data}}</script>
+<script>
+const sections=JSON.parse(document.getElementById('feed').textContent),root=document.getElementById('content');
+const h=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const qty=(n,noun)=>n+' '+noun+(n===1?'':'s');
+const count=vs=>vs.reduce((s,v)=>s+v.outings,0);
+const palette=['#155451','#c95524','#395e92','#74643c','#7b4977'];
+function routes(vs,big=false){
+ const all=vs.flatMap(v=>v.paths),pts=all.flat(),base=pts[0][1];
+ const local=p=>[(p[1]-base+540)%360-180,-p[0]];
+ let l=Infinity,r=-Infinity,u=Infinity,b=-Infinity;
+ for(const point of pts){const [x,y]=local(point);l=Math.min(l,x);r=Math.max(r,x);u=Math.min(u,y);b=Math.max(b,y)}
+ const cos=Math.max(.03,Math.cos((u+b)*Math.PI/360)),H=big?450:260;
+ const k=Math.min(542/((r-l)*cos||.00001),(H-46)/(b-u||.00001));
+ const xy=p=>{let [x,y]=local(p);return [(300+(x-(l+r)/2)*cos*k).toFixed(1),(H/2+(y-(u+b)/2)*k).toFixed(1)]};
+ const paths=vs.map((v,i)=>v.paths.map((ps,j)=>{
+ const color=big?['#f3b073','#9fccc5','#dbecd1','#fff7db','#ff8657','#bfcfdf'][i%6]:palette[j%5];
+ const d='M'+ps.map(p=>xy(p).join(',')).join('L'),[x,y]=xy(ps[0]);
+ return '<path data-i="'+i+'" d="'+d+'" fill="none" stroke="'+color+'" stroke-opacity="'+(big ? .72 : 1)+'" stroke-width="'+(big?1.4:2.5)+'"/>'+(big?'':'<circle cx="'+x+'" cy="'+y+'" r="4.8" fill="'+color+'" stroke="#fffdf5" stroke-width="2"/>')
+ }).join('')).join('');
+ return '<svg role="img" aria-label="Recorded routes" viewBox="0 0 600 '+H+'" stroke-linejoin="round" stroke-linecap="round">'+paths+'</svg>'
+}
+const visit=(v,i)=>'<a class="visit" data-index="'+i+'" href="'+v.url+'">'+h(v.when)+'<span>'+qty(v.outings,'outing')+' &nbsp; ↗</span></a>';
+function recurring(vs){
+ const node=document.createElement('section');node.className='frequent';
+ const parts=vs[0].name.split(' '),last=parts.pop(),seasons=[...new Set(vs.map(v=>v.season))];
+ node.innerHTML='<div class="wrap feature"><div><div class="eyebrow">Through the seasons &nbsp; / &nbsp; '+qty(count(vs),'outing')+'</div><h1>'+h(parts.join(' '))+' <i>'+h(last)+'</i></h1><div class="select"></div><div class="count" aria-live="polite"></div><div class="visits"></div></div><div><div class="art heroArt"></div><div class="artcaption"></div></div></div>';
+ const el=s=>node.querySelector(s),field=el('.select'),art=el('.heroArt'),list=el('.visits');
+ let season=seasons[0],year=vs[0].year;
+ function draw(){
+  const group=vs.filter(v=>v.season===season),years=[...new Set(group.map(v=>v.year))];
+  const choice=group.filter(v=>!year||v.year===year);
+  field.innerHTML=seasons.map(s=>'<button aria-pressed="'+(s===season)+'">'+(s==='Summer'?'Summer & fall':s)+'</button>').join('')+'<select aria-label="Season year"><option value="">All years</option>'+years.map(y=>'<option '+(y===year?'selected':'')+'>'+h(y)+'</option>').join('')+'</select>';
+  field.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{season=seasons[i];year=vs.find(v=>v.season===season).year;draw();field.querySelectorAll("button")[i].focus({preventScroll:true})});
+  field.querySelector('select').onchange=e=>{year=e.target.value;draw();field.querySelector("select").focus({preventScroll:true})};
+  el('.count').textContent=qty(count(choice),'outing')+' across '+qty(choice.length,'visit')+' · Select a visit to explore';
+  art.innerHTML=routes(choice,true);
+  const caption=el('.artcaption'),summary=season+(year?' '+year:' · All years')+'  /  '+qty(count(choice),'recorded route');
+  caption.textContent=summary;
+  list.innerHTML=choice.map(visit).join(''); list.scrollTop=0;
+  const focus=i=>{art.querySelectorAll('path').forEach(p=>{p.classList.toggle('muted',i>=0&&+p.dataset.i!==i);p.classList.toggle('focus',i===+p.dataset.i)});caption.textContent=i<0?summary:choice[i].when+'  /  '+qty(choice[i].outings,'outing')};
+  list.querySelectorAll('a').forEach((a,i)=>{a.onmouseenter=a.onfocus=()=>focus(i);a.onmouseleave=a.onblur=()=>focus(-1)});
+ }
+ root.appendChild(node);draw()
+}
+sections.filter(s=>s[0].layout==='seasonal').forEach(recurring);
+const trips=sections.filter(s=>s[0].layout==='trip').flat(),paper=document.createElement('section');paper.id='journeys';paper.className='wrap paper';
+paper.innerHTML='<div class="eyebrow">The travel journal</div><div class="row sectionTitle"><h2>Our <i>trips</i></h2><span>'+qty(trips.length,'trip')+' &nbsp; · &nbsp; '+qty(count(trips),'outing')+'</span></div><div class="grid">'+trips.map((v,i)=>{
+ const note=v.stops.length>1?v.stops.join(' · '):v.sports.join(' & ');
+ return '<a class="journey" href="'+v.url+'"><div class="art">'+routes([v])+'<span class="num">'+String(i+1).padStart(2,'0')+'</span><span class="cta">↗</span></div><div class="eyebrow">'+h(v.when)+' &nbsp; · &nbsp; '+qty(v.outings,'outing')+'</div><h3>'+h(v.name)+'</h3><div class="note">'+h(note)+'</div></a>'
+}).join('')+'</div>';
+root.appendChild(paper);
+const more=sections.filter(s=>['local','archive'].includes(s[0].layout));
+if(more.length){
+ const local=document.createElement('aside');local.className="wrap small";
+ local.innerHTML=more.map(vs=>'<details><summary>'+h(vs[0].name)+' <span>'+(vs[0].layout==='local'?'Local outings':'Archive')+' · '+count(vs)+'</span></summary>'+vs.map(visit).join('')+'</details>').join('');
+ root.appendChild(local)
+}
+if(!sections.length)paper.innerHTML='<h2>Our <i>trips</i></h2><p>Import GPS recordings from the <a href="Library.html">library</a> to see destinations.</p>';
+</script></body></html>

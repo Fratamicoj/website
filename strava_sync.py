@@ -539,9 +539,9 @@ def feed_html(trips, *, private=False):
     page = page.replace("const describe=kind=>", "const describe=kind=>['Running','Other'].includes(kind)?kind:", 1)
     page = page.replace("Hiking:'hike',Biking:'ride'", "Hiking:'hike',Running:'run',Biking:'ride'", 1)
     page = page.replace("const activities=['Hiking','Biking','Skiing'];",
-                        """const activities=[...new Set(JSON.parse($('tripFeed').textContent).map(t=>t.kind))];
+                        """const activities=[...new Set(JSON.parse($('tripFeed').textContent).flatMap(t=>[t.kind,...(t.routeKinds||[])]))];
 glyph.Running='<circle cx="15" cy="4" r="2"/><path d="M3 13l5-5 5 1 4 4h5M13 9l-4 6 5 2 2 5M9 15l-3 4H1"/>';
-glyph.Other=glyph.route;""", 1)
+glyph.Other=glyph.route;glyph.Mixed=glyph.route;""", 1)
     page = page.replace("</style>", ".filters{flex-wrap:wrap;row-gap:4px}</style>", 1)
     if private:
         # Resolve photo GPS and timestamps within the source activity even if

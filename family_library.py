@@ -27,6 +27,7 @@ from zoneinfo import ZoneInfo
 from strava_sync import feed_html, write
 import history
 import cluster
+import destinations
 from tracks import EXT, UTC, Track, compare, dist, load_track, when
 
 HERE = Path(__file__).resolve().parent
@@ -83,7 +84,9 @@ def init(root):
         if dest.is_symlink():
             raise ValueError("Choose a physical library folder")
     for name, header in [("Trips.csv",["file","trip","title","region","person","kind","separate"]),
-                         ("Captions.csv",["file","caption","track","taken_at","latitude","longitude","at"])]:
+                         ("Captions.csv",["file","caption","track","taken_at","latitude","longitude","at"]),
+                         ("Places.csv",cluster.FIELDS),
+                         ("Journeys.csv",["trip","from","through","places"])]:
         if not (root/name).exists():
             write_rows(root/name,header,[])
     for label, mode in [("AddFiles","--pick"), ("Refresh",""), ("ImportWatch","--watch")]:
@@ -403,22 +406,31 @@ def albums(groups, photos):
         extra={k:v for item in reversed(g) for k,v in item.meta.items()}
         kind=next((item.kind for item in g if item.kind!="Other"),"Other")
         title=extra.get("trip") or extra.get("suggestion")
-        collections.setdefault((extra.get("cluster") or title or t.id,kind),[]).append((t,extra,title))
+        collections.setdefault(extra.get("cluster") or title or t.id,[]).append((t,extra,title,kind))
     output=[]
-    for (_,kind),members in collections.items():
+    for members in collections.values():
+        kind=members[0][3] if len({m[3] for m in members})==1 else "Mixed"
         members.sort(key=lambda a:a[0].start or 0)
-        first,extra,title=members[0]
+        first,extra,title,_=members[0]
         day=dt.datetime.fromtimestamp(first.start,UTC).date().isoformat() if first.start else ""
         uid=extra.get("cluster") or (hashlib.sha256((title+kind).encode()).hexdigest()[:16] if title else first.id)
         trip=dict(id="family-"+uid,title=title or extra.get("title") or extra.get("activityname") or first.title,
-                  kind=kind,region=extra.get("region",""),date=day,tracks=[],routeNames=[],media=[])
-        total=sum(t.length for t,_,_ in members)
+                  kind=kind,region=extra.get("season") or extra.get("region",""),
+                  date=extra.get("localday") or day,tracks=[],routeNames=[],routeKinds=[],media=[])
+        total=sum(t.length for t,_,_,_ in members)
         offset=0
-        for t,names,_ in members:
+        for t,names,_,sport in members:
             start_index=len(trip["tracks"])
-            name=names.get("title") or names.get("activityname") or t.title
+            name=names.get("title") or names.get("activityname")
+            if not name and names.get("localday"):
+                d=dt.date.fromisoformat(names["localday"])
+                place=names.get("stop","")
+                label="Outing" if sport=="Other" else sport
+                name=" · ".join(p for p in (place if place!=title else "",label,d.strftime("%b %d").replace(" 0"," ")) if p)
+            name=name or t.title
             for i,leg in enumerate(t.legs):
                 trip["tracks"].append(preview_leg(leg))
+                trip["routeKinds"].append(sport)
                 trip["routeNames"].append(name if len(t.legs)==1 else f"{name} · {i+1}")
             for shot in photos.get(t,[]):
                 m=shot.copy()
@@ -437,16 +449,16 @@ def catalog_page(root,groups,shots,trips,warnings,entries,dates):
     count=sum(map(len,groups))
     def block(group):
         t=group[0]
-        date=dt.datetime.fromtimestamp(t.start,UTC).strftime("%b %d, %Y") if t.start else "Undated"
+        date=dt.date.fromisoformat(t.meta["localday"]).strftime("%b %d, %Y") if t.meta.get("localday") else "Undated"
         names=", ".join(e(item.file) for item in group)
         people=", ".join(sorted(set(item.meta["person"] for item in group if item.meta.get("person"))))
         label=e(next((item.meta.get("title") or item.meta.get("activityname") for item in group
-                      if item.meta.get("title") or item.meta.get("activityname")),t.title))
+                      if item.meta.get("title") or item.meta.get("activityname")),t.meta.get("suggestion",t.title)))
         count_label=str(len(group))+" recordings" if len(group)>1 else "1 recording"
         return f'<details><summary>{label} <small>{date} · {t.recorded_length/1609.344:.1f} mi · {count_label} · {len(shots.get(t,[]))} photos &amp; videos</small></summary><p>{e(people)} {names}</p></details>'
     content="".join(block(g) for g in reversed(groups))
     review="".join(f"<li><b>{e(n)}</b> · {e(v)}</li>" for n,v in warnings[:120])
-    button='<a class="button" href="Journal.html">Explore trips →</a>' if groups else '<a class="button" href="https://connect.garmin.com/app/activities">Open Garmin Connect ↗</a>'
+    button='<a class="button" href="Destinations.html">Explore destinations →</a>' if groups else '<a class="button" href="https://connect.garmin.com/app/activities">Open Garmin Connect ↗</a>'
     annual=history.annual(entries)
     years="".join(f'<div><b>{year}</b><meter min="0" max="{max(n for _,n in annual)}" value="{n}"></meter>{n}</div>' for year,n in annual)
     candidates="".join('<details><summary>'+e(g["place"] or g["sports"])+
@@ -454,7 +466,7 @@ def catalog_page(root,groups,shots,trips,warnings,entries,dates):
                         '</small></summary><p>'+'<br>'.join(e(r["start"][:10]+" · "+r["title"]) for r in g["rows"])+'</p></details>'
                         for g in reversed(dates) if len(g["rows"])>=2)
     from collections import Counter
-    counts=Counter(cluster.day(g[0])[:4] or "Undated" for g in groups)
+    counts=Counter(g[0].meta.get("localday","")[:4] or "Undated" for g in groups)
     gps_years="".join(f'<div><b>{year}</b><meter min="0" max="{max(counts.values())}" value="{n}"></meter>{n} outings</div>' for year,n in sorted(counts.items(), reverse=True))
     summaries=(f'<details><summary>Optional CSV summaries · {len(entries)} records</summary>{years}'
                '<nav><a href="Catalog/History.csv">All summaries</a><a href="Catalog/DateGroups.csv">Date groups</a>'
@@ -471,12 +483,13 @@ header b{{text-transform:uppercase;font-size:12px;letter-spacing:.21em;color:#ff
 meter{{width:50%;height:18px;margin:0 15px}}nav{{display:flex;gap:22px;flex-wrap:wrap}}details,li{{border-top:1px solid #ced7cc;padding:14px 0}}li{{list-style:none}}ul{{padding:0}}summary{{font-weight:600;cursor:pointer}}small{{display:block;color:#516d66;font-weight:400}}
 </style><header><section><b>The Long Way &nbsp; / &nbsp; Private library</b><h1>Our <i>outings</i></h1>
 <p>{count} GPS recordings &nbsp;·&nbsp; {len(groups)} outings &nbsp;·&nbsp; {len(trips)} mapped trips &nbsp;·&nbsp; {sum(map(len,shots.values()))} photos and videos matched</p>{button}</section></header>
-<main><nav><a href="Tracks/">Tracks</a><a href="Media/">Media</a><a href="Exports/">Exports</a><a href="Catalog/Recordings.csv">Recording index</a><a href="Catalog/PhotoMatches.csv">Photo matches</a></nav>
+<main><nav><a href="Tracks/">Tracks</a><a href="Media/">Media</a><a href="Exports/">Exports</a><a href="Catalog/Sources.csv">All source files</a><a href="Catalog/Recordings.csv">Mapped recordings</a><a href="Catalog/PhotoMatches.csv">Photo matches</a></nav>
 <h2>GPS activity history</h2>
 {gps_years or '<p>Connect your Garmin and open <b>ImportWatch.command</b> in Finder to copy up to 100 GPS recordings. You can also add FIT, GPX, TCX, or ZIP files with <b>AddFiles.command</b>.</p>'}
-<nav><a href="Catalog/GpsGroups.csv">GPS trip suggestions</a><a href="Catalog/Review.csv">Review matches</a></nav>
+<nav><a href="Catalog/Visits.csv">All visits</a><a href="Places.csv">Place rules</a><a href="Journeys.csv">Multi-stop trips</a><a href="Catalog/GpsGroups.csv">GPS trip suggestions</a><a href="Catalog/Review.csv">Review matches</a></nav>
 {summaries}
-<h2>Adding trips</h2><p>In Finder, open <b>AddFiles.command</b> to select recordings, photos, videos, or a ZIP. Or put files in the folders above and open <b>Refresh.command</b>. Your originals stay intact.</p>
+<h2>Adding trips</h2>
+<p>Drop both people’s full GPS archives into <a href="Tracks/">Tracks</a>, in any subfolders, and open <b>Refresh.command</b>. For repeat destinations, set the radius and season start months in Places.csv. For multi-stop trips, edit the date range and place names in Journeys.csv.</p><p>In Finder, open <b>AddFiles.command</b> to select recordings, photos, videos, or a ZIP. Or put files in the folders above and open <b>Refresh.command</b>. Your originals stay intact.</p>
 <p>To start with one Garmin activity, choose <b>Activities → All Activities → select an activity → ⚙ → Export to GPX</b>. For the full account, use <a href="https://www.garmin.com/account/datamanagement/">Garmin Data Management</a>.</p>
 <p>Give multiple outings the same trip name in <a href="Trips.csv">Trips.csv</a> to group them. Add captions and fix matches in <a href="Captions.csv">Captions.csv</a>. Reopen Refresh.command after changes.</p>
 <h2>Review · {len(warnings)}</h2><ul>{review or '<li>Nothing waiting for review.</li>'}</ul><a href="Catalog/Review.csv">Full review list</a>
@@ -564,10 +577,32 @@ def refresh(root,zone=None):
     history.save(root,entries,dates,write_rows)
     lookup,table=metadata_tables(root,track_sources+media_sources)
     tracks=library_tracks(root,track_sources,lookup,zone,warnings)
+    # A valid indoor recording often has no GPS. Keep it out of the review queue.
+    skipped={name for name,reason in warnings if reason=="no usable GPS path"}
+    warnings=[item for item in warnings if item[0] not in skipped]
     groups=group_tracks(tracks,warnings)
     write_rows(catalog/"Crosswalk.csv",["history_id","title","file","match"],history.match_recordings(entries,groups))
-    suggestions=cluster.suggest(groups)
-    write_rows(catalog/"GpsGroups.csv",["suggested_trip","first","last","outings","files"],suggestions)
+    valid=[]
+    for g in groups:
+        t=g[0]
+        if (t.recorded_length<30 and t.recorded_count<10 and not any(r.meta.get("trip") for r in g)):
+            warnings.append((t.file,"Very short GPS trace. Assign a trip in Trips.csv to include it."))
+        else:
+            valid.append(g)
+    groups=valid
+    visits=cluster.propose(groups,list(cluster.places(root)),list(cluster.journeys(root)))
+    cluster.save_catalog(root,visits,write_rows)
+    membership={t.file:("Mapped" if t is g[0] else "Shared route",g[0].meta["suggestion"],g[0].id)
+                for g in groups for t in g}
+    source_names=[p.relative_to(root/"Tracks").as_posix() for p in track_sources if EXT.search(p.name)]
+    write_rows(catalog/"Sources.csv",["source","status","visit","outing"],
+               ((name,*membership.get(name,("No GPS path" if name in skipped else "Review","","")))
+                for name in source_names))
+    from collections import Counter
+    annual=Counter(g[0].meta.get("localday","")[:4] or "Undated" for g in groups)
+    summaries=dict(history.annual(entries))
+    write_rows(catalog/"Years.csv",["year","gps_outings","summary_entries"],
+               ((year,annual[year],summaries.get(year,0)) for year in sorted(set(annual)|set(summaries),reverse=True)))
     write_rows(catalog/"Recordings.csv",["outing","file","person","start_utc","sport","kilometers","map_source","trip"],
                ((g[0].id,t.file,t.meta.get("person",""),dt.datetime.fromtimestamp(t.start,UTC).isoformat() if t.start else "",
                  t.kind,round(t.recorded_length/1000,3),"yes" if t is g[0] else "no",
@@ -589,15 +624,18 @@ def refresh(root,zone=None):
     write_rows(catalog/"PhotoMatches.csv",["file","caption","track","match","at"],report)
     write_rows(catalog/"Review.csv",["file","reason"],warnings)
     trips=albums(groups,shots)
+    write(root/"Destinations.html",destinations.render(visits,shots).encode())
     if trips:
-        write(root/"Journal.html",feed_html(trips).encode())
+        journal=feed_html(trips).replace('class="crumb" href="#trips"', 'class="crumb" href="Destinations.html"')
+        journal=journal.replace('id="goTrips" href="#trips">Trips</a>', 'id="goTrips" href="Destinations.html">Destinations</a>')
+        write(root/"Journal.html",journal.encode())
     elif (root/"Journal.html").exists() and (catalog/"generated").exists():
         write(root/"Journal.html",b'<meta charset="utf-8"><a href="Library.html">No GPS recordings. Open the library.</a>')
     write(root/"Library.html",catalog_page(root,groups,shots,trips,warnings,entries,dates).encode())
     if trips:
         write(catalog/"generated",b"journal")
-    print(f"{len(entries)} activity summaries, {len(tracks)} GPS files, {len(groups)} outings, "
-          f"{len(trips)} mapped trips, {sum(map(len,shots.values()))} linked media, {len(warnings)} review items.")
+    print(f"{len(source_names)} recordings, {len(skipped)} without a GPS path, {len(groups)} outings, "
+          f"{len(trips)} visit maps, {sum(map(len,shots.values()))} linked media, {len(warnings)} review items.")
     print(root/"Library.html")
     return trips
 
@@ -640,7 +678,15 @@ def main():
         if args.pick:
             args.inputs.extend(Path(s) for s in native(root))
         for p in args.inputs:
-            if not put(root,p.expanduser().resolve()):
+            source=p.expanduser().resolve()
+            if source.is_dir():
+                if root==source or source in root.parents or root in source.parents:
+                    print("Existing library folders are already included. Skipping",source.name)
+                    continue
+                for item in files(source):
+                    if EXT.search(item.name):
+                        put(root,item)
+            elif not put(root,source):
                 print("Unsupported file, skipped:",p.name)
         refresh(root,ZoneInfo(args.timezone) if args.timezone else None)
     if args.open:

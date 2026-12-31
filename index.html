@@ -1131,7 +1131,7 @@ function matchMedia(m,points,dist){
 }
 function buildTrip(values,points,items){
  const stats=measure(points);if(!stats.d)throw Error('Choose a route with at least two different GPS points.');
- const kind=describe(values.kind);
+ const kind=values.kind==='Mixed'?'Mixed':describe(values.kind);
  let media=items.map(m=>({...m,...matchMedia(m,points,stats.dist)})).sort((a,b)=>(a.at??2)-(b.at??2));
  const secs=stats.secs,min=Math.round(secs/60);
  return {...values,kind,points,dist:stats.dist,media,cover:values.cover||media.find(m=>!m.video)?.src||'',miles:stats.d/meters,
@@ -1146,7 +1146,7 @@ function safeSource(v){
 function fromFeed(raw){
  const media=(raw.media||[]).map((m,i)=>({title:String(m.title||'Photo '+(i+1)),src:safeSource(m.src),routeIndex:Number.isInteger(m.routeIndex)?m.routeIndex:undefined,lat:m.lat,lon:m.lon,time:m.time,at:m.at,video:!!m.video||/\.(mp4|mov|webm)$/i.test(m.src)})).filter(m=>m.src);
  const pts=normalize(raw.tracks||[raw.points||[]]);
- return buildTrip({id:String(raw.id||raw.title),title:String(raw.title||'Our trip'),date:String(raw.date||''),region:String(raw.region||''),kind:raw.kind,names:Array.isArray(raw.routeNames)?raw.routeNames.map(String):[],cover:safeSource(raw.cover)},pts,media)
+ return buildTrip({id:String(raw.id||raw.title),title:String(raw.title||'Our trip'),date:String(raw.date||''),region:String(raw.region||''),kind:raw.kind,routeKinds:Array.isArray(raw.routeKinds)?raw.routeKinds:[],names:Array.isArray(raw.routeNames)?raw.routeNames.map(String):[],cover:safeSource(raw.cover)},pts,media)
 }
 async function readTracks(file){
  let xml;
@@ -1239,7 +1239,7 @@ function groupTrip(t){
   const items=t.media.filter(m=>m.routeIndex!=null?m.routeIndex===j:(m.at!=null&&m.at>=start&&(m.at<end||(j===parts.length-1&&m.at<=end))));
   const media=items.map(m=>{m.routeIndex=j;return {...m,at:m.at==null?null:clamp((m.at-start)/(end-start||1))}});
   const title=t.names?.[j]||(parts.length===1?t.title:(t.kind==='Biking'?'Ride ':t.kind==='Hiking'?'Hike ':'Run ')+(j+1));
-  const r=buildTrip({title,kind:t.kind,region:t.region,date:t.date,demo:t.demo,cover:media.find(m=>!m.video)?.src||t.cover},points,media);
+  const r=buildTrip({title,kind:t.routeKinds?.[j]||t.kind,region:t.region,date:t.date,demo:t.demo,cover:media.find(m=>!m.video)?.src||t.cover},points,media);
   return {...r,color:palette[j%palette.length],start,end,routeIndex:j}
  });
  const middle=t.points[Math.floor(t.points.length/2)];
@@ -1426,7 +1426,7 @@ function cards(){
  $all('#filters button').forEach((b,i)=>b.onclick=()=>{activeFilter=['All trips',...activities][i];cards();$('filters').querySelector('[aria-pressed=true]').focus({preventScroll:true})});
  $('cards').replaceChildren();$('find').hidden=$('searchbar').hidden=!searching;
  let term=searching?$('find').value.trim().toLowerCase():'';
- const visible=data.filter(t=>(activeFilter==='All trips'||t.kind===activeFilter)&&(!term||[t.title,t.kind,t.region,t.date].join(' ').toLowerCase().includes(term)));
+ const visible=data.filter(t=>(activeFilter==='All trips'||t.kind===activeFilter||t.routeKinds?.includes(activeFilter))&&(!term||[t.title,t.kind,t.region,t.date].join(' ').toLowerCase().includes(term)));
  if(!visible.length)$('cards').textContent='No matching trips.';
  visible.forEach(t=>{
   groupTrip(t);
@@ -1666,14 +1666,14 @@ function choose(i,j=-1){
  $('routeFile').textContent=r?'Download route GPX':'Download trip GPX';
  $('tripNote').textContent=t.temporary?'Session only. Save the HTML to keep this trip.':t.demo?(t.id==='corsica'?'Bikemap GPX tracks · Example photos':t.id==='mammoth'?'Piste data © OpenStreetMap contributors · Example photos':'Published GPX track · Example photos'):'';
  $('downloadHere').hidden=!t.local;$('downloadHere').onclick=()=>saveOffline(t);
- $('legCount').textContent=r?(activityUnit(t)==='run'?'Run ':t.kind==='Biking'?'Ride ':'Hike ')+(selected+1)+' of '+t.routes.length:routeCount(t)+' · '+fmtMile(t,1);
+ $('legCount').textContent=r?({Skiing:'Run ',Biking:'Ride ',Hiking:'Hike ',Running:'Run '}[r.kind]||'Route ')+(selected+1)+' of '+t.routes.length:routeCount(t)+' · '+fmtMile(t,1);
  $('seeAll').hidden=!r;
  $('legList').innerHTML=t.routes.map((s,n)=>{
  const im=s.media.find(m=>!m.video);
  return `<button class="leg" data-leg="${n}" aria-pressed="${n===i}" style="--c:${s.color}"><span class="legPhoto"><img alt="" src="${esc(im?.src||heroSrc(t))}"><i>${n+1}</i></span><span class="legText"><strong>${esc(s.title)}</strong><small>${fmtMile(s,1)} <em></em> ${mediaCount(s)}</small></span>${icon('next')}</button>`
  }).join('');
  $all('.leg[data-leg]').forEach((b,n)=>{b.onclick=()=>choose(i===n?-1:n);b.onmouseenter=()=>glow(n,true);b.onmouseleave=()=>glow(n,false)});
- $('replayLabel').textContent=r?'Replay '+activityUnit(t):'Replay trip';
+ $('replayLabel').textContent=r?'Replay '+activityUnit(r):'Replay trip';
  $('replay').onclick=()=>viewer(active,true);
  const panel=$('highlight');
  if(r){

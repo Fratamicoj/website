@@ -60,7 +60,7 @@ function matchMedia(m,points,dist){
 }
 function buildTrip(values,points,items){
  const stats=measure(points);if(!stats.d)throw Error('Choose a route with at least two different GPS points.');
- const kind=describe(values.kind);
+ const kind=values.kind==='Mixed'?'Mixed':describe(values.kind);
  let media=items.map(m=>({...m,...matchMedia(m,points,stats.dist)})).sort((a,b)=>(a.at??2)-(b.at??2));
  const secs=stats.secs,min=Math.round(secs/60);
  return {...values,kind,points,dist:stats.dist,media,cover:values.cover||media.find(m=>!m.video)?.src||'',miles:stats.d/meters,
@@ -75,7 +75,7 @@ function safeSource(v){
 function fromFeed(raw){
  const media=(raw.media||[]).map((m,i)=>({title:String(m.title||'Photo '+(i+1)),src:safeSource(m.src),routeIndex:Number.isInteger(m.routeIndex)?m.routeIndex:undefined,lat:m.lat,lon:m.lon,time:m.time,at:m.at,video:!!m.video||/\.(mp4|mov|webm)$/i.test(m.src)})).filter(m=>m.src);
  const pts=normalize(raw.tracks||[raw.points||[]]);
- return buildTrip({id:String(raw.id||raw.title),title:String(raw.title||'Our trip'),date:String(raw.date||''),region:String(raw.region||''),kind:raw.kind,names:Array.isArray(raw.routeNames)?raw.routeNames.map(String):[],cover:safeSource(raw.cover)},pts,media)
+ return buildTrip({id:String(raw.id||raw.title),title:String(raw.title||'Our trip'),date:String(raw.date||''),region:String(raw.region||''),kind:raw.kind,routeKinds:Array.isArray(raw.routeKinds)?raw.routeKinds:[],names:Array.isArray(raw.routeNames)?raw.routeNames.map(String):[],cover:safeSource(raw.cover)},pts,media)
 }
 async function readTracks(file){
  let xml;

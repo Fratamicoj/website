@@ -18,7 +18,7 @@ function groupTrip(t){
   const items=t.media.filter(m=>m.routeIndex!=null?m.routeIndex===j:(m.at!=null&&m.at>=start&&(m.at<end||(j===parts.length-1&&m.at<=end))));
   const media=items.map(m=>{m.routeIndex=j;return {...m,at:m.at==null?null:clamp((m.at-start)/(end-start||1))}});
   const title=t.names?.[j]||(parts.length===1?t.title:(t.kind==='Biking'?'Ride ':t.kind==='Hiking'?'Hike ':'Run ')+(j+1));
-  const r=buildTrip({title,kind:t.kind,region:t.region,date:t.date,demo:t.demo,cover:media.find(m=>!m.video)?.src||t.cover},points,media);
+  const r=buildTrip({title,kind:t.routeKinds?.[j]||t.kind,region:t.region,date:t.date,demo:t.demo,cover:media.find(m=>!m.video)?.src||t.cover},points,media);
   return {...r,color:palette[j%palette.length],start,end,routeIndex:j}
  });
  const middle=t.points[Math.floor(t.points.length/2)];
@@ -205,7 +205,7 @@ function cards(){
  $all('#filters button').forEach((b,i)=>b.onclick=()=>{activeFilter=['All trips',...activities][i];cards();$('filters').querySelector('[aria-pressed=true]').focus({preventScroll:true})});
  $('cards').replaceChildren();$('find').hidden=$('searchbar').hidden=!searching;
  let term=searching?$('find').value.trim().toLowerCase():'';
- const visible=data.filter(t=>(activeFilter==='All trips'||t.kind===activeFilter)&&(!term||[t.title,t.kind,t.region,t.date].join(' ').toLowerCase().includes(term)));
+ const visible=data.filter(t=>(activeFilter==='All trips'||t.kind===activeFilter||t.routeKinds?.includes(activeFilter))&&(!term||[t.title,t.kind,t.region,t.date].join(' ').toLowerCase().includes(term)));
  if(!visible.length)$('cards').textContent='No matching trips.';
  visible.forEach(t=>{
   groupTrip(t);

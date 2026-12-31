@@ -183,14 +183,14 @@ function choose(i,j=-1){
  $('routeFile').textContent=r?'Download route GPX':'Download trip GPX';
  $('tripNote').textContent=t.temporary?'Session only. Save the HTML to keep this trip.':t.demo?(t.id==='corsica'?'Bikemap GPX tracks · Example photos':t.id==='mammoth'?'Piste data © OpenStreetMap contributors · Example photos':'Published GPX track · Example photos'):'';
  $('downloadHere').hidden=!t.local;$('downloadHere').onclick=()=>saveOffline(t);
- $('legCount').textContent=r?(activityUnit(t)==='run'?'Run ':t.kind==='Biking'?'Ride ':'Hike ')+(selected+1)+' of '+t.routes.length:routeCount(t)+' · '+fmtMile(t,1);
+ $('legCount').textContent=r?({Skiing:'Run ',Biking:'Ride ',Hiking:'Hike ',Running:'Run '}[r.kind]||'Route ')+(selected+1)+' of '+t.routes.length:routeCount(t)+' · '+fmtMile(t,1);
  $('seeAll').hidden=!r;
  $('legList').innerHTML=t.routes.map((s,n)=>{
  const im=s.media.find(m=>!m.video);
  return `<button class="leg" data-leg="${n}" aria-pressed="${n===i}" style="--c:${s.color}"><span class="legPhoto"><img alt="" src="${esc(im?.src||heroSrc(t))}"><i>${n+1}</i></span><span class="legText"><strong>${esc(s.title)}</strong><small>${fmtMile(s,1)} <em></em> ${mediaCount(s)}</small></span>${icon('next')}</button>`
  }).join('');
  $all('.leg[data-leg]').forEach((b,n)=>{b.onclick=()=>choose(i===n?-1:n);b.onmouseenter=()=>glow(n,true);b.onmouseleave=()=>glow(n,false)});
- $('replayLabel').textContent=r?'Replay '+activityUnit(t):'Replay trip';
+ $('replayLabel').textContent=r?'Replay '+activityUnit(r):'Replay trip';
  $('replay').onclick=()=>viewer(active,true);
  const panel=$('highlight');
  if(r){

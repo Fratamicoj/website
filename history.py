@@ -128,7 +128,7 @@ def save(root, entries, groups, writer):
     writer(root/"Catalog/DateGroups.csv",["from","through","place_hint","activities","sports","basis","history_ids"],
            ((g["start"],g["end"],g["place"],len(g["rows"]),g["sports"],g["status"],
              ",".join(r["uid"] for r in g["rows"])) for g in groups))
-    writer(root/"Catalog/Years.csv",["year","summary_entries"],annual(entries))
+
 
 
 def match_recordings(entries, groups):

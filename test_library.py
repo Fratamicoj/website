@@ -152,6 +152,52 @@ class LibraryTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             reader.request(0x100b,6)
 
+    def test_season_year_reimport_and_mixed_sports(self):
+        (self.root/"Places.csv").write_text(
+            "place,latitude,longitude,radius_km,timezone,layout,winter_from,summer_from,gap_days\n"
+            "Mountain,42,9,20,Europe/Paris,seasonal,11,5,4\n")
+        for date in ["2025-12-31","2026-01-01","2026-07-20","2026-12-08"]:
+            track=gpx(date)
+            if date=="2026-01-01":
+                track=track.replace(b"Cycling",b"Skiing")
+            (self.tracks/f"{date}.gpx").write_bytes(track)
+        trips=lib.refresh(self.root)
+        self.assertEqual([a["kind"] for a in trips],["Biking","Biking","Mixed"])
+        self.assertEqual(trips[-1]["routeKinds"],["Biking","Skiing"])
+        self.assertEqual([(r["season"],r["year"],r["outings"]) for r in self.rows("Visits.csv")],
+                         [("Winter","2026–27","1"),("Summer","2026","1"),("Winter","2025–26","2")])
+        folder=self.tracks/"another source"
+        folder.mkdir()
+        (folder/"copy.gpx").write_bytes(gpx("2025-12-31"))
+        self.assertEqual(trips,lib.refresh(self.root))
+        self.assertEqual(sum(r["status"]=="Shared route" for r in self.rows("Sources.csv")),1)
+
+    def test_multi_stop_and_overrides(self):
+        (self.root/"Places.csv").write_text(
+            "place,latitude,longitude,radius_km,timezone,layout\n"
+            "Town A,42,9,20,Europe/Paris,trip\nTown B,46,9,20,Europe/Rome,trip\n")
+        (self.root/"Journeys.csv").write_text(
+            "trip,from,through,places\nCrossing,2024-06-01,2024-06-12,Town A | Town B\n")
+        (self.tracks/"a.gpx").write_bytes(gpx())
+        (self.tracks/"b.gpx").write_bytes(gpx("2024-06-09",4))
+        (self.tracks/"return.gpx").write_bytes(gpx("2024-09-01",4))
+        trips=lib.refresh(self.root)
+        self.assertEqual([a["title"] for a in trips],["Town B","Crossing"])
+        self.assertEqual(len(trips[1]["tracks"]),2)
+        (self.root/"Trips.csv").write_text("file,trip\nb.gpx,A separate stop\n")
+        self.assertEqual([a["title"] for a in lib.refresh(self.root)],["Town B","A separate stop","Crossing"])
+
+    def test_short_trace_and_no_gps(self):
+        (self.tracks/"indoor.fit").write_bytes(fit(indoor=True))
+        (self.tracks/"short.gpx").write_text(
+            '<gpx><trk><trkseg><trkpt lat="42" lon="9"/><trkpt lat="42.00001" lon="9"/></trkseg></trk></gpx>')
+        self.assertEqual(lib.refresh(self.root),[])
+        self.assertEqual([r["status"] for r in self.rows("Sources.csv")],["No GPS path","Review"])
+        self.assertEqual(len(self.rows("Review.csv")),1)
+        (self.root/"Trips.csv").write_text("file,trip\nshort.gpx,First steps\n")
+        self.assertEqual(len(lib.refresh(self.root)),1)
+
+
     def test_many_years_gps(self):
         import datetime
         start=datetime.date(2011,1,1)

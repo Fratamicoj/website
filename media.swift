@@ -10,9 +10,9 @@ if CommandLine.arguments.contains("--pick") {
     app.setActivationPolicy(.accessory)
     let box = NSOpenPanel()
     box.title = "The Long Way"
-    box.message = "Choose Garmin or Strava exports, GPS tracks, photos, videos, and caption files. Originals stay where they are."
+    box.message = "Select a folder of GPS tracks or individual exports, tracks, photos, videos, and captions. Originals stay where they are."
     box.allowsMultipleSelection = true
-    box.canChooseDirectories = false
+    box.canChooseDirectories = true
     app.activate(ignoringOtherApps: true)
     let paths = box.runModal() == .OK ? box.urls.map { $0.path } : []
     FileHandle.standardOutput.write(try JSONEncoder().encode(paths))
