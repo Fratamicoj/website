@@ -15,8 +15,8 @@ function groupTrip(t){
  }
  t.routes=parts.map((part,j)=>{
   const {start,end,points}=part;
-  const items=t.media.filter(m=>m.at!=null&&(m.routeIndex!=null?m.routeIndex===j:m.at>=start&&(m.at<end||(j===parts.length-1&&m.at<=end))));
-  const media=items.map(m=>{m.routeIndex=j;return {...m,at:clamp((m.at-start)/(end-start||1))}});
+  const items=t.media.filter(m=>m.routeIndex!=null?m.routeIndex===j:(m.at!=null&&m.at>=start&&(m.at<end||(j===parts.length-1&&m.at<=end))));
+  const media=items.map(m=>{m.routeIndex=j;return {...m,at:m.at==null?null:clamp((m.at-start)/(end-start||1))}});
   const title=t.names?.[j]||(parts.length===1?t.title:(t.kind==='Biking'?'Ride ':t.kind==='Hiking'?'Hike ':'Run ')+(j+1));
   const r=buildTrip({title,kind:t.kind,region:t.region,date:t.date,demo:t.demo,cover:media.find(m=>!m.video)?.src||t.cover},points,media);
   return {...r,color:palette[j%palette.length],start,end,routeIndex:j}

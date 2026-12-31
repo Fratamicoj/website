@@ -1,0 +1,168 @@
+"""Exercise local imports without needing a USB device, account, or network."""
+import contextlib
+import csv
+import io
+from pathlib import Path
+import struct
+import tempfile
+import unittest
+from unittest.mock import patch
+import zipfile
+
+import family_library as lib
+import garmin_watch as watch
+from tracks import CRC_TABLE
+
+
+def gpx(day="2024-06-01", shift=0):
+    pts = "".join(
+        f'<trkpt lat="{42+i*.001+shift}" lon="9"><time>{day}T10:{i:02}:00Z</time></trkpt>'
+        for i in range(11))
+    return f'<gpx><trk><type>Cycling</type><trkseg>{pts}</trkseg></trk></gpx>'.encode()
+
+
+def fit(seed=0, indoor=False):
+    # Standard definition for Record(timestamp, position_lat, position_long).
+    body = struct.pack("<BBBHB",0x40,0,0,20,3) + bytes([253,4,134,0,4,133,1,4,133])
+    for i in range(10):
+        lat = 0x7fffffff if indoor else 500000000+i*10000
+        body += struct.pack("<BIii",0,1070000000+seed+i*60,lat,100000000)
+    data = struct.pack("<BBHI4s",12,16,100,len(body),b".FIT")+body
+    crc = 0
+    for b in data:
+        crc = (crc >> 8) ^ CRC_TABLE[(crc ^ b) & 255]
+    return data + struct.pack("<H",crc)
+
+
+class LibraryTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)/"Library"
+        lib.init(self.root)
+        self.tracks = self.root/"Tracks"
+        self.media = self.root/"Media"
+        reader = patch.object(lib,"native",side_effect=lambda root,jobs:[{} for _ in jobs])
+        reader.start()
+        self.addCleanup(reader.stop)
+        quiet = contextlib.redirect_stdout(io.StringIO())
+        quiet.__enter__()
+        self.addCleanup(quiet.__exit__,None,None,None)
+
+    def rows(self, filename):
+        with (self.root/"Catalog"/filename).open(encoding="utf-8-sig",newline="") as f:
+            return list(csv.DictReader(f))
+
+    def test_shared_trip_and_repeat(self):
+        (self.tracks/"mom.gpx").write_bytes(gpx())
+        (self.tracks/"dad.gpx").write_bytes(gpx(shift=.00005))
+        (self.tracks/"next.gpx").write_bytes(gpx(day="2024-06-02"))
+        (self.tracks/"return.gpx").write_bytes(gpx(day="2025-06-02"))
+        for i in range(3):
+            name = f"c{i}.webp"
+            (self.media/name).write_bytes((lib.HERE/"src/media"/name).read_bytes())
+        (self.root/"Captions.csv").write_text(
+            "file,caption,track,taken_at,latitude,longitude,at\n"
+            "c0.webp,Lake,,2024-06-01T10:05:00Z,,,\n"
+            "c1.webp,Lunch,mom.gpx,,,,\n"
+            "c2.webp,Uncertain,,,42.005,9,\n")
+        trips = lib.refresh(self.root)
+        self.assertEqual(trips,lib.refresh(self.root))
+        self.assertEqual([len(t["tracks"]) for t in trips],[1,2])
+        self.assertEqual(len(self.rows("Recordings.csv")),4)
+        self.assertEqual(len(self.rows("GpsGroups.csv")),1)
+        self.assertEqual((self.tracks/"mom.gpx").read_bytes(),gpx())
+        self.assertEqual((self.tracks/"dad.gpx").read_bytes(),gpx(shift=.00005))
+        photos = {m["title"]:m for m in trips[1]["media"]}
+        self.assertEqual(set(photos),{"Lake","Lunch"})
+        self.assertAlmostEqual(photos["Lake"]["at"],.25,places=4)
+        self.assertIsNone(photos["Lunch"]["at"])
+        self.assertEqual(photos["Lunch"]["routeIndex"],0)
+        self.assertTrue(any("Several possible" in r["reason"] for r in self.rows("Review.csv")))
+        (self.root/"Trips.csv").write_text("file,separate\nmom.gpx,yes\n")
+        self.assertEqual(sum(len(t["tracks"]) for t in lib.refresh(self.root)),4)
+
+    def test_summary_and_gps_are_independent(self):
+        p = self.tracks/"Activities.csv"
+        p.write_text("Activity Type,Date,Title,Distance,Time\n"
+                     "Cycling,2024-06-01 12:00:00,Corte Cycling,1.11,00:10:00\n"
+                     "Cycling,2024-06-02 12:00:00,Corte Cycling,1.11,00:10:00\n")
+        (self.tracks/"Activities (1).csv").write_bytes(p.read_bytes())
+        self.assertEqual(lib.refresh(self.root),[])
+        self.assertFalse((self.root/"Journal.html").exists())
+        self.assertEqual(len(self.rows("History.csv")),2)
+        self.assertEqual(len(self.rows("DateGroups.csv")),1)
+        (self.tracks/"one.gpx").write_bytes(gpx())
+        self.assertEqual(lib.refresh(self.root)[0]["title"],"Corte Cycling")
+        self.assertEqual([r["file"] for r in self.rows("Crosswalk.csv")],["one.gpx",""])
+
+    def test_nested_zip(self):
+        child = io.BytesIO()
+        with zipfile.ZipFile(child,"w") as z:
+            z.writestr("2024/one.fit",fit())
+            z.writestr("../ignore.fit",fit(123))
+        with zipfile.ZipFile(self.root/"Exports/original.zip","w") as z:
+            z.writestr("DI_CONNECT/DI-Connect-Fitness-Uploaded-Files/files.zip",child.getvalue())
+            z.writestr("DI_CONNECT/Wellness/ignore.fit",fit(456))
+        self.assertEqual(len(lib.refresh(self.root)),1)
+        self.assertEqual(len(lib.refresh(self.root)),1)
+        self.assertEqual([p.name for p in lib.files(self.tracks)],["one.fit"])
+
+    def test_watch_limit_and_repeat(self):
+        items = [("a.fit",fit(indoor=True)), ("bad.fit",b"truncated"), ("first.fit",fit()),
+                 ("another.fit",fit()), ("second.fit",fit(86400)), ("third.fit",fit(172800))]
+        for _ in range(2):
+            self.assertEqual(watch.copy_gps(self.root,items,2),2)
+        self.assertEqual(sorted(p.name for p in lib.files(self.tracks)),["first.fit","second.fit"])
+        lib.refresh(self.root)
+        self.assertEqual(len(self.rows("Recordings.csv")),2)
+
+    def test_mtp_activity_folder_only(self):
+        def info(name,folder=True):
+            data = bytearray(52)
+            struct.pack_into("<H",data,4,0x3001 if folder else 0x3000)
+            return data+bytes([len(name)+1])+(name+"\0").encode("utf-16le")
+        def listing(*handles):
+            return struct.pack("<"+"I"*(len(handles)+1),len(handles),*handles)
+        answers = {(watch.OPEN,1):None,(watch.STORES,):listing(1),
+                   (watch.HANDLES,1,0,0xffffffff):listing(2,3),
+                   (watch.INFO,2):info("GARMIN"),(watch.INFO,3):info("Music"),
+                   (watch.HANDLES,1,0,2):listing(4,5),
+                   (watch.INFO,4):info("Activity"),(watch.INFO,5):info("Monitoring"),
+                   (watch.HANDLES,1,0,4):listing(6,7),
+                   (watch.INFO,6):info("one.fit",False),(watch.INFO,7):info("ignore.xml",False),
+                   (watch.READ,6):fit(), (watch.CLOSE,):None}
+        pending = []
+        def transfer(data=None):
+            if data is None:
+                return pending.pop(0)
+            size,kind,op,tx = struct.unpack_from("<IHHI",data)
+            self.assertEqual(kind,1)
+            self.assertEqual(size,len(data))
+            args = struct.unpack("<"+"I"*((size-12)//4),data[12:])
+            payload = answers.pop((op,*args))
+            if payload:
+                pending.extend([struct.pack("<IHHI",12+len(payload),2,op,tx),payload,b""])
+            pending.append(struct.pack("<IHHI",12,3,0x2001,tx))
+        reader = watch.Reader(transfer)
+        reader.request(watch.OPEN,1)
+        self.assertEqual(list(reader.activities()),[("one.fit",fit())])
+        reader.request(watch.CLOSE)
+        self.assertEqual(answers,{})
+        with self.assertRaises(ValueError):
+            reader.request(0x100b,6)
+
+    def test_many_years_gps(self):
+        import datetime
+        start=datetime.date(2011,1,1)
+        for i in range(100):
+            day=start+datetime.timedelta(days=260*(i//5)+i%5)
+            (self.tracks/f"{i}.gpx").write_bytes(gpx(day.isoformat(),(i//5)*.6))
+        trips = lib.refresh(self.root)
+        self.assertEqual(len(trips),20)
+        self.assertTrue(all(len(t["tracks"])==5 for t in trips))
+        self.assertEqual(len(self.rows("Recordings.csv")),100)
+
+
+if __name__=="__main__":
+    unittest.main()

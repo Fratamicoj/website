@@ -12,6 +12,34 @@ A family travel journal for cycling, skiing, and hiking trips. Open [index.html]
 
 This is a public source repository. Keep personal recordings, private activity data, and credentials outside the checkout. Check every route, photo, and embedded metadata field before publishing any family album. The checked-in website uses example content only.
 
+## GPS library for the family
+
+Run `/usr/bin/python3 -B family_library.py` from the checkout on a Mac with Python 3.9+ and the Xcode command line tools. This creates a private `TravelLibrary` directory next to the checkout. Keep that directory local. The original FIT files can contain health data and device information, and the route previews may reveal home addresses. These steps do not use an API, upload the library, or alter the public sample site.
+
+1. **From a watch** — Connect one Garmin, choose MTP or File Transfer if asked, and double-click `ImportWatch.command` in the library. The tool reads only FIT files in the Garmin Activity folder and keeps up to 100 distinct GPS recordings, newest first by available file dates. It never deletes files from the device. It can only copy what is still stored there. A drive visible in Finder works directly. MTP requires Homebrew's `libusb` and exclusive access to the transfer interface. Quit other transfer apps first. On a transfer error, reconnect and try again. A repeat import does not overwrite existing recordings.
+2. **From an export** — Double-click `AddFiles.command` to select original FIT, GPX, TCX, their gzip versions, media, or ZIPs for either parent. For [Garmin Connect](https://connect.garmin.com/app/activities), select an activity, then the gear and **Export Original** or **Export to GPX**. Add the full [Garmin export ZIP](https://www.garmin.com/account/datamanagement/) once available. The list CSV is optional and has no route geometry. Strava account exports with activity files and media can be added later.
+3. **From folders** — Alternatively, copy archives into `Exports/`, tracks into `Tracks/`, and photos, videos, and same-stem caption text files into `Media/`. Open `Refresh.command` after changing files. Content already extracted from an archive remains in the library even after removing the ZIP.
+4. **Review** — Open `Library.html` for outings by year, duplicate recordings, and uncertain photo matches. Open **Explore trips** for the map and galleries. Each journal references files in the same private folder. Keep those files together.
+
+Recordings from both devices stay on disk. The importer compares timestamps, duration, distance, and route shape. Close matches share a map route and both sets of photos. A repeat on another date stays separate. Proposed trips group nearby outings of the same sport within 72 hours or along a continuing route. Frequently repeated areas are treated conservatively. Check the proposals before sharing.
+
+### Editing a match
+
+- `Trips.csv` accepts a filename or a relative path under Tracks. Use the same trip name for multiple outings of the same sport, or add a title, region, person, or sport. Set `separate` to `yes` to undo a merge.
+- `Captions.csv` accepts a filename or path under Media, a caption, and optionally a recording filename under `track`. Use `taken_at` with an ISO timestamp including its UTC offset, GPS coordinates, or `at` with a number between 0 and 1 for a fraction of a specified track. A known recording with no reliable pin keeps the photo in the gallery. An ambiguous match waits for review.
+- `Catalog/` contains generated tables, match reasons, and local previews. Make corrections in the two editable CSVs above. The importer regenerates the reports on every refresh. Data with no time zone uses GPS or a manual match unless a zone is supplied for the current run.
+
+### Commands
+
+```sh
+/usr/bin/python3 -B family_library.py --watch --limit 100
+/usr/bin/python3 -B family_library.py --open ~/Downloads/ride.gpx
+/usr/bin/python3 -B family_library.py --timezone Europe/Paris
+/usr/bin/python3 -B -m unittest -q
+```
+
+The USB interface is tested with simulated MTP responses. Device compatibility and the oldest available date depend on the watch. The library never counts a CSV row as a mapped activity.
+
 ## Optional Strava reader for Mac
 
 ## First run

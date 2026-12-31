@@ -73,7 +73,7 @@ function safeSource(v){
  return ''
 }
 function fromFeed(raw){
- const media=(raw.media||[]).map((m,i)=>({title:String(m.title||'Photo '+(i+1)),src:safeSource(m.src),lat:m.lat,lon:m.lon,time:m.time,at:m.at,video:!!m.video||/\.(mp4|mov|webm)$/i.test(m.src)})).filter(m=>m.src);
+ const media=(raw.media||[]).map((m,i)=>({title:String(m.title||'Photo '+(i+1)),src:safeSource(m.src),routeIndex:Number.isInteger(m.routeIndex)?m.routeIndex:undefined,lat:m.lat,lon:m.lon,time:m.time,at:m.at,video:!!m.video||/\.(mp4|mov|webm)$/i.test(m.src)})).filter(m=>m.src);
  const pts=normalize(raw.tracks||[raw.points||[]]);
  return buildTrip({id:String(raw.id||raw.title),title:String(raw.title||'Our trip'),date:String(raw.date||''),region:String(raw.region||''),kind:raw.kind,names:Array.isArray(raw.routeNames)?raw.routeNames.map(String):[],cover:safeSource(raw.cover)},pts,media)
 }

@@ -546,7 +546,7 @@ glyph.Other=glyph.route;""", 1)
     if private:
         # Resolve photo GPS and timestamps within the source activity even if
         # another day's ride crossed precisely the same road.
-        page = page.replace("src:safeSource(m.src),lat:m.lat",
+        page = page.replace("src:safeSource(m.src),routeIndex:Number.isInteger(m.routeIndex)?m.routeIndex:undefined,lat:m.lat",
                             "src:safeSource(m.src),routeIndex:raw.links.indexOf(m.activity),lat:m.lat")
         page = page.replace("...matchMedia(m,points,stats.dist)", "...matchWithinActivity(m,points,stats.dist)")
         page = page.replace("function matchMedia(m,points,dist){", """
