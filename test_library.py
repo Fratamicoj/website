@@ -101,6 +101,9 @@ class LibraryTest(unittest.TestCase):
         self.assertEqual((row["sport"],row["outings"],row["days"]),("Downhill","3","2"))
         page=(self.root/"index.html").read_text()
         self.assertIn('id="goTrips" href="#trips"',page)
+        self.assertNotIn('World dots from',page)
+        self.assertNotIn('id="showCredits"',page)
+        self.assertIn('© OpenStreetMap</a> · <a href="https://openmaptiles.org/"',page)
         embedded=json.JSONDecoder().raw_decode(page.split("frame.srcdoc=",1)[1])[0]
         index=json.loads(embedded.split('id="feed" type="application/json">')[1].split('</script>')[0])
         visit=index[0][0]

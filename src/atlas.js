@@ -311,17 +311,13 @@ $('menu').onclick=()=>{$('menu').setAttribute('aria-expanded',$('links').classLi
 $('links').onclick=()=>{$('links').classList.remove('open');$('menu').setAttribute('aria-expanded',false)};
 $('bio').onclick=()=>{$('aboutPic').src=heroSrc(data[0]);$('about').showModal()};$('browse').onclick=()=>{$('about').close();location.hash='trips'};
 $all('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
-function credit(){
- let html=`<p>World dots from <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a> land polygons at 1:50m scale.</p>`;
- if(allowBasemaps)html+='<p>Map data '+TrailMap.credits+'. Ski runs, lifts, and landmarks via <a href="https://github.com/peptoklife/trailcheat/tree/main/ski/mammoth-mountain/data" target="_blank" rel="noopener">Trailcheat</a> from OpenStreetMap, ODbL 1.0.</p>';
- if(sampleList().length){
-  html+=`<p>These are example trips. The tracks come from published route files. Images, photo positions, groupings, and trip dates illustrate a family album.</p><p><b>Corsica</b> · Preliminary 2013 Tour de France GPX tracks by Stef@n on Bikemap, collected by Alex Barth. Distances follow the files. Elevation fields were zero, so climbing totals are omitted.</p><ul>${samples[0].sources.map((s,i)=>`<li><a href="${s}" target="_blank" rel="noopener">${esc(samples[0].names[i])}</a></li>`).join('')}</ul><p>Island outline from <a href="https://github.com/gregoiredavid/france-geojson" target="_blank" rel="noopener">France GeoJSON / IGN Admin Express</a> under Licence Ouverte, with <a href="https://commons.wikimedia.org/wiki/File:Corse.jpg" target="_blank" rel="noopener">public domain relief from Demis</a>.</p><p>Mammoth Mountain pistes via Trailcheat and the Tour du Mont Blanc via Hikaya use data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, ODbL 1.0. The ski lines show mapped runs.</p><ul>${samples.slice(1).map(t=>`<li><a href="${t.sources[0]}" target="_blank" rel="noopener">${esc(t.title)} · ${t.kind==='Skiing'?'GeoJSON':'GPX'}</a></li>`).join('')}</ul>`
- }
- html+='<p class="note">This journal is for exploring memories. Check current local maps before traveling.</p>';$('creditBody').innerHTML=html;
- if(sampleList().length&&mediaAssets.c0){
+function sampleCredits(){
+ if(!sampleList().length)return;
+ $('creditBody').innerHTML=`<p>These are example trips. The tracks come from published route files. Images, photo positions, groupings, and trip dates illustrate a family album.</p><p><b>Corsica</b> · Preliminary 2013 Tour de France GPX tracks by Stef@n on Bikemap, collected by Alex Barth. Distances follow the files. Elevation fields were zero, so climbing totals are omitted.</p><ul>${samples[0].sources.map((s,i)=>`<li><a href="${s}" target="_blank" rel="noopener">${esc(samples[0].names[i])}</a></li>`).join('')}</ul><p>Island outline from <a href="https://github.com/gregoiredavid/france-geojson" target="_blank" rel="noopener">France GeoJSON / IGN Admin Express</a> under Licence Ouverte, with <a href="https://commons.wikimedia.org/wiki/File:Corse.jpg" target="_blank" rel="noopener">public domain relief from Demis</a>.</p><p>Mammoth Mountain pistes via Trailcheat and the Tour du Mont Blanc via Hikaya use data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, ODbL 1.0. The ski lines show mapped runs.</p><ul>${samples.slice(1).map(t=>`<li><a href="${t.sources[0]}" target="_blank" rel="noopener">${esc(t.title)} · ${t.kind==='Skiing'?'GeoJSON':'GPX'}</a></li>`).join('')}</ul>`;
+ if(mediaAssets.c0){
  const btn=document.createElement('button');btn.className='btn primary';btn.textContent='Download Corsica example JSON';btn.onclick=()=>downloadBlob('trips.json',exampleJSON(),'application/json');$('creditBody').append(btn)
  }
  $('credits').showModal()
 }
-$('sources').onclick=$('showCredits').onclick=credit;
+$('sources').onclick=sampleCredits;
 

@@ -1,7 +1,10 @@
 /* OpenStreetMap credit and controls remain visible below the drawing. */
 #mapColumn{min-width:0}
 .mapCredit,.mapActions{display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px}
-.mapCredit{margin:8px 1px 0;justify-content:space-between;line-height:1.4;color:#465d54;font:11px/1.55 DM,sans-serif}
+.mapCredit{margin:5px 0 0;color:#465d54;font:12px/1.55 DM,sans-serif}
+.mapCredit:empty{display:none}
+.mapByline{margin-left:auto;text-align:right}
+.mapByline a{white-space:nowrap}
 .mapCredit a,.mapCredit button{color:inherit;text-decoration:underline;text-underline-offset:2px;text-decoration-color:currentColor}
 .mapCredit button{font:600 12px/1.45 DM,sans-serif;border:0;border-radius:0;cursor:pointer;background:none;padding:4px 0}
 .mapCredit small{font:inherit}
@@ -53,7 +56,6 @@ nav .brand i{color:#fcedd3}
  #atlas[data-scene=family] .dot.hot .loc{font-size:.7rem}
  .tripPreview .outline,.tripPreview img{width:74px;height:49px}
  .tripPreview small{font-size:.78rem}
- .mapCredit{font-size:10.5px}
 }
 
 .cardMap{position:absolute;inset:0;z-index:-2;display:block;background:#183d3d}
@@ -62,16 +64,12 @@ nav .brand i{color:#fcedd3}
 .cardMap~.tripStamp{z-index:1}
 .cardImg:has(.cardMap)>img{display:none}
 .cardImg:has(.cardMap):after{background:linear-gradient(#051b22a6,transparent 27%,#061b2040 49%,#061b20f0)}
-#previewCredit{justify-content:flex-end}
-#previewCredit:empty{display:none}
-.paper .mapCredit{justify-content:flex-end}
 @media(max-width:740px){
  .journey .art .previewMap{height:auto;aspect-ratio:2}
  .cardImg:has(.cardMap) .legend h3{font-size:clamp(1.6rem,6.3vw,2.1rem)}
  .cardImg:has(.cardMap) .record{display:none}
 }
 
-#replayCredit{justify-content:flex-end}#replayCredit:empty{display:none}
 .story:has(#stage[hidden]){grid-template-columns:1fr}
 .story:has(#stage[hidden]) .routePane{height:clamp(290px,50svh,560px)}
 #visit:has(#stage[hidden]){width:min(920px,96vw)}

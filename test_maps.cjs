@@ -23,8 +23,12 @@ function view(a,b){
  const inverse=(x,y)=>[a+(225-y)/9400,b+(x-320)/7400];
  return map.viewport(640,450,project,inverse,true)
 }
-assert.match(map.credits,/openstreetmap.org/);
-assert.match(map.credits,/openmaptiles.org/);
+assert.deepEqual([...map.credits.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),[
+ 'https://www.openstreetmap.org/copyright','https://openmaptiles.org/'
+]);
+assert.equal(map.credits.replace(/<[^>]*>/g,''),'© OpenStreetMap · © OpenMapTiles');
+assert.equal(map.controls.split(map.credits).length,2);
+assert.equal(JSON.parse(read('mammoth.json')).license,'https://opendatacommons.org/licenses/odbl/1-0/');
 const mountain=view(37.64,-119.02);
 const drawing=map.render(mountain,new Map(),runs,1);
 assert.match(drawing.labels,/Main Lodge/);

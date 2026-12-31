@@ -29,7 +29,6 @@
 #mapPanel .mapControls button{width:36px;height:35px}
 .north{position:absolute;top:14px;right:16px;font-size:.75rem;font-weight:650;color:var(--green);display:grid;justify-items:center;text-shadow:0 1px 2px white;pointer-events:none}
 #scale{border:2px solid #234639;border-top:0;position:absolute;left:17px;bottom:17px;text-align:center;font-size:.75rem;font-weight:600;pointer-events:none;text-shadow:0 1px 2px #fff;white-space:nowrap}
-#showCredits{font-size:.77rem;position:absolute;bottom:0;right:0;padding:5px 12px;border-radius:7px 0 0 0;background:#fffefacf;color:#314c42}
 #mapPanel .trace{cursor:pointer;outline:none}
 .trace .colored,.trace .casing{transition:stroke-width .15s,opacity .2s}
 .trace:hover .colored,.trace:focus-visible .colored,.trace.hovered .colored{stroke-width:7.5px;opacity:1}

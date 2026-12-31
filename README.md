@@ -2,7 +2,7 @@
 
 Start with [PROJECT.md](PROJECT.md) for the current family library, destination decisions, and what remains before publishing. Refreshing the default library updates the counts in that guide locally.
 
-A family travel journal for cycling, skiing, and hiking trips. Open [index.html](index.html) locally in a browser to see eight sample trips. Try Corsica to explore three rides and the photos along each route. The example GPS paths come from published routes and piste data. The images, dates, and photo placements illustrate what an album could look like. See **Map sources** in the journal for credits.
+A family travel journal for cycling, skiing, and hiking trips. Open [index.html](index.html) locally in a browser to see eight sample trips. Try Corsica to explore three rides and the photos along each route. The example GPS paths come from published routes and piste data. The images, dates, and photo placements illustrate what an album could look like. See **Sample sources** in the demo footer for credits.
 
 ## Working on the website
 
@@ -37,7 +37,7 @@ Use `TravelLibrary/Tracks/` as the single source folder, with any number of subf
 
 Open the generated `TravelLibrary/index.html` to start at the world map. The homepage, carousel, and next-trip link use one entry per trip, ordered by the last day of the visit. Recurring places such as Mammoth Lakes and San Diego use one entry across all seasons and years. The **Latest visit** button takes you directly to the newest visit. The standalone templates in this repository continue to use sample data.
 
-[OpenStreetMap contributors](https://www.openstreetmap.org/copyright) supply the geographic data under ODbL 1.0. [OpenFreeMap](https://openfreemap.org/) serves [OpenMapTiles](https://openmaptiles.org/) vector tiles for visible maps. The HTML reads the tiles locally. Requests reveal the approximate viewport to the tile service. They do not include the original tracks, photos, or captions. The separate private Strava API reader disables basemap requests.
+The world dots use public domain [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) land polygons at 1:50 million. Local maps use data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). [OpenFreeMap](https://openfreemap.org/) serves [OpenMapTiles](https://openmaptiles.org/) vector tiles for visible maps. The HTML reads the tiles locally. Requests reveal the approximate viewport to the tile service. They do not include the original tracks, photos, or captions. The separate private Strava API reader disables basemap requests.
 
 The offline Mammoth overlay uses OSM runs, lifts, and landmarks from [Trailcheat](https://github.com/peptoklife/trailcheat/tree/main/ski/mammoth-mountain/data). The bundled data in `src/routeData.json` and `src/mammoth.json` uses latitude, longitude order. No server or API key is required to open a page. With no network, use the route overlays or try **Retry** after reconnecting.
 

@@ -3,8 +3,8 @@
 const allowBasemaps=true;
 const TrailMap=(()=>{
  const mountain=/* MOUNTAIN */{};
- const credits='<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a>';
- const controls='<div class="mapCredit"><span>'+credits+'</span><span class="mapActions"><button type="button" class="mapRetry" hidden>Retry</button><small class="mapState" aria-live="polite"></small><button type="button" class="baseToggle">Hide map</button></span></div>';
+ const credits='<span class="mapByline"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a></span>';
+ const controls='<div class="mapCredit"><span class="mapActions"><button type="button" class="mapRetry" hidden>Retry</button><small class="mapState" aria-live="polite"></small><button type="button" class="baseToggle">Hide map</button></span>'+credits+'</div>';
  const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
  const lat=y=>Math.atan(Math.sinh(Math.PI*(1-2*y)))*180/Math.PI;
  const merc=a=>(1-Math.asinh(Math.tan(Math.max(-85.05112878,Math.min(85.05112878,a))*Math.PI/180))/Math.PI)/2;

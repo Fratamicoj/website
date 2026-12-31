@@ -18,6 +18,8 @@ The last project review was December 30, 2026. The project lives in [Fratamicoj/
 
 The family site is generated locally. Keep the library together for linked photos and videos. The world map, GPS traces, and Mammoth ski runs and lifts are embedded. Online, each trip, replay, seasonal heatmap, and map preview can show OpenStreetMap geography. The browser requests visible map tiles from OpenFreeMap, which reveals the approximate map area. GPS files, captions, and photos stay on the Mac. When tiles are unavailable, the recorded routes still work. Choose **Retry** to reload the map.
 
+Map credits sit at the lower right below each local map. The two links credit OpenStreetMap and OpenMapTiles. Each grid of map previews shares one line. The dotted world map stays clear. The [README](README.md#homepage-and-maps) and the Mammoth data retain source and license details.
+
 Refreshing the library does not publish the site, sync GitHub, or replace the sample homepage. The initial 200 FIT files came from the repository’s `GarminActivities/` folder at commit `896818b`. The local library has its own copy. The repo remains public for now. The family plans to revisit visibility later.
 
 ## Current library
@@ -92,7 +94,7 @@ Refreshing the library does not publish the site, sync GitHub, or replace the sa
 
 ## Next work
 
-1. Confirm live basemap delivery on a networked browser. Local checks covered vector tile decoding, map alignment, offline ski features, and navigation. Review the January 16, 2026 outing with the family. Both recordings indicate cross-country while one filename suggests snowshoe. If necessary set `kind` to `Snowshoe` for both rows in `Trips.csv`, then refresh. Check a few uphill sections against the original visit maps.
+1. Confirm live basemap delivery on a networked browser. Local checks covered vector tile decoding, map alignment, offline ski features, credit links, and navigation. Review the January 16, 2026 outing with the family. Both recordings indicate cross-country while one filename suggests snowshoe. If necessary set `kind` to `Snowshoe` for both rows in `Trips.csv`, then refresh. Check a few uphill sections against the original visit maps.
 2. Add the remaining activity history and the first set of family photos, captions, and videos. Check a shared outing, a repeat route, and a trip across New Year.
 3. Review the public version with the family before publishing it. Decide which routes and photos to share and revisit repository visibility.
 
