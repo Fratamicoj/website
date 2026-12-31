@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+import heatmap
 from collections import defaultdict
 import datetime as dt
 import json
@@ -27,7 +28,7 @@ def sketch(t):
     return result
 
 
-def render(visits,shots):
+def render(visits,shots,cache_dir=None):
     src=Path(__file__).resolve().parent/"src"
     sections=defaultdict(list)
     for v in visits:
@@ -37,6 +38,8 @@ def render(visits,shots):
         sections[key].append(dict(name=v["name"],stops=stops,when=date_range(v["start"],v["end"]),
                                   days=v["days"],outings=len(tracks),season=v["season"],year=v["period"],
                                   layout=v["layout"],sports=list(v["sports"]),
+                                  heat=([heatmap.outing(t,t.meta["center"],cache_dir) for t in tracks]
+                                        if v["layout"]=="seasonal" else []),
                                   media=sum(len(shots.get(t,[])) for t in tracks),
                                   url="Journal.html#trip/family-"+v["uid"],
                                   paths=[leg for t in tracks for leg in sketch(t)]))
@@ -51,4 +54,30 @@ def render(visits,shots):
         page=page.replace("{{"+name+"}}",base64.b64encode((src/"fonts"/(name+".woff")).read_bytes()).decode())
     for name in ("ilicense","slicense"):
         page=page.replace("{{"+name+"}}",(src/"fonts"/(name+".txt")).read_text(encoding="utf-8"))
-    return page.replace("{{data}}",data)
+    page=page.replace("{{heatcode}}",(src/"heatmap.js").read_text(encoding="utf-8"))
+    return page.replace("{{cell}}",str(heatmap.CELL)).replace("{{data}}",data)
+
+
+def family_page(journal, index):
+    """Bundle the two views, keeping visit links, filters and browser history local."""
+    src = Path(__file__).resolve().parent / "src"
+    frame = (src / "family.html").read_text(encoding="utf-8")
+    # Local reports are available from Library.html. Keep only internal
+    # navigation in this edition so the maps also work away from the folder.
+    index = index.replace('<a href="Library.html">Library</a>', '')
+    index = index.replace('<span><a href="Catalog/Visits.csv">Visit list</a> &nbsp; / &nbsp; <a href="Library.html">Review library →</a></span>', '')
+    embedded = json.dumps(index, ensure_ascii=False).replace("<", r"\u003c")
+    frame = frame.replace("{{destinations}}", embedded)
+    journal = journal.replace('href="Destinations.html"', 'href="#places"')
+    # The original Mac shortcut lives in outputs/. Some browsers resolve
+    # relative media against that URL even when the HTML is a symlink.
+    media = """function familyMedia(value){
+ const src=safeSource(value);
+ if(location.protocol==='file:'&&location.pathname.endsWith('/outputs/The-Long-Way.html')&&
+    (src.startsWith('Media/')||src.startsWith('Catalog/Previews/')))return '../TravelLibrary/'+src;
+ return src
+}
+"""
+    journal = journal.replace("function fromFeed(raw){", media+"function fromFeed(raw){", 1)
+    journal = journal.replace("src:safeSource(m.src),", "src:familyMedia(m.src),", 1)
+    return journal.replace("</body>", frame + "</body>", 1)

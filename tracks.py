@@ -47,11 +47,29 @@ def dist(a, b):
 def sport(value):
     name = (value or "").lower()
     for pattern, kind in [(r"bike|biking|cycl|ride|gravel|mtb|vélo", "Biking"),
-                          (r"ski|snowboard", "Skiing"), (r"run|jog", "Running"),
+                          (r"ski|snowboard|downhill|cross.country", "Skiing"), (r"run|jog", "Running"),
                           (r"hik|walk|trek", "Hiking")]:
         if re.search(pattern, name):
             return kind
     return "Other"
+
+
+def discipline(value):
+    """Preserve detailed sport labels while keeping the existing broad categories."""
+    tag = re.sub(r"[^a-z]", "", (value or "").lower())
+    if "snowshoe" in tag:
+        return "Snowshoe"
+    if "snowboard" in tag:
+        return "Snowboarding"
+    if tag in ("xc", "crosscountry", "nordic") or any(
+        word in tag for word in ("xcski", "crosscountryski", "nordicski", "skateskiing")):
+        return "Cross-country"
+    if tag in ("downhill", "alpine") or any(
+        word in tag for word in ("downhillski", "alpineski", "resortski")):
+        return "Downhill"
+    if "walk" in tag:
+        return "Walking"
+    return sport(value)
 
 
 def read_xml(raw, zone):
@@ -105,6 +123,7 @@ def read_fit(raw):
     if crc:
         raise ValueError("FIT checksum mismatch")
     definitions, records, timestamp, kind = {}, [], None, None
+    profile = None
 
     def take(n):
         nonlocal pos
@@ -143,6 +162,11 @@ def read_fit(raw):
                 val = int.from_bytes(block, order)
                 if val != 0xffffffff:
                     tm = timestamp = val
+            elif msg == 12 and key == 3:
+                # Some watches save a custom Snowshoe profile under sport Generic.
+                name = block.split(b"\0")[0].decode("utf-8", errors="replace")
+                if discipline(name) in ("Snowshoe", "Cross-country", "Downhill"):
+                    profile = discipline(name)
             elif (msg == 20 and key in (0, 1, 2, 78)) or (msg == 18 and key == 5) or (msg == 12 and key == 0):
                 signed = (typ & 31) in (1, 3, 5, 14)
                 val = int.from_bytes(block, order, signed=signed)
@@ -156,9 +180,9 @@ def read_fit(raw):
                             tm+631065600 if tm is not None and tm >= 0x10000000 else None))
         if msg in (18, 12):
             code = row.get(5 if msg == 18 else 0)
-            kind = {1:"Running",2:"Biking",11:"Walking",12:"Skiing",13:"Skiing",14:"Snowboarding",
-                    17:"Hiking",21:"Biking"}.get(code, kind)
-    return None, kind, [records]
+            kind = {1:"Running",2:"Biking",11:"Walking",12:"Cross-country",13:"Downhill",14:"Snowboarding",
+                    17:"Hiking",21:"Biking",35:"Snowshoe"}.get(code, kind)
+    return None, kind or profile, [records]
 
 
 @dataclass(eq=False)
@@ -171,6 +195,7 @@ class Track:
     meta: dict = field(default_factory=dict)
 
     def __post_init__(self):
+        self.discipline = self.kind
         self.points, self.lengths, self.breaks = [], [], set()
         total = 0
         for leg in self.legs:
@@ -230,8 +255,12 @@ def load_track(path, name, meta, zone):
         if any(not(abs(p[0])<=90 and abs(p[1])<=180 and (p[2] is None or math.isfinite(p[2]))) for p in leg):
             raise ValueError("invalid track coordinates")
     title = meta.get("title") or meta.get("activityname") or title or EXT.sub("",path.name)
-    kind = sport(meta.get("kind") or meta.get("activitytype") or kind)
-    return Track(name, title, kind if kind!="Other" else sport(title), legs, hashlib.sha256(raw).hexdigest(), meta)
+    detail = discipline(meta.get("kind") or kind or meta.get("activitytype"))
+    if detail == "Other":
+        detail = discipline(meta.get("activitytype") or title)
+    track = Track(name, title, sport(detail), legs, hashlib.sha256(raw).hexdigest(), meta)
+    track.discipline = detail
+    return track
 
 
 def compare(a,b):
@@ -250,6 +279,9 @@ def compare(a,b):
     offsets=sorted(dist(a.at_fraction(i/30),b.at_fraction(i/30)) for i in range(31))
     if offsets[15]>250:
         return ""
+    specific = {"Downhill","Cross-country","Snowshoe","Snowboarding"}
+    if a.discipline in specific and b.discipline in specific and a.discipline!=b.discipline:
+        return "check discipline"
     if a.kind!=b.kind and "Other" not in (a.kind,b.kind):
         return "check sport"
     same = (overlap>=duration*.85 and abs(a.start-b.start)<=300 and length_ratio>=.88

@@ -536,12 +536,16 @@ def feed_html(trips, *, private=False):
     })""", 1)
     page = re.sub(r"^start\(\);", "$('demo').hidden=$('aboutDemo').hidden=$('add').hidden=true;", page, flags=re.M)
     page = page.replace('const pristine="<!doctype html>\\n"+document.documentElement.outerHTML;', "const pristine='';")
-    page = page.replace("const describe=kind=>", "const describe=kind=>['Running','Other'].includes(kind)?kind:", 1)
+    page = page.replace("const describe=kind=>", "const describe=kind=>['Running','Other','Downhill','Cross-country','Snowshoe','Snowboarding'].includes(kind)?kind:", 1)
     page = page.replace("Hiking:'hike',Biking:'ride'", "Hiking:'hike',Running:'run',Biking:'ride'", 1)
     page = page.replace("const activities=['Hiking','Biking','Skiing'];",
                         """const activities=[...new Set(JSON.parse($('tripFeed').textContent).flatMap(t=>[t.kind,...(t.routeKinds||[])]))];
 glyph.Running='<circle cx="15" cy="4" r="2"/><path d="M3 13l5-5 5 1 4 4h5M13 9l-4 6 5 2 2 5M9 15l-3 4H1"/>';
-glyph.Other=glyph.route;glyph.Mixed=glyph.route;""", 1)
+glyph.Other=glyph.route;glyph.Mixed=glyph.route;
+glyph.Downhill=glyph.Snowboarding=glyph['Cross-country']=glyph.Skiing;
+glyph.Snowshoe=glyph.Hiking;""", 1)
+    page = page.replace("t.kind==='Skiing'?", "['Skiing','Downhill','Snowboarding'].includes(t.kind)?")
+    page = page.replace("kind==='Skiing'?stats.down", "['Skiing','Downhill','Snowboarding'].includes(kind)?stats.down")
     page = page.replace("</style>", ".filters{flex-wrap:wrap;row-gap:4px}</style>", 1)
     if private:
         # Resolve photo GPS and timestamps within the source activity even if

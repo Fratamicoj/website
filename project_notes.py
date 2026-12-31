@@ -70,6 +70,14 @@ def summary(catalog):
         for (name,season,period),group in sorted(seasons.items(),key=lambda p:(p[0][0],p[0][1]!="Winter",p[0][2])):
             display = "Summer & fall" if season=="Summer" else season
             lines.append(f"| {label(name)} | {display} | {period} | {len(group)} | {total(group)} |")
+    sports = defaultdict(Counter)
+    for r in records(catalog, "SeasonSports.csv"):
+        sports[r["place"],r["sport"]].update(outings=int(r["outings"]), days=int(r["days"]))
+    if sports:
+        lines += ["", "| Destination | Activity across all seasons | Outings | Distinct days |",
+                  "| --- | --- | ---: | ---: |"]
+        for (name,sport),counts in sorted(sports.items(),key=lambda p:(p[0][0],-p[1]["outings"],p[0][1])):
+            lines.append(f"| {label(name)} | {label(sport)} | {counts['outings']} | {counts['days']} |")
     return "\n".join(lines)
 
 

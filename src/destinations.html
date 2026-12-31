@@ -31,7 +31,7 @@ select{margin-left:auto;background:var(--deep);max-width:100%}option{color:white
 .art{position:relative;min-width:0;isolation:isolate}.art svg{width:100%;display:block;overflow:visible}
 .heroArt{background:radial-gradient(#ecf6d92d .8px,transparent 1px) 50% 50%/16px 16px}
 .heroArt:before{content:"N ↑";position:absolute;right:3%;top:3%;font-size:12px;letter-spacing:1px}
-.heroArt path{transition:opacity .16s}.heroArt .muted{opacity:.07}.heroArt .focus{opacity:1;stroke:#ffbb73;stroke-width:2.2}
+
 .artcaption{font-size:12px;letter-spacing:.4px;color:#dae4d8;text-align:center;margin:10px 0}
 section.paper{padding:62px 0 0}.sectionTitle{margin:8px 0 30px}.sectionTitle span{font-size:14px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:42px 30px}
@@ -46,6 +46,22 @@ summary span{font:14px DM;margin-left:14px}.small .visit{border-color:var(--rule
 footer{margin-top:50px;padding:25px 0 40px;border-top:1px solid var(--rule)}
 @media(max-width:830px){.feature{grid-template-columns:1fr;gap:30px;padding:36px 0}.feature .art{max-width:520px;margin:auto}h2{font-size:52px}}
 @media(max-width:600px){.grid{grid-template-columns:1fr}nav{padding:16px 0;gap:10px}nav div{gap:13px}nav a{font-size:13px}h1{font-size:63px}button,select{font-size:13px;padding:8px 10px}section.paper{padding-top:40px}.sectionTitle{gap:10px}footer{font-size:12px}}
+.sports{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 18px}.sports button{font-size:13px;padding:7px 12px;border-color:#8bc8be6b}
+.sports button[aria-pressed=true]{color:#0e332e;background:#a5e2cc}
+.heatTop,.heatLegend,.tools{display:flex;align-items:center;gap:8px}.heatTop{justify-content:space-between;flex-wrap:wrap;color:#f6f1da;margin-bottom:10px;font-size:14px}
+.heatTop span{font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:700}
+.heatTop label{font-size:13px;cursor:pointer}.heatTop input{accent-color:#ffa65d;vertical-align:middle}
+.heroArt{background-color:#0a2b2d;overflow:hidden;border-radius:14px;border:1px solid #bdded32a;position:relative}
+.heroArt:before{pointer-events:none;z-index:2}.heroArt .coverage{display:block;touch-action:none;cursor:crosshair;overflow:hidden;width:100%;height:auto;aspect-ratio:64/45}
+.heroArt .coverage:active{cursor:grabbing}.emptyHeat{padding:80px 32px}
+.scaleBar{position:absolute;left:5%;bottom:5%;border-bottom:2px solid #fffcde;pointer-events:none;color:#fff;font:12px DM;text-shadow:0 1px 5px black;white-space:nowrap}
+.tools{position:absolute;right:12px;bottom:12px;gap:4px}.tools button{border-radius:24px;font:500 13px DM;min-width:35px;height:35px;padding:0 10px;background:#0b3035ed}
+.tools button:hover{color:#113939;background:#fff8e8}.heatLegend{justify-content:center;font-size:12px;margin:15px 0 0;color:#e8f5ed;gap:14px;flex-wrap:wrap}
+.heatLegend i{width:11px;height:11px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:-1px}
+.heatHint{position:absolute;transform:translate(-50%,-145%);background:#fff8e8;color:#123935;font-size:13px;font-weight:650;pointer-events:none;padding:6px 12px;border-radius:8px}
+.heatBox{min-width:0}.visits{max-height:224px}.feature{padding:42px 0 50px}.artcaption{min-height:18px}
+@media(max-width:830px){.feature{display:flex;flex-direction:column;align-items:stretch;gap:22px}.feature>div:first-child{display:contents}.feature .eyebrow,.feature h1,.feature .select,.feature .sports,.feature .count{order:1;margin:0}.heatBox{order:2;max-width:570px;width:100%;margin:auto}.visits{order:3}.feature .art{max-width:none}.heatLegend{gap:10px}.feature{gap:15px}}
+@media(max-width:410px){.heatLegend{gap:8px;font-size:11px}.sports button{padding:6px 10px}.heatTop{gap:6px}}
 </style></head>
 <body><header><nav class="wrap"><a class="brand" href="#"><svg width="43" height="30" viewBox="0 0 46 30" fill="none" stroke="#ffae7a" stroke-linejoin="round" stroke-width="2"><path d="M1 26 15 6 29 26H1M19 20 30 2 45 26H25M24 12l6-1 4-3"/></svg>The Long Way</a><div><a href="#journeys">Trips</a><a href="Journal.html">World map ↗</a><a href="Library.html">Library</a></div></nav></header>
 <main id="content"></main><div class="wrap"><footer><span>Private preview · GPS tracks from the family library</span><span><a href="Catalog/Visits.csv">Visit list</a> &nbsp; / &nbsp; <a href="Library.html">Review library →</a></span></footer></div>
@@ -72,28 +88,7 @@ function routes(vs,big=false){
  return '<svg role="img" aria-label="Recorded routes" viewBox="0 0 600 '+H+'" stroke-linejoin="round" stroke-linecap="round">'+paths+'</svg>'
 }
 const visit=(v,i)=>'<a class="visit" data-index="'+i+'" href="'+v.url+'">'+h(v.when)+'<span>'+qty(v.outings,'outing')+' &nbsp; ↗</span></a>';
-function recurring(vs){
- const node=document.createElement('section');node.className='frequent';
- const parts=vs[0].name.split(' '),last=parts.pop(),seasons=[...new Set(vs.map(v=>v.season))];
- node.innerHTML='<div class="wrap feature"><div><div class="eyebrow">Through the seasons &nbsp; / &nbsp; '+qty(count(vs),'outing')+'</div><h1>'+h(parts.join(' '))+' <i>'+h(last)+'</i></h1><div class="select"></div><div class="count" aria-live="polite"></div><div class="visits"></div></div><div><div class="art heroArt"></div><div class="artcaption"></div></div></div>';
- const el=s=>node.querySelector(s),field=el('.select'),art=el('.heroArt'),list=el('.visits');
- let season=seasons[0],year=vs[0].year;
- function draw(){
-  const group=vs.filter(v=>v.season===season),years=[...new Set(group.map(v=>v.year))];
-  const choice=group.filter(v=>!year||v.year===year);
-  field.innerHTML=seasons.map(s=>'<button aria-pressed="'+(s===season)+'">'+(s==='Summer'?'Summer & fall':s)+'</button>').join('')+'<select aria-label="Season year"><option value="">All years</option>'+years.map(y=>'<option '+(y===year?'selected':'')+'>'+h(y)+'</option>').join('')+'</select>';
-  field.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{season=seasons[i];year=vs.find(v=>v.season===season).year;draw();field.querySelectorAll("button")[i].focus({preventScroll:true})});
-  field.querySelector('select').onchange=e=>{year=e.target.value;draw();field.querySelector("select").focus({preventScroll:true})};
-  el('.count').textContent=qty(count(choice),'outing')+' across '+qty(choice.length,'visit')+' · Select a visit to explore';
-  art.innerHTML=routes(choice,true);
-  const caption=el('.artcaption'),summary=season+(year?' '+year:' · All years')+'  /  '+qty(count(choice),'recorded route');
-  caption.textContent=summary;
-  list.innerHTML=choice.map(visit).join(''); list.scrollTop=0;
-  const focus=i=>{art.querySelectorAll('path').forEach(p=>{p.classList.toggle('muted',i>=0&&+p.dataset.i!==i);p.classList.toggle('focus',i===+p.dataset.i)});caption.textContent=i<0?summary:choice[i].when+'  /  '+qty(choice[i].outings,'outing')};
-  list.querySelectorAll('a').forEach((a,i)=>{a.onmouseenter=a.onfocus=()=>focus(i);a.onmouseleave=a.onblur=()=>focus(-1)});
- }
- root.appendChild(node);draw()
-}
+{{heatcode}}
 sections.filter(s=>s[0].layout==='seasonal').forEach(recurring);
 const trips=sections.filter(s=>s[0].layout==='trip').flat(),paper=document.createElement('section');paper.id='journeys';paper.className='wrap paper';
 paper.innerHTML='<div class="eyebrow">The travel journal</div><div class="row sectionTitle"><h2>Our <i>trips</i></h2><span>'+qty(trips.length,'trip')+' &nbsp; · &nbsp; '+qty(count(trips),'outing')+'</span></div><div class="grid">'+trips.map((v,i)=>{
@@ -108,4 +103,16 @@ if(more.length){
  root.appendChild(local)
 }
 if(!sections.length)paper.innerHTML='<h2>Our <i>trips</i></h2><p>Import GPS recordings from the <a href="Library.html">library</a> to see destinations.</p>';
+// The combined family page opens visits in the surrounding journal.
+if(window.name==='familyPlaces'&&window.parent!==window)document.addEventListener('click',e=>{
+ const href=e.target.closest('a')?.getAttribute('href');
+ if(!href)return;
+ if(href==='Journal.html'||href.startsWith('Journal.html#trip/')){
+  e.preventDefault();
+  parent.postMessage({familyRoute:href.split('#')[1]||'home'},'*')
+ }else if(href==='#journeys'||href==='#'){
+  e.preventDefault();
+  if(href==='#journeys')paper.scrollIntoView();else window.scrollTo(0,0)
+ }
+});
 </script></body></html>

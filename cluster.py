@@ -126,6 +126,7 @@ def visits(groups,rules,itineraries=()):
         explicit=next((r.meta["trip"] for r in group if r.meta.get("trip")),None)
         if rule:
             t.meta["stop"]=rule["name"]
+            t.meta["center"]=rule["center"]
         if not explicit and day and rule:
             explicit=next((n for n,start,end,locations in itineraries
                            if start<=day<=end and rule["name"].casefold() in locations),None)

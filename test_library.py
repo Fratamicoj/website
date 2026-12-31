@@ -2,6 +2,7 @@
 import contextlib
 import csv
 import io
+import json
 from pathlib import Path
 import struct
 import tempfile
@@ -11,7 +12,8 @@ import zipfile
 
 import family_library as lib
 import garmin_watch as watch
-from tracks import CRC_TABLE
+import heatmap
+from tracks import CRC_TABLE, read_fit
 
 
 def gpx(day="2024-06-01", shift=0):
@@ -21,9 +23,13 @@ def gpx(day="2024-06-01", shift=0):
     return f'<gpx><trk><type>Cycling</type><trkseg>{pts}</trkseg></trk></gpx>'.encode()
 
 
-def fit(seed=0, indoor=False):
+def fit(seed=0, indoor=False, profile=None):
     # Standard definition for Record(timestamp, position_lat, position_long).
     body = struct.pack("<BBBHB",0x40,0,0,20,3) + bytes([253,4,134,0,4,133,1,4,133])
+    if profile is not None:
+        code, label = profile
+        definition = struct.pack("<BBBHB",0x40,0,0,12,2) + bytes([0,1,0,3,16,7])
+        body = definition + bytes([0,code]) + label.encode().ljust(16,b"\0") + body
     for i in range(10):
         lat = 0x7fffffff if indoor else 500000000+i*10000
         body += struct.pack("<BIii",0,1070000000+seed+i*60,lat,100000000)
@@ -52,6 +58,58 @@ class LibraryTest(unittest.TestCase):
     def rows(self, filename):
         with (self.root/"Catalog"/filename).open(encoding="utf-8-sig",newline="") as f:
             return list(csv.DictReader(f))
+
+    def test_winter_profiles_and_conflicting_watches(self):
+        for code, name, expected in [(12,"","Cross-country"),(13,"","Downhill"),
+                                     (35,"","Snowshoe"),(0,"Snowshoe","Snowshoe")]:
+            self.assertEqual(read_fit(fit(profile=(code,name)))[1],expected)
+        (self.tracks/"A_snowshoe.fit").write_bytes(fit(profile=(12,"")))
+        (self.tracks/"B.fit").write_bytes(fit(profile=(13,"")))
+        lib.refresh(self.root)
+        self.assertEqual({r["discipline"] for r in self.rows("Recordings.csv")},{"Cross-country","Downhill"})
+        self.assertEqual([r["status"] for r in self.rows("Sources.csv")],["Mapped","Mapped"])
+        reasons = [r["reason"] for r in self.rows("Review.csv")]
+        self.assertTrue(any("check discipline" in r for r in reasons))
+        self.assertTrue(any("Filename suggests" in r for r in reasons))
+        (self.root/"Trips.csv").write_text("file,kind\nA_snowshoe.fit,Snowshoe\n")
+        lib.refresh(self.root)
+        self.assertEqual({r["discipline"] for r in self.rows("Recordings.csv")},{"Snowshoe","Downhill"})
+        self.assertFalse(any("Filename suggests" in r["reason"] for r in self.rows("Review.csv")))
+
+    def test_grid_laps_gaps_and_climbs(self):
+        leg = [(0,i*.0002,i*3,i*4) for i in range(11)]
+        uphill = heatmap.coverage([leg],(0,0),True)
+        self.assertTrue(uphill["uphill"])
+        self.assertFalse(uphill["cells"])
+        regular = heatmap.coverage([leg],(0,0),False)
+        self.assertEqual(regular["cells"],uphill["uphill"])
+        self.assertEqual(regular,heatmap.coverage([leg,leg[::-1],leg],(0,0),True))
+        for gap in [(0,.1,0,20),(0,.001,0,240)]:
+            self.assertFalse(heatmap.coverage([[leg[0],gap]],(0,0),False)["cells"])
+
+    def test_family_edition_and_unique_days(self):
+        (self.root/"Places.csv").write_text(
+            "place,latitude,longitude,radius_km,timezone,layout,winter_from,summer_from,gap_days\n"
+            "Mountain,42,9,20,Europe/Paris,seasonal,11,5,4\n")
+        ride=gpx("2025-12-20").replace(b"Cycling",b"AlpineSki")
+        (self.tracks/"morning.gpx").write_bytes(ride)
+        (self.tracks/"copy.gpx").write_bytes(ride)
+        (self.tracks/"afternoon.gpx").write_bytes(ride.replace(b"T10:",b"T14:"))
+        (self.tracks/"next.gpx").write_bytes(ride.replace(b"-20T",b"-21T"))
+        trips=lib.refresh(self.root)
+        row, = self.rows("SeasonSports.csv")
+        self.assertEqual((row["sport"],row["outings"],row["days"]),("Downhill","3","2"))
+        page=(self.root/"The-Long-Way.html").read_text()
+        self.assertIn('id="goTrips" href="#places"',page)
+        embedded=json.JSONDecoder().raw_decode(page.split("frame.srcdoc=",1)[1])[0]
+        index=json.loads(embedded.split('id="feed" type="application/json">')[1].split('</script>')[0])
+        visit=index[0][0]
+        self.assertEqual(visit["url"],"Journal.html#trip/"+trips[0]["id"])
+        self.assertEqual(len(visit["heat"]),3)
+        self.assertTrue(all(row["cells"] for row in visit["heat"]))
+        self.assertEqual(len({row["day"] for row in visit["heat"]}),2)
+        self.assertEqual(trips,lib.refresh(self.root))
+        self.assertEqual(page,(self.root/"The-Long-Way.html").read_text())
 
     def test_shared_trip_and_repeat(self):
         (self.tracks/"mom.gpx").write_bytes(gpx())
@@ -218,6 +276,7 @@ class LibraryTest(unittest.TestCase):
                 self.assertTrue(first.endswith(end))
                 self.assertNotIn("Old numbers",first)
                 self.assertIn(r"| Peak \| Lake | Winter | 2025–26 | 1 | 2 |",first)
+                self.assertIn(r"| Peak \| Lake | Biking | 2 | 2 |",first)
                 self.assertNotIn("a.gpx",first)
                 (self.tracks/"c.gpx").write_bytes(gpx("2026-07-01"))
                 lib.refresh(self.root)
