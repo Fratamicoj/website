@@ -20,12 +20,12 @@ function editorialIntroBlock(t){
 function annualReviewMarkup(year,expanded=false){
  const feed=editorialData(),entry=(feed.years||[]).find(y=>String(y.year)===String(year));
  if(!entry)return '';
- function link(item){
+ function headlineLink(item){
   if(!item.trip)return '';
   const row=(feed.trips||[]).find(r=>r.title===item.trip.title&&r.month===item.trip.month&&r.year===item.trip.year&&r.scope===item.trip.scope)||item.trip;
   const matches=datedTrips().filter(t=>editorialMatch(row,t));
   if(matches.length!==1||!albumName(matches[0].id))return '';
-  return '<a href="'+esc(adventureHash(matches[0].id))+'">See adventure</a>'
+  return '<a href="'+esc(adventureHash(matches[0].id))+'">'+esc(item.title)+'<span aria-hidden="true"> →</span></a>'
  }
  const films=(entry.films||[]).map(f=>{
   let url;
@@ -37,19 +37,9 @@ function annualReviewMarkup(year,expanded=false){
  }).filter(Boolean).join('');
  const items=entry.items||[];
  const stories=items.length?'<ul class="yearHighlightList">'+items.map(item=>{
-  const adventure=link(item);
-  return '<li><strong>'+esc(item.title)+':</strong> '+esc(item.body)+(adventure?' '+adventure:'')+'</li>'
+  return '<li><strong>'+(headlineLink(item)||esc(item.title))+'</strong><span class="yearStoryText">'+esc(item.body)+'</span></li>'
  }).join('')+'</ul>':'';
  const headline=entry.headline?'<span class="yearReviewHeadline">'+esc(entry.headline)+'</span>':'';
  const intro=entry.intro?'<p class="yearReviewIntro">'+esc(entry.intro)+'</p>':'';
  return '<details class="yearReview"'+(expanded?' open':'')+'><summary><span class="yearReviewTitle">'+esc(year)+' <i>highlights</i></span>'+headline+'</summary><div class="yearReviewBody">'+intro+stories+(films?'<div class="annualFilms" aria-label="Year-in-review films">'+films+'</div>':'')+'</div></details>'
-}
-// Letters predating the recorded gallery, or from years without an album, still
-// have a home here. Never invent gallery entries, and never show recaps twice.
-function renderRemainingYearReviews(renderedYears,searching){
- const panel=$('remainingYearReviews');
- if(!panel)return;
- const years=(editorialData().years||[]).filter(y=>!renderedYears.includes(String(y.year))).sort((a,b)=>b.year-a.year);
- panel.hidden=searching||!years.length;
- panel.innerHTML=panel.hidden?'':'<details class="letterArchive"><summary>More annual highlights</summary>'+years.map(y=>annualReviewMarkup(y.year)).join('')+'</details>'
 }

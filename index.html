@@ -1214,9 +1214,9 @@ nav .brand i{color:#fcedd3}
 
 /* Editorial notes belong with the single, chronological adventure gallery. */
 .editorialIntro{max-width:calc(76ch + var(--pad) + var(--pad));margin:2rem 0 0;padding:0 var(--pad);text-align:left;font-size:clamp(1.05rem,1.4vw,1.22rem);line-height:1.7}
-.editorialIntro[hidden],#remainingYearReviews[hidden]{display:none}
+.editorialIntro[hidden]{display:none}
 .yearSection{min-width:0}
-.yearReviewWrap{margin:0 0 clamp(16px,2.4vw,30px)}
+.yearReviewWrap:not(:only-child){margin:0 0 clamp(16px,2.4vw,30px)}
 .yearReview{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--paper);color:var(--green)}
 .yearReview>summary{cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:1.2rem;padding:clamp(12px,1.8vw,22px) 2.1rem clamp(12px,1.8vw,22px) 0;position:relative;list-style:none}
 .yearReview>summary::-webkit-details-marker{display:none}
@@ -1226,18 +1226,19 @@ nav .brand i{color:#fcedd3}
 .yearReviewHeadline{font-size:clamp(.88rem,1.2vw,1rem);text-align:right;font-weight:500;line-height:1.4}
 .yearReviewBody{padding:0 0 1.2rem}
 .yearReviewIntro{max-width:64ch;margin:0 0 .9rem;line-height:1.6;font-size:.96rem}
-.yearHighlightList{margin:0;padding:0 0 0 1.2rem;max-width:90ch}
-.yearHighlightList li{padding:.28rem 0 .35rem .16rem;font-size:clamp(.95rem,1.2vw,1.04rem);line-height:1.6}
-.yearHighlightList li::marker{color:#a3401d}
-.yearHighlightList strong{font-weight:650}
-.yearHighlightList a,.annualFilms a{color:var(--green);font-weight:600;text-decoration:underline;text-underline-offset:3px}
-.yearHighlightList a{white-space:nowrap}
+.yearHighlightList{list-style:none;margin:0;padding:0}
+.yearHighlightList li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:4%;padding:1rem 0;align-items:baseline}
+.yearHighlightList li+li{border-top:1px solid var(--line)}
+.yearHighlightList strong{font-size:clamp(1rem,1.35vw,1.2rem);line-height:1.4;font-weight:600;text-wrap:balance}
+.yearHighlightList a{color:inherit;text-decoration:none}
+.yearHighlightList a span{color:#ad4724;white-space:nowrap}
+.yearHighlightList a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:.22em}
+.yearStoryText{font:italic clamp(1rem,1.3vw,1.16rem)/1.55 Georgia,serif;color:#405b51;max-width:68ch;text-wrap:pretty}
+@media(max-width:760px){.yearHighlightList li{grid-template-columns:1fr;gap:.35rem}}
+.annualFilms a{color:var(--green);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .annualFilms a{display:inline-flex;align-items:center;gap:.24rem}
 .annualFilms a svg{width:1rem;height:1rem}
 .annualFilms{display:flex;flex-wrap:wrap;gap:1rem;margin:.55rem 0 0}
-#remainingYearReviews{margin:clamp(22px,3vw,44px) 0 0}
-.letterArchive>summary{cursor:pointer;font:400 1.65rem Instrument,var(--serif);color:var(--green);padding:.5rem 0}
-.letterArchive>.yearReview{margin:.5rem 0}
 @media(max-width:800px){.yearSection{scroll-margin-top:72px}}
 @media(max-width:600px){
  .yearReview>summary{grid-template-columns:1fr;gap:.25rem}
@@ -1309,7 +1310,7 @@ nav .brand i{color:#fcedd3}
 <div class="archive">
 <div id="years" class="yearScale" role="navigation" aria-label="Adventures by year" hidden></div>
 <div id="cards"></div>
-</div><section id="remainingYearReviews" aria-label="Earlier year reviews" hidden></section></main>
+</div></main>
 </div>
 
 <main id="placeMap" hidden></main>
@@ -2301,6 +2302,12 @@ function cards(){
   if(!years.has(year))years.set(year,[]);
   years.get(year).push(t)
  }
+ // Include years documented only by a letter, without creating albums.
+ if(!term&&typeof editorialData==='function'){
+  for(const {year} of editorialData().years||[]){
+   if(!years.has(String(year)))years.set(String(year),[])
+  }
+ }
  const dates=[...years.keys()].filter(Boolean).sort().reverse();
  const timeline=visible.length>8&&dates.length>1&&!term;
  rail.hidden=!timeline;
@@ -2316,22 +2323,25 @@ function cards(){
    trips.forEach(t=>addCard(group,t,year));
    // The annual letter is editorial context inside the matching gallery year,
    // not a second gallery. Keep the card-only grid intact for its layout rules.
-   const review=typeof annualReviewMarkup==='function'?annualReviewMarkup(year,year==='2026'):'';
+   const review=typeof annualReviewMarkup==='function'?annualReviewMarkup(year,true):'';
    let anchor=group;
    if(review){
     anchor=document.createElement('section');anchor.className='yearSection';
     const copy=document.createElement('div');copy.className='yearReviewWrap';copy.innerHTML=review;
-    anchor.append(copy,group)
+    anchor.append(copy);
+    if(trips.length)anchor.append(group)
    }
    grid.append(anchor);
    if(!year)continue;
    const mark=document.createElement('a');
    mark.textContent=year;
-   mark.setAttribute('aria-label',year+' · '+human(trips.length,'adventure'));
+   mark.setAttribute('aria-label',year+' · '+(trips.length?human(trips.length,'adventure'):'highlights'));
    linkYear(mark,'#adventures/'+year,()=>{
     $('goMap').classList.remove('active');$('goTrips').classList.add('active');
+    const summary=trips.length?null:anchor.querySelector('summary');
+    if(summary)summary.parentElement.open=true;
     anchor.scrollIntoView({behavior:'instant',block:'start'});
-    group.firstElementChild.focus({preventScroll:true});
+    (summary||group.firstElementChild).focus({preventScroll:true});
     selectYear(mark)
    });
    rail.append(mark)
@@ -2339,7 +2349,6 @@ function cards(){
   rail.firstElementChild.setAttribute('aria-current','location');
   rail.onpointerdown=dragYears
  }
- if(typeof renderRemainingYearReviews==='function')renderRemainingYearReviews(timeline?dates:[],!!term);
  grid.setAttribute('data-count',visible.length);
  function addCard(row,t,year){
   groupTrip(t);
@@ -2607,12 +2616,12 @@ function editorialIntroBlock(t){
 function annualReviewMarkup(year,expanded=false){
  const feed=editorialData(),entry=(feed.years||[]).find(y=>String(y.year)===String(year));
  if(!entry)return '';
- function link(item){
+ function headlineLink(item){
   if(!item.trip)return '';
   const row=(feed.trips||[]).find(r=>r.title===item.trip.title&&r.month===item.trip.month&&r.year===item.trip.year&&r.scope===item.trip.scope)||item.trip;
   const matches=datedTrips().filter(t=>editorialMatch(row,t));
   if(matches.length!==1||!albumName(matches[0].id))return '';
-  return '<a href="'+esc(adventureHash(matches[0].id))+'">See adventure</a>'
+  return '<a href="'+esc(adventureHash(matches[0].id))+'">'+esc(item.title)+'<span aria-hidden="true"> →</span></a>'
  }
  const films=(entry.films||[]).map(f=>{
   let url;
@@ -2624,21 +2633,11 @@ function annualReviewMarkup(year,expanded=false){
  }).filter(Boolean).join('');
  const items=entry.items||[];
  const stories=items.length?'<ul class="yearHighlightList">'+items.map(item=>{
-  const adventure=link(item);
-  return '<li><strong>'+esc(item.title)+':</strong> '+esc(item.body)+(adventure?' '+adventure:'')+'</li>'
+  return '<li><strong>'+(headlineLink(item)||esc(item.title))+'</strong><span class="yearStoryText">'+esc(item.body)+'</span></li>'
  }).join('')+'</ul>':'';
  const headline=entry.headline?'<span class="yearReviewHeadline">'+esc(entry.headline)+'</span>':'';
  const intro=entry.intro?'<p class="yearReviewIntro">'+esc(entry.intro)+'</p>':'';
  return '<details class="yearReview"'+(expanded?' open':'')+'><summary><span class="yearReviewTitle">'+esc(year)+' <i>highlights</i></span>'+headline+'</summary><div class="yearReviewBody">'+intro+stories+(films?'<div class="annualFilms" aria-label="Year-in-review films">'+films+'</div>':'')+'</div></details>'
-}
-// Letters predating the recorded gallery, or from years without an album, still
-// have a home here. Never invent gallery entries, and never show recaps twice.
-function renderRemainingYearReviews(renderedYears,searching){
- const panel=$('remainingYearReviews');
- if(!panel)return;
- const years=(editorialData().years||[]).filter(y=>!renderedYears.includes(String(y.year))).sort((a,b)=>b.year-a.year);
- panel.hidden=searching||!years.length;
- panel.innerHTML=panel.hidden?'':'<details class="letterArchive"><summary>More annual highlights</summary>'+years.map(y=>annualReviewMarkup(y.year)).join('')+'</details>'
 }
 
 // Use only provider embed URLs. Never put a pasted iframe or arbitrary URL in the page.

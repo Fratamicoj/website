@@ -4,7 +4,7 @@ const vm=require('node:vm');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const metadata=JSON.parse(fs.readFileSync(path.join(root,'data/editorial-stories.json'),'utf8'));
-const feed={textContent:JSON.stringify(metadata)},panel={hidden:true,innerHTML:''};
+const feed={textContent:JSON.stringify(metadata)};
 const escape=s=>String(s).replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';');
 const rows=[
  {id:'islands',title:'Canary Islands',date:'2026-04-22'},
@@ -16,7 +16,7 @@ const rows=[
  {id:'demo',title:'Cycling Corsica',date:'2018-10-12',demo:true}
 ];
 const context=vm.createContext({
- URL,data:rows,$:id=>id==='editorialFeed'?feed:id==='remainingYearReviews'?panel:null,
+ URL,data:rows,$:id=>id==='editorialFeed'?feed:null,
  esc:escape,icon:()=>'',datedTrips:()=>rows.filter(r=>!r.demo),
  albumName:id=>id,adventureHash:id=>'#adventure/'+id
 });
@@ -34,7 +34,7 @@ const latest=context.annualReviewMarkup('2026',true);
 assert.match(latest,/<details class="yearReview" open>/);
 assert.match(latest,/2026 <i>highlights/);
 assert.match(latest,/<ul class="yearHighlightList">/);
-assert.match(latest,/<li><strong>3,800 miles across America:<\/strong> John rode/);
+assert.match(latest,/<li><strong>3,800 miles across America<\/strong><span class="yearStoryText">John rode/);
 assert.doesNotMatch(latest,/<article|<h3>|yearHighlightLead/);
 assert.match(latest,/#adventure\/rivers/);
 assert.match(latest,/#adventure\/mammoth/);
@@ -45,20 +45,13 @@ assert.match(older,/Watch our 2025 year in review/);
 assert.match(older,/https:\/\/youtu\.be\/S6-fRKCyQAo/);
 const y2024=context.annualReviewMarkup('2024');
 assert.match(y2024,/Susan enjoyed a trip to Rwanda and Kenya with Lauren\./);
-assert.match(y2024,/<li><strong>The Mont Blanc circuit:<\/strong> We hiked/);
+assert.match(y2024,/<li><strong>The Mont Blanc circuit<\/strong><span class="yearStoryText">We hiked/);
 assert.doesNotMatch(y2024,/yearReviewIntro|year-end films|traditional letter|John and Susan/);
 assert.doesNotMatch(older,/yearReviewIntro|yearReviewHeadline|yearHighlightList/);
 assert.equal(context.annualReviewMarkup('1901'),'');
-context.renderRemainingYearReviews(['2026','2025'],false);
-assert.equal(panel.hidden,false);
-assert.match(panel.innerHTML,/2014/);
-assert.doesNotMatch(panel.innerHTML,/2026 <i>highlights|Watch our 2025 year in review/);
-context.renderRemainingYearReviews([],true);
-assert.equal(panel.hidden,true);
-assert.equal(panel.innerHTML,'');
 const template=fs.readFileSync(path.join(root,'src/page.html'),'utf8');
 const galleryMarkup=template.slice(template.indexOf('<main id="trips">'),template.indexOf('</main>',template.indexOf('<main id="trips">')));
-assert.match(galleryMarkup,/id="remainingYearReviews"/);
+assert.doesNotMatch(galleryMarkup,/id="remainingYearReviews"/);
 assert.doesNotMatch(template,/id="yearInReview"/);
 const tripFilms=JSON.parse(fs.readFileSync(path.join(root,'src/highlights.json'),'utf8'));
 assert.equal(tripFilms.filter(f=>f.youtube==='lt7Rd1b-cLI').length,2);
@@ -83,7 +76,7 @@ for(const file of ['data/adventure-stories.md','data/editorial-stories.json']){
  const s=fs.readFileSync(path.join(root,file),'utf8');
  assert.doesNotMatch(s,/[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b\d{3}[-. ]\d{3}[-. ]\d{4}\b|mail\.google\.com|Harbor Drive/i)
 }
-console.log('Editorial stories: matching, year summaries, archive, source keys, and contact-information checks passed.');
+console.log('Editorial stories: matching, year summaries, headline links, source keys, and contact-information checks passed.');
 
 // Exercise the actual gallery renderer with annual reviews present, ensuring
 // there is still exactly one timeline group per year and only one set of cards.
@@ -111,17 +104,35 @@ const atlas=fs.readFileSync(path.join(root,'src/atlas.js'),'utf8');
 vm.runInContext(atlas.slice(atlas.indexOf('function cards()'),atlas.indexOf('// Each history entry')),galleryContext);
 galleryContext.cards();
 const gallery=get('cards'),rail=get('years');
-assert.equal(gallery.children.length,11);
-assert.equal(rail.children.length,11);
+assert.equal(gallery.children.length,13);
+assert.equal(rail.children.length,13);
+for(const {year} of metadata.years){
+ const index=rail.children.findIndex(mark=>mark.textContent===String(year));
+ assert.match(gallery.children[index].firstElementChild.innerHTML,/<details class="yearReview" open>/,String(year));
+}
 assert.equal(gallery.children[0].className,'yearSection');
 assert.match(gallery.children[0].children[0].innerHTML,/2026 <i>highlights/);
 assert.equal(gallery.children[0].children[1].className,'yearGroup');
 assert.equal(gallery.children[0].children[1].children.length,1);
-assert.doesNotMatch(get('remainingYearReviews').innerHTML,/2026 <i>highlights/);
-assert.match(get('remainingYearReviews').innerHTML,/2014/);
+assert.doesNotMatch(latest,/See adventure/);
+assert.match(latest,/<a href="#adventure\/rivers">A change of rivers/);
+for(const [i,year] of [[11,'2014'],[12,'2013']]){
+ const section=gallery.children[i],summary={...element(),parentElement:{open:false}};
+ assert.equal(rail.children[i].href,'#adventures/'+year);
+ assert.equal(section.children.length,1);
+ assert.ok(section.firstElementChild.innerHTML.includes(year+' <i>highlights'));
+ section.querySelector=selector=>selector==='summary'?summary:null;
+ rail.children[i].jump();
+ assert.ok(summary.focused&&summary.parentElement.open&&section.scrolled);
+}
 rail.children[0].jump();
 assert.ok(gallery.children[0].scrolled);
 assert.ok(gallery.children[0].children[1].firstElementChild.focused);
+galleryContext.searching=true;
+get('find').value='Island';
+galleryContext.cards();
+assert.ok(rail.hidden);
+assert.equal(gallery.children.length,11);
 console.log('Integrated gallery: one group per year, correct year-card focus, no duplicate recap.');
 const places=fs.readFileSync(path.join(root,'src/places.js'),'utf8');
 const playbackContext=vm.createContext({URL,location:new URL('file:///website/index.html'),esc:escape,$:()=>({textContent:JSON.stringify(tripFilms)})});

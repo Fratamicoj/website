@@ -419,6 +419,12 @@ function cards(){
   if(!years.has(year))years.set(year,[]);
   years.get(year).push(t)
  }
+ // Include years documented only by a letter, without creating albums.
+ if(!term&&typeof editorialData==='function'){
+  for(const {year} of editorialData().years||[]){
+   if(!years.has(String(year)))years.set(String(year),[])
+  }
+ }
  const dates=[...years.keys()].filter(Boolean).sort().reverse();
  const timeline=visible.length>8&&dates.length>1&&!term;
  rail.hidden=!timeline;
@@ -434,22 +440,25 @@ function cards(){
    trips.forEach(t=>addCard(group,t,year));
    // The annual letter is editorial context inside the matching gallery year,
    // not a second gallery. Keep the card-only grid intact for its layout rules.
-   const review=typeof annualReviewMarkup==='function'?annualReviewMarkup(year,year==='2026'):'';
+   const review=typeof annualReviewMarkup==='function'?annualReviewMarkup(year,true):'';
    let anchor=group;
    if(review){
     anchor=document.createElement('section');anchor.className='yearSection';
     const copy=document.createElement('div');copy.className='yearReviewWrap';copy.innerHTML=review;
-    anchor.append(copy,group)
+    anchor.append(copy);
+    if(trips.length)anchor.append(group)
    }
    grid.append(anchor);
    if(!year)continue;
    const mark=document.createElement('a');
    mark.textContent=year;
-   mark.setAttribute('aria-label',year+' · '+human(trips.length,'adventure'));
+   mark.setAttribute('aria-label',year+' · '+(trips.length?human(trips.length,'adventure'):'highlights'));
    linkYear(mark,'#adventures/'+year,()=>{
     $('goMap').classList.remove('active');$('goTrips').classList.add('active');
+    const summary=trips.length?null:anchor.querySelector('summary');
+    if(summary)summary.parentElement.open=true;
     anchor.scrollIntoView({behavior:'instant',block:'start'});
-    group.firstElementChild.focus({preventScroll:true});
+    (summary||group.firstElementChild).focus({preventScroll:true});
     selectYear(mark)
    });
    rail.append(mark)
@@ -457,7 +466,6 @@ function cards(){
   rail.firstElementChild.setAttribute('aria-current','location');
   rail.onpointerdown=dragYears
  }
- if(typeof renderRemainingYearReviews==='function')renderRemainingYearReviews(timeline?dates:[],!!term);
  grid.setAttribute('data-count',visible.length);
  function addCard(row,t,year){
   groupTrip(t);
