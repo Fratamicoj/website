@@ -121,6 +121,12 @@ class Checks(unittest.TestCase):
         self.assertNotIn("access_token", body)
         self.assertIn("No activities", s.private_page(dict(at=time.time(), trips=[], entries=[])).decode())
 
+    def test_journal_profile_names(self):
+        snapshot = fake_snapshot()
+        for profile, name in (("mom", "Susan"), ("dad", "John")):
+            page = s.private_page(dict(snapshot, profile=profile)).decode()
+            self.assertIn(name + " · Private activity journal", page)
+
     def test_weekly(self):
         now = dt.datetime(2026,12,30,10)
         self.assertEqual(s.last_sunday(now), dt.datetime(2026,12,27,9))

@@ -40,6 +40,9 @@ for (const name of names) {
   assert.ok(Object.hasOwn(glyph, name) && glyph[name].length > 0);
   assert.ok(html.includes(glyph[name]) && frame.includes(glyph[name]), 'Outdated icon for ' + name);
 }
+// Keep family-authored photo captions and activity titles verbatim.
+const siteText = html.replace(/<script id="photoFeed" type="application\/json">[\s\S]*?<\/script>/,'');
+assert.ok(!/\b(?:mom|dad)\b/i.test(siteText), 'Use John and Susan in the family journal.');
 for (const page of [html, frame]) {
   for (const match of page.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(match[1]);
 }
