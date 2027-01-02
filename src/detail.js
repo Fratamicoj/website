@@ -125,23 +125,29 @@ function drawMapPhotos(t,project,w,h,placed,route=-1,focus=-1){
  toggle.hidden=!pins.length&&!strip;
  if(toggle.hidden){toggle.onclick=null;layer.hidden=true;toggle.setAttribute('aria-checked','false');return}
  layer.classList.toggle('compact',small);
+ const routeLines=area?null:$('routePhotoLines');
  let visible=mapPhotoChoice??!overview;
  function show(){
   toggle.setAttribute('aria-checked',String(visible));
   layer.hidden=!visible;
+  if(routeLines)routeLines.style.display=visible?'':'none';
   if(!visible||layer.innerHTML)return;
   if(strip){mapPhotoStrip(layer,album,route,hosted);return}
   const size=small?44:56,edge=size/2+7;
   const limit=overview?(small?3:6):(small?6:10);
   const occupied=[];
   let lines='',buttons='';
-  // Spread thumbnails over the route before filling gaps in busier sections.
-  const step=Math.ceil(pins.length/limit);
-  const priority=pins.find(p=>p.i===focus);
-  const ordered=priority?[priority]:[];
-  for(let offset=0;offset<step;offset++){
-   for(let j=offset;j<pins.length;j+=step)if(pins[j]!==priority)ordered.push(pins[j])
+  // Include both ends of the visible journey before filling gaps. Keep album indices intact.
+  const ordered=new Set(pins.filter(p=>p.i===focus));
+  function spread(group){
+   if(!group.length)return;
+   for(let j=0;j<limit;j++)ordered.add(group[Math.round(j*(group.length-1)/(limit-1))]);
+   for(const pin of group)ordered.add(pin)
   }
+  if(overview){
+   spread(pins.filter(p=>!album.media[p.i].video));
+   spread(pins.filter(p=>album.media[p.i].video))
+  }else spread(pins);
   function available(left,top){
    if(left<edge||left>w-edge||top<edge||top>h-edge)return false;
    if(left>w-154-edge&&top>h-66-edge)return false;
@@ -157,18 +163,25 @@ function drawMapPhotos(t,project,w,h,placed,route=-1,focus=-1){
    lines+=`<path d="M${x} ${y}L${left} ${top}" stroke="${area?'#fff9ec':'#253a33'}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="5" fill="#cf4b28" stroke="white" stroke-width="2"/>`;
    buttons+=`<button type="button" class="geoPhoto" data-index="${i}" style="left:${left}px;top:${top}px" ${i===focus?'aria-current="true" ':''}aria-label="${esc(m.title)}" title="${esc(m.title)}">${visual(m)}</button>`
   }
+  // Route numbers can fill the entire band beside a long ride. Search outward
+  // for each stop, moving only the thumbnail and keeping the anchor on the map.
+  const offsets=[];
+  const directions=[[0,-1],[0,1],[1,-.5],[-1,-.5],[1,.6],[-1,.6],[1,0],[-1,0],[.5,-1],[-.5,-1],[.5,1],[-.5,1]];
+  for(const d of [size+10,size*1.55,size*1.9]){
+   for(const [dx,dy] of directions)offsets.push([d*dx,d*dy])
+  }
   for(const pin of ordered){
    if(occupied.length>=limit)break;
    const {x,y}=pin;
    if(occupied.some(p=>Math.hypot(x-p.x,y-p.y)<(overview?size:12)))continue;
-   for(const [dx,dy] of [[1,-.5],[-1,-.5],[1,.6],[-1,.6],[0,1],[0,-1],[1,0],[-1,0]]){
-    const left=x+dx*(size+10),top=y+dy*(size+10);
+   for(const [dx,dy] of offsets){
+    const left=x+dx,top=y+dy;
     if(available(left,top)){add(pin,left,top);break}
    }
   }
   // A dense overview can have no room immediately beside any of its stops.
   if(!occupied.length){
-   const pin=ordered[0];
+   const pin=ordered.values().next().value;
    let nearest=Infinity,position;
    for(let a=edge;a<=w-edge;a+=12)for(let b=edge;b<=h-edge;b+=12){
     const d=Math.hypot(pin.x-a,pin.y-b);
@@ -176,7 +189,9 @@ function drawMapPhotos(t,project,w,h,placed,route=-1,focus=-1){
    }
    if(position)add(pin,...position)
   }
-  layer.innerHTML=`<svg aria-hidden="true">${lines}</svg>${buttons}`;
+  // Draw the connectors beneath the route numbers so the digits stay legible.
+  if(routeLines)routeLines.innerHTML=lines;
+  layer.innerHTML=routeLines?buttons:`<svg aria-hidden="true">${lines}</svg>${buttons}`;
   layer.querySelectorAll('.geoPhoto').forEach(b=>b.onclick=()=>photo(album,+b.dataset.index))
  }
  toggle.onclick=()=>{mapPhotoChoice=visible=!visible;show()};
@@ -289,6 +304,7 @@ function makeMap(){
  layer.innerHTML=`<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" aria-label="Interactive route map of ${esc(t.title)}"><rect width="${w}" height="${h}" fill="${fill}"/>${base}<g class="geoBase" pointer-events="none"></g><g class="geoNames" pointer-events="none"></g><g pointer-events="none">${text}</g>
  <g pointer-events="none" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">${leaders}${geometry}</g>
  <g fill="none" stroke="transparent" stroke-width="21" stroke-linecap="round" pointer-events="stroke">${hits}</g>
+ <g id="routePhotoLines" pointer-events="none" aria-hidden="true"></g>
  <g pointer-events="none" aria-hidden="true">${markers}</g>${tagHits}</svg>`;
  if(live)TrailMap.update(host,TrailMap.viewport(w,h,project,inverse),geo.mt);
  let unit=scale/69.094,feet=unit>95;

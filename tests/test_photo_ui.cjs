@@ -377,6 +377,41 @@ for(const width of [390, 1250]){
   mixed.openTrip(mixed.trip);
   assert.equal(checked,'showBoth');
   assert.deepEqual(visible(),[0,1,2,3,4]);
+
+  // A long tour packs the route numbers into a band around the track.
+  // The overview should still have clickable photos across the whole journey.
+  const tracks=Array.from({length:84},(_,i)=>[[38,20-i*.5],[38,19.5-i*.5]]);
+  const tour=build({...raw,tracks,media:tracks.map((_,i)=>({
+    src:'media/stop-'+i+'.jpg',routeIndex:i,lat:38,lon:19.75-i*.5
+  }))});
+  const mapButtons=[];
+  pins.querySelectorAll=selector=>{
+    assert.equal(selector,'.geoPhoto');
+    mapButtons.push(...Array.from(pins.innerHTML.matchAll(/class="geoPhoto" data-index="(\d+)"/g),
+      ([,index])=>({...make(),dataset:{index}})));
+    return mapButtons
+  };
+  history.replaceState({},'',page);
+  tour.openTrip(tour.trip);
+  assert.equal(toggle['aria-checked'],'false');
+  toggle.click();
+  assert.equal(mapButtons.length,width<510?3:6);
+  assert.equal(new Set(mapButtons.map(b=>b.dataset.index)).size,mapButtons.length);
+  assert.equal(mapButtons[0].dataset.index,'0');
+  const last=mapButtons.find(b=>b.dataset.index==='83');
+  assert.ok(last);
+  const connectors=$('routePhotoLines');
+  assert.equal(connectors.innerHTML.match(/<circle /g).length,mapButtons.length);
+  last.click();
+  assert.equal(location.hash,page+'/photo/84');
+  assert.match($('big').innerHTML,/media\/stop-83\.jpg/);
+  light.close();
+  toggle.click();
+  assert.equal(pins.hidden,true);
+  assert.equal(connectors.style.display,'none');
+  toggle.click();
+  assert.equal(pins.hidden,false);
+  assert.equal(connectors.style.display,'');
   console.log('Photo UI logic passed for '+width+'px. Cover, gallery, route pin, replay and viewer checked.');
 }
 
