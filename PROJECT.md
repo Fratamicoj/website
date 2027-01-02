@@ -71,6 +71,7 @@ The activity filters share [one icon set](src/icons.js) with the seasonal maps. 
 
 ## How the family wants to tell the stories
 
+- **Tandem logo.** The family chose D, with Susan riding behind John. Her short hair sweeps back. The header, footer, and destinations share [the two riders](src/tandem.svg). The [favicon](src/favicon.svg) uses thicker lines at 16 pixels. Both SVGs are embedded in the HTML. Keep option A, the bike from Sydney, as an alternate [logo](src/alternates/tandem-a.svg) and [favicon](src/alternates/tandem-a-favicon.svg).
 - **The homepage features trips.** Each standalone trip has one card, globe location, and album containing all its routes and photos. A return visit stays distinct unless the place uses the seasonal layout. Each seasonal destination has one card and one map location across all years. Every trip pin stays at its own map coordinates at all zoom levels. Nearby dots can overlap. Clicking an overlap selects the closest center. Use the arrows or keyboard to reach trips at the same point. The newest recorded local date sets the order. The next-trip button follows the same list.
 - **Mammoth Lakes** gets one destination page. Choose **Winter** or **Summer & fall**, then a year or all years, then a visit. A winter spans New Year. Keep a hike on a ski vacation in the same album as the ski days. The first recorded local day determines the season. The current rule starts winter in November and summer in May, with up to four days between recorded dates in one visit.
 - **Mammoth heatmaps** open on downhill skiing across all winters. Choose cross-country, snowshoe, hiking and walking, biking, or all sports when available. Hover over a visit to isolate it or open it to see the entire trip. **Fit all** restores outlying tracks. Each 25 m square gets one count per local outing date, even after multiple laps or recordings that day. Counts across sports can overlap. Downhill hides estimated climbs by default to reduce the effect of lift rides. **Include uphill sections** restores them. Visit maps keep the full route.
@@ -99,7 +100,7 @@ The activity filters share [one icon set](src/icons.js) with the seasonal maps. 
 
 1. Confirm live basemap delivery on a networked browser. Local checks covered vector tile decoding, map alignment, offline ski features, credit links, overlapping world map pins, and navigation. Review the January 16, 2026 outing with the family. Both recordings indicate cross-country while one filename suggests snowshoe. If necessary set `kind` to `Snowshoe` for both rows in `Trips.csv`, then refresh. Check a few uphill sections against the original visit maps.
 2. Add the remaining activity history and the first set of family photos, captions, and videos. Check a shared outing, a repeat route, and a trip across New Year.
-3. Verify the family homepage on Pages after the first deployment. Choose which photos to publish and revisit visibility of the original recordings.
+3. Verify the tandem in the live header, footer, destinations, and browser tab after deployment. Choose which photos to publish and revisit visibility of the original recordings.
 
 ## Keeping this guide current
 

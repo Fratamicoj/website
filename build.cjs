@@ -20,6 +20,8 @@ const assets = Object.fromEntries(files.map(file => [
   'data:'+(file.endsWith('.webp') ? 'image/webp' : 'video/mp4')+';base64,'+read('media/'+file, 'base64')
 ]));
 const page = read('page.html')
+  .replace('{{favicon}}', () => read('favicon.svg', 'base64'))
+  .replace('{{tandem}}', () => read('tandem.svg').trim())
   .replace('/* NEWSTYLE */', () => styles)
   .replace('/* MORESTYLES */', () => read('extra.css'))
   .replace('/* ATLASSTYLE */', () => read('atlas.css'))

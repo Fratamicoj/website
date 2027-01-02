@@ -51,6 +51,8 @@ def render(visits,shots,cache_dir=None):
     values=sorted(sections.values(),key=rank)
     data=json.dumps(values,separators=(",",":"),allow_nan=False).replace("<",r"\u003c").replace("&",r"\u0026")
     page=(src/"destinations.html").read_text(encoding="utf-8")
+    page=page.replace("{{tandem}}",(src/"tandem.svg").read_text(encoding="utf-8").strip())
+    page=page.replace("{{favicon}}",base64.b64encode((src/"favicon.svg").read_bytes()).decode())
     for name in ("display","italic","sans"):
         page=page.replace("{{"+name+"}}",base64.b64encode((src/"fonts"/(name+".woff")).read_bytes()).decode())
     for name in ("ilicense","slicense"):

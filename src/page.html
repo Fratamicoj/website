@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1a1a">
+<link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml;base64,{{favicon}}">
 <title>Fratamico Adventures • Our travel journal</title>
 <!--
 FRATAMICO ADVENTURES | Personal trip journal. Everything works without a server.
@@ -40,7 +41,6 @@ h3{font-size:clamp(1.7rem,2.2vw,2.5rem)}
 nav{position:absolute;left:var(--pad);right:var(--pad)}
 nav{top:0;height:clamp(84px,7vw,112px);z-index:5}
 .brand{gap:12px;font:600 clamp(1.5rem,2vw,2.05rem)/1 var(--serif);letter-spacing:-.048em;text-decoration:none;white-space:nowrap}
-.logo{width:53px;height:44px}
 .links{gap:clamp(24px,3.15vw,60px);font-size:.98rem;font-weight:500}
 .links>a,.links>button{position:relative;text-decoration:none;padding:8px 0}
 .links>a:after,.links>button:after{content:"";position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--gold);transform:scaleX(0);transition:transform .2s}
@@ -67,7 +67,7 @@ h1{overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webki
 .meta{display:flex;align-items:center;gap:9px;font-size:.92rem;color:#55655e;flex-wrap:wrap}.meta span{color:#799389}
 footer{margin:0 var(--pad);border-top:1px solid var(--line);padding:30px 0 42px}
 footer .brand{font-size:1.44rem}
-footer .logo{width:42px}
+footer .logo{color:var(--ink)}
 footer p{font-size:.88rem;color:#506059}
 footer .btn{min-height:43px}
 #menu{display:none}
@@ -85,7 +85,7 @@ dialog::backdrop{background:#081718ba;backdrop-filter:blur(7px)}
 :root{--pad:5vw}#cards{grid-template-columns:repeat(2,minmax(0,1fr))}.links{gap:24px}.stat+.stat:before{margin:0 4px 0 12px} .filters button{padding:0 15px}
 }
 @media(max-width:740px){
-nav{height:76px}.brand{font-size:1.47rem;gap:9px}.logo{width:44px}#menu{display:flex;width:40px;height:40px;border:0;background:#122f3345}
+nav{height:76px}.brand{font-size:1.47rem;gap:9px}#menu{display:flex;width:40px;height:40px;border:0;background:#122f3345}
 .links{display:none;position:absolute;top:68px;right:0;background:var(--green);padding:18px 26px;border-radius:18px;box-shadow:0 18px 48px #07181059;align-items:stretch;gap:9px}
 .links.open{display:flex;flex-direction:column}.links>a,.links>button{text-align:left}
 .stat{font-size:.85rem;gap:5px}.stat+.stat:before{margin:0 4px 0 9px}.stat .ic{width:17px;height:17px}
@@ -105,7 +105,7 @@ footer{flex-wrap:wrap}footer p{order:3}
 <body>
 <header id="home">
 <nav class="row" aria-label="Main">
-<a href="#home" class="brand"><svg class="logo" viewBox="0 0 60 43" fill="none" aria-hidden="true"><circle fill="#ff8954" cx="38" cy="11.5" r="8"/><g stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.6"><path d="m2 34 19-26 13 18 7-7 17 15M18 33l10-14m3 16 11-12 4 6"/><path d="M3 40c16-7 37-5 54 0" stroke-width="2"/></g></svg><span>Fratamico <i>Adventures</i></span></a>
+<a href="#home" class="brand">{{tandem}}<span>Fratamico <i>Adventures</i></span></a>
 <div class="row links" id="links">
 <a class="active" id="goMap" href="#home">World map</a><a id="goTrips" href="#trips">Trips</a><button id="bio">About us</button>
 <button class="round" id="searchNav" aria-label="Search trips"><svg class="ic" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button></div>

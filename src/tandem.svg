@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="logo" aria-hidden="true" viewBox="0 0 80 58" width="80" height="58" color="#fff9eb">
+  <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="13.75" cy="43" r="10.75" stroke-width="2.8"/>
+    <circle cx="66.25" cy="43" r="10.75" stroke-width="2.8"/>
+    <path d="M13.75 43 21 30H60.75L47.5 44H24.5ZM24.5 44 19 25M47.5 44 42 25M66.25 43 58 23H61.5" stroke-width="2.2"/>
+    <path d="M15.2 25H22M38 25H45" stroke-width="2.7"/>
+    <path d="M34 22 35.5 25H41" stroke-width="2.2"/>
+    <path d="M19 24 28.5 31.5 24.4 42H27M26 15 29 20 34 22M42 24 51.5 31.5 47.4 42H50M49 15 52 20 58 23" stroke-width="3"/>
+    <path d="M19 24 26 15M42 24 49 15" stroke="#ff895d" stroke-width="6.35"/>
+  </g>
+  <g fill="currentColor">
+    <path d="M33.1 8.95C32 4.75 26.68 4.35 24.76 7.94C23.32 10.73 22.34 11.41 20.37 10.84Q20.99 12.26 23.23 12.28L22.21 13.06Q25.1 14.1 27.54 12.43L30.74 8.89Z"/>
+    <circle cx="29.75" cy="10.4" r="3.16"/>
+    <path d="M49.81 11.89C47.88 9.06 49.64 5.69 52.4 6.1Q54.43 5.58 56.52 7.46L55.55 8.68Q54.36 9.36 51.28 8.49Z"/>
+    <circle cx="52.75" cy="10.4" r="3.4"/>
+  </g>
+</svg>

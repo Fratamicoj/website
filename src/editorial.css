@@ -6,7 +6,6 @@ h1,h2,h3{font-family:var(--serif);letter-spacing:-.027em;font-weight:400}
 #home{position:absolute;inset:0 0 auto;z-index:30;height:var(--bar);color:var(--ivory)}
 #home nav{inset:0 var(--pad);height:var(--bar);border-bottom:1px solid #fffefa33}
 .brand{gap:13px;font:400 clamp(1.84rem,2.65vw,3.02rem)/1 var(--serif);letter-spacing:-.035em}
-.logo{width:1.49em;height:1.25em}
 .links{gap:clamp(26px,3.1vw,56px);font-size:.97rem;font-weight:500}
 .links>a:after,.links>button:after{left:0;right:auto;height:2px;width:100%;background:#ff9063;bottom:1px}
 #searchNav{width:39px;height:39px;border:0;padding:0;margin-left:-6px;transition:background .2s}
