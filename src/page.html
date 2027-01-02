@@ -74,7 +74,20 @@ footer .btn{min-height:43px}
 dialog{background:var(--paper);color:var(--ink);border:0;border-radius:22px;padding:0;max-width:calc(100% - 32px);max-height:92svh;overscroll-behavior:contain;width:640px;box-shadow:0 20px 100px #011d2440}
 dialog::backdrop{background:#081718ba;backdrop-filter:blur(7px)}
 .close{position:absolute;z-index:6;right:18px;top:18px;width:40px;height:40px;border:1px solid #dcded8;background:#fff;color:var(--ink)}
-#about img{width:100%;height:245px;object-fit:cover}
+#about{width:680px}
+#about img{width:100%;height:100%;min-width:0;min-height:0;object-fit:cover}
+#about #aboutPic{height:245px}
+#aboutPhotos{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:repeat(2,minmax(0,1fr));gap:4px;width:100%;aspect-ratio:2.25}
+#aboutPhotos img:first-child{grid-row:1/-1;object-position:41% 50%}
+#aboutPhotos img:nth-child(2){object-position:60% 97%}
+#aboutPhotos img:last-child{object-position:65% 80%}
+#about .close{top:10px;right:10px}
+#about .padded{padding:clamp(22px,3.5vw,34px)}
+#about .padded h2{font-size:clamp(2.35rem,5vw,3.1rem)}
+@media(max-width:520px){
+ #aboutPhotos{grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1.72fr) minmax(0,1fr);aspect-ratio:1.1;gap:3px}
+ #aboutPhotos img:first-child{grid-column:1/-1;grid-row:1}
+}
 .padded{padding:clamp(22px,3vw,42px)}
 .padded p{margin-top:15px;line-height:1.65}
 .padded h2{font-size:2.5rem}
@@ -161,9 +174,18 @@ footer{flex-wrap:wrap}footer p{order:3}
 </main>
 <footer class="row"><a class="brand" id="homeLink" href="#home"></a><p id="demo">Sample trips with real routes and AI-generated photos. <button class="under" id="sources">Sample sources</button></p><div class="row"><button class="btn line" id="add"><i data-icon="plus"></i>Add trip</button></div></footer>
 <dialog id="credits"><button class="close round" aria-label="Close"><i data-icon="close"></i></button><section class="padded"><h2>Sample sources</h2><div id="creditBody"></div></section></dialog>
-<dialog id="about" aria-label="About us"><button class="round close" aria-label="Close"><i data-icon="close"></i></button><img id="aboutPic" alt="Trip cover"><section class="padded"><h2>About us</h2><p>We’re happiest on a trail, on two wheels, or on skis. One of us has pedaled across the United States. When we ride together, sometimes we share a tandem.</p><p>This is our family photo album. Choose a place on the map to see the routes we took, the views we stopped for, and, inevitably, the snacks.</p><button class="btn primary" id="browse">Browse trips</button><p class="note" id="aboutDemo">This preview pairs published routes with illustrative photos.</p></section></dialog>
+<dialog id="about" aria-label="About us">
+<button class="round close" aria-label="Close"><i data-icon="close"></i></button>
+<div id="aboutPhotos" hidden>
+<img alt="John and Susan with their tandem in front of Sydney Harbour Bridge">
+<img alt="Riding their tandem past red cliffs">
+<img alt="John and Susan smiling as they ride beside the water">
+</div>
+<img id="aboutPic" alt="" hidden>
+<section class="padded"><h2>John <i>&amp;</i> Susan</h2><p>One of us rode a bike across the United States. When we ride together, we sometimes share a tandem. We’re both mountain hosts at Mammoth, and we volunteer with the National Park Service.</p><p>Some of these adventures took us halfway around the world. Others started on a familiar trail close to home. Pick a dot to come along.</p><button class="btn primary" id="browse">Browse adventures</button><p class="note" id="aboutDemo">This preview pairs published routes with illustrative photos.</p></section></dialog>
 <!-- DIALOGS -->
 <script id="tripFeed" type="application/json">[]</script>
+<script id="photoFeed" type="application/json">[]</script>
 <script>
 "use strict";
 const pristine="<!doctype html>\n"+document.documentElement.outerHTML;

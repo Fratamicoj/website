@@ -312,7 +312,28 @@ function go(t){location.hash='trip/'+encodeURIComponent(t.id)}
 $('find').oninput=cards;
 $('menu').onclick=()=>{$('menu').setAttribute('aria-expanded',$('links').classList.toggle('open'))};
 $('links').onclick=()=>{$('links').classList.remove('open');$('menu').setAttribute('aria-expanded',false)};
-$('bio').onclick=()=>{$('aboutPic').src=heroSrc(data[0]);$('about').showModal()};$('browse').onclick=()=>{$('about').close();location.hash='trips'};
+function showAbout(){
+ const dialog=$('about'),collage=$('aboutPhotos'),cover=$('aboutPic');
+ function showCover(){
+  collage.hidden=true;
+  cover.src=heroSrc(data[0]);
+  cover.hidden=false
+ }
+ if(aboutSources.length===collage.children.length&&aboutSources.every(Boolean)){
+  if(collage.hidden){
+   collage.hidden=false;
+   cover.hidden=true;
+   Array.from(collage.children).forEach((img,i)=>{
+    img.onerror=showCover;
+    img.src=aboutSources[i]
+   })
+  }
+ }else showCover();
+ dialog.showModal();
+ dialog.scrollTop=0
+}
+$('bio').onclick=showAbout;
+$('browse').onclick=()=>{$('about').close();location.hash='trips'};
 $all('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 function sampleCredits(){
  if(!sampleList().length)return;

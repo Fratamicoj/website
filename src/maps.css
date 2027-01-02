@@ -16,7 +16,7 @@
 #mapPanel .geoBase{stroke-linejoin:round}
 #atlas[data-scene=family]:not(.wide) #mapBox{width:min(54vw,1050px);height:min(28vw,545px);right:3vw}
 #atlas[data-scene=family]:not(.wide) #world{opacity:1}
-#atlas[data-scene=family] .cinema:before{background:linear-gradient(90deg,#0821248a 0%,#142c2b57 24%,#071f23d9 50%,#071f23f7)}
+#atlas[data-scene=family] .cinema:before{background:linear-gradient(90deg,#0821248a 0%,#142c2b57 24%,#071f23ad 50%,#071f23c7)}
 #atlas[data-scene=family] .cinema:after{background:linear-gradient(180deg,#061a21cf 0%,transparent 35%,#06252930 60%,#04191bd6)}
 #atlas[data-scene=family] #captionBlock{width:min(38vw,690px);top:51%}
 #atlas[data-scene=family] .kicker{font-size:clamp(.72rem,.86vw,1rem);letter-spacing:.13em}

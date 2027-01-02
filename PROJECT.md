@@ -79,6 +79,9 @@ The activity filters share [one icon set](src/icons.js) with the seasonal maps. 
 - **San Diego** has a single seasonal destination like Mammoth, with a gap of up to three days between activities in a visit. Select **Summer & fall** to compare biking and walking routes. Both places use the local calendar in California. To add another recurring place, set its layout to `seasonal` in `Places.csv`.
 - **One shared outing gets one route.** Keep both parents’ original recordings and combine their photos. Exact file copies collapse automatically. Compare timing, overlap, distance, sport, and path shape for different recordings. Keep uncertain pairs separate for review. Repeating a favorite route on another day counts as another outing.
 
+- **The header follows the selected adventure.** A lighter tint lets the cover photo show through behind the dotted world map on wider screens. On phones the map sits below the photo. The pictures in `pics/` stay separate from the header and albums.
+- **About us** opens with John and Susan and their tandem at Sydney Harbour Bridge. Two smaller photos show them riding past red cliffs and beside the water. On phones these sit below the Sydney picture. The three web copies in `data/about/` load when the panel opens. Keep this folder with the local site and the originals in `pics/`. If the photos are unavailable, the panel uses the first adventure cover.
+
 ## Adding another batch
 
 1. Put both parents’ FIT, GPX, or TCX files in [Tracks](../TravelLibrary/Tracks/). Subfolders are fine. Put Garmin or Strava export ZIPs in [Exports](../TravelLibrary/Exports/). Alternatively, [AddFiles.command](../TravelLibrary/AddFiles.command) copies selected files or a folder of GPS tracks and runs the refresh.
@@ -96,6 +99,8 @@ The activity filters share [one icon set](src/icons.js) with the seasonal maps. 
 **Data sources.** Garmin’s activity-list CSV can supply dates and titles. A map needs an actual track. The full Garmin archive was requested. Add it when available, then use Strava exports to fill gaps. [ImportWatch.command](../TravelLibrary/ImportWatch.command) attempts up to 100 GPS recordings still on a connected watch. The USB reader was tested with simulated transfers. [Journal.command](Journal.command) is a separate, optional private Strava reader with weekly sync. That sync is independent of the family website.
 
 ## Next work
+
+The map and About us changes are on the `about-us-map` branch. The public page keeps the first trip cover until the photo release supplies all three verified CloudFront references. Check the collage on a phone and a computer after that release.
 
 1. Confirm live basemap delivery on a networked browser. Local checks covered vector tile decoding, map alignment, offline ski features, credit links, overlapping world map pins, and navigation. Review the January 16, 2026 outing with the family. Both recordings indicate cross-country while one filename suggests snowshoe. If necessary set `kind` to `Snowshoe` for both rows in `Trips.csv`, then refresh. Check a few uphill sections against the original visit maps.
 2. Add the remaining activity history and the first set of family photos, captions, and videos. Check a shared outing, a repeat route, and a trip across New Year.
