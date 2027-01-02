@@ -3165,12 +3165,36 @@ function album(){
  $('albumTotal').textContent=mediaCount({media:photos.map(([m])=>m)});
  $('allPics').hidden=!filterPhotos;
 }
+function visitRoute(next){
+ const hash=location.hash;
+ // The viewer already has its own entry. "Show on map" takes its place.
+ if(photoPath(hash)){replaceHash(next);return}
+ const view={map:trip.mapLink,top:window.scrollY,list:$('legList').scrollTop};
+ const state=history.state;
+ try{
+  history.replaceState({...state,routeView:{...view,hash,mapZoom,panX,panY,focusPhoto}},'',hash);
+  history.pushState({...state,routeView:{...view,hash:next}},'',next)
+ }catch{location.hash=next}
+}
+function syncRouteView(){
+ // Reuse the loaded adventure on Back and Forward, including its gallery controls.
+ const view=history.state?.routeView;
+ if(!view||view.map!==trip?.mapLink||view.hash!==location.hash)return false;
+ for(const d of $all('dialog[open]'))d.close();
+ choose(trip.routeLinks.indexOf(view.hash),view.focusPhoto);
+ if(view.mapZoom!=null&&(view.mapZoom!==1||view.panX||view.panY)){
+  mapZoom=view.mapZoom;panX=view.panX;panY=view.panY;
+  makeMap()
+ }
+ $('legList').scrollTop=view.list;
+ window.scrollTo({top:view.top,behavior:'instant'});
+ return true
+}
 function choose(i,j=-1){
  const t=trip;
- // Keep route selections shareable without adding a Back step per click.
  if(t.routeLinks&&(i>=0||mapPath(location.hash)?.[2])){
   const next=t.routeLinks[i]||t.mapLink;
-  if(next!==pageHash())replaceHash(next)
+  if(next!==pageHash())visitRoute(next)
  }
  if(j>=0&&hasMapPoint(t.media[j]))mapPhotoChoice=true;
  selected=i;focusPhoto=j;mapZoom=1;panX=panY=0;filterPhotos=i>=0&&t.routes.length>1;
@@ -3240,7 +3264,9 @@ function openTrip(t,base=mapHash(t)){
  }
  t.mapLink=base;
  t.routeLinks=routeLinks(t.routes,base);
- choose(t.routeLinks.indexOf(pageHash()))
+ const index=t.routeLinks.indexOf(pageHash());
+ if(index<0&&mapPath(pageHash())?.[2])replaceHash(base);
+ choose(index)
 }
 function visitDate(t){
  if(t.placeOnly)return shortDate(t);
@@ -3328,7 +3354,9 @@ function navigate(scroll=true){
  if(t&&linked)openLinkedPhoto(t)
 }
 if('scrollRestoration' in history)history.scrollRestoration='manual';
-window.addEventListener('hashchange',e=>{if(!syncPhotoView(new URL(e.oldURL).hash))navigate()});
+window.addEventListener('hashchange',e=>{
+ if(!syncPhotoView(new URL(e.oldURL).hash)&&!syncRouteView())navigate()
+});
 window.addEventListener('resize',()=>{if(!$('placeMap').hidden)$('placeMap').drawMap?.();else if(trip)makeMap();else if(!$('landing').hidden){worldZoom=1;wx=wy=0;drawDots();worldPins()}});
 /* OPTIONAL_LOCAL_JOURNAL */
 cards();navigate(false);

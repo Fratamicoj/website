@@ -9,11 +9,13 @@ const source = [
   atlas.slice(atlas.indexOf('let indexedSource'),atlas.indexOf('function changeScene(')),
   atlas.slice(atlas.indexOf('function cards()'),atlas.indexOf("$('searchNav').onclick")),
   detail.split('function visitDate(')[0],
+  detail.slice(detail.indexOf("window.addEventListener('hashchange'"),detail.indexOf("window.addEventListener('resize'")),
   `const icon=()=>'',glyph={camera:''},allowBasemaps=false,cancelAnimationFrame=()=>{};
-  function pan(){}
+  function pan(panel,allowed,move){panel.drag=move}
+  function requestAnimationFrame(draw){draw()}
   const lead=()=>'',tripHighlights=()=>'';
   let trip=groupTrip(fromFeed(raw)),data=[trip],searching=false,selected=-1;
-  return {cards,makeMap,drawMapPhotos,choose,album,photo,viewer,trip,safeSource,openTrip,openLinkedPhoto,syncPhotoView,selection:()=>selected};`
+  return {cards,makeMap,drawMapPhotos,choose,album,photo,viewer,trip,safeSource,openTrip,openLinkedPhoto,selection:()=>selected};`
 ].join('\n');
 const url = n => 'https://d1sv1htalr3poi.cloudfront.net/photos/v1/'+String(n).repeat(64)+'.jpg';
 const raw = {id:'family-visit-example',title:'Island',date:'2025-06-15',kind:'Hiking',region:'West',
@@ -40,8 +42,9 @@ for(const width of [390, 1250]){
   const $ = id => elements[id] ??= make();
   const document = {createElement:make,querySelector:()=>null,querySelectorAll:()=>[]};
   const page='#adventure/island',location={hash:page};
+  const viewport={scrollY:0,scrollTo({top}){this.scrollY=top},addEventListener(name,fn){this[name]=fn}};
   const entries=[{hash:page,state:{saved:true}}];
-  let index=0,active;
+  let index=0;
   const history={
     get state(){return entries[index].state},
     pushState(state,_,hash){entries.splice(++index,Infinity,{hash,state:structuredClone(state)});location.hash=hash},
@@ -50,11 +53,11 @@ for(const width of [390, 1250]){
       const previous=location.hash;
       index+=step;
       location.hash=entries[index].hash;
-      assert.ok(active.syncPhotoView(previous))
+      viewport.hashchange({oldURL:'file:///index.html'+previous})
     },
     back(){this.traverse(-1)},forward(){this.traverse(1)}
   };
-  const build=raw=>active=new Function('document','$','location','history','raw',source)(document,$,location,history,raw);
+  const build=raw=>new Function('document','$','location','history','window','raw',source)(document,$,location,history,viewport,raw);
   const api=build(raw);
   for(const bad of ['https://other.example/photos/v1/a.jpg',url(2)+'?secret',url(2).replace('https','http'),
                     url(2).replace('/v1/', '/v1/../'),url(2).replace('.net/','.net.example/')]){
@@ -154,9 +157,39 @@ for(const width of [390, 1250]){
   toggle.onclick();
   assert.ok(pins.innerHTML.includes(url(2)));
   assert.ok(!pins.innerHTML.includes(url(5)));
+  viewport.scrollY=560;
+  $('legList').scrollTop=180;
+  $('routePlus').click();
+  $('mapPanel').drag(40,-15);
+  const overview=$('geoLayer').innerHTML;
   multi.choose(1);
   const copied=location.hash;
   assert.equal(copied,'#where_we_went/island/cafe_and_pier_2');
+  assert.equal(index,1);
+  multi.choose(1);
+  assert.equal(index,1,'Selecting the same route should not add a step');
+  viewport.scrollY=610;
+  $('legList').scrollTop=200;
+  multi.choose(0);
+  assert.equal(index,2);
+  viewport.scrollY=900;
+  $('legList').scrollTop=0;
+  history.back();
+  assert.equal(location.hash,copied);
+  assert.equal(multi.selection(),1);
+  assert.deepEqual([viewport.scrollY,$('legList').scrollTop],[610,200]);
+  history.back();
+  assert.equal(location.hash,page);
+  assert.equal(history.state.saved,true);
+  assert.equal(multi.selection(),-1);
+  assert.equal($('album').innerHTML.match(/class="foto"/g).length,2);
+  assert.equal($('geoLayer').innerHTML,overview);
+  assert.deepEqual([viewport.scrollY,$('legList').scrollTop],[560,180]);
+  history.forward();
+  assert.equal(location.hash,copied);
+  assert.equal(multi.selection(),1);
+  assert.equal($('album').innerHTML.match(/class="foto"/g).length,1);
+  assert.equal(entries.length,3);
   assert.equal(toggle.hidden,false);
   assert.match(pins.innerHTML,/aria-label="Route photos"/);
   assert.ok(pins.innerHTML.includes(url(5)));
@@ -171,6 +204,12 @@ for(const width of [390, 1250]){
   assert.ok($('big').innerHTML.includes(url(4)));
   light.close();
   assert.equal(location.hash,copied);
+  history.back();
+  assert.equal(location.hash,page);
+  assert.equal(multi.selection(),-1);
+  history.forward();
+  assert.equal(location.hash,copied);
+  assert.equal(multi.selection(),1);
   multi.choose(0);
   assert.equal(location.hash,'#where_we_went/island/cafe_and_pier');
   location.hash=copied;

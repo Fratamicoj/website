@@ -124,6 +124,8 @@ The January 1 offline check covered 133 adventures, 130 covers, and 13,784 photo
 
 ## Adventure names and links
 
+- **Returning from a route.** Browser Back returns to the overview or route you came from, including the map position, zoom, and your place in the page and route list. Forward reopens the route. Opening a copied route link in a new tab starts there. Use **Show all** to see the whole adventure.
+
 - **Photo links.** Copy the address while viewing a photo. For example, `#adventure/east_africa/photo/12` opens the twelfth photo. Links count photos and local videos separately in album order. A selected route stays in the address. Arrows and swipes update the same history entry. Click or tap the dark background, use Close, or press Escape to return. Back closes an in-page viewer and Forward restores the last picture. A link opened in a new tab returns to its thumbnail when closed. After restarting the Mac preview, use the new local address with the same fragment.
 
 **Cycling Across America** covers the whole journey. Its local album also links to John’s ride. The family spreadsheet can still use the original title. The website calls bike trips **Cycling** and checks for ski days recorded as rides.
@@ -133,6 +135,8 @@ Use the year timeline in **Our adventures** and **Through the seasons** to bookm
 ## Next work
 
 - **Photo links.** The offline check opened all 68 photos and eight clips in East Africa by link. On a phone and computer, check an outside tap, swipe, refresh, Back, and Forward from both an adventure and a selected route. Check a copied photo link again after publication or any change to album order.
+
+- **Route history.** Offline tests at phone and desktop widths covered the Pfeiffer Big Sur hike from both California coast overviews. In a browser, open [California coast](index.html#adventure/california_coast), move the map, select the fifth route, and open a photo. Check that Back closes the photo, Back again restores the overview, and Forward reopens the hike. Repeat with a mapped trip after deployment.
 
 Check `#adventure/cycling_across_america`, the seasonal timelines, map links, and East Africa playback on a phone and a computer after deployment. This branch contains no private photo library. A push to this branch leaves GitHub Pages unchanged.
 
