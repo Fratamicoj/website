@@ -23,7 +23,7 @@ KINDS = {"AlpineSki":"Downhill", "NordicSki":"Cross-country", "Snowshoe":"Snowsh
 MILE = 1609.344
 
 
-def header(path):
+def header(path, expected_start=None):
     # Files start with the entry, then the track, then potentially huge media.
     with gzip.open(path, "rb") as stream:
         head = bytearray()
@@ -36,6 +36,10 @@ def header(path):
                 break
     text = head.decode("utf-8", "ignore")
     decoder = json.JSONDecoder()
+    if expected_start is not None:
+        # A new download must never give files left from an old session a new deadline.
+        if not text.startswith('{"at":') or decoder.raw_decode(text,6)[0] != expected_start:
+            raise ValueError("Recording belongs to a different journal session")
     def first(key):
         marker = '"' + key + '":['
         return decoder.raw_decode(text, text.index(marker) + len(marker))[0]
@@ -395,7 +399,7 @@ def chapter(g, uid, stories, albums):
                 tracks=[representative.points],summary=summary)
 
 
-def catalog(root, sessions, originals=None, *, review_path=None):
+def catalog(root, sessions, originals=None, *, review_path=None, starts=None):
     decisions = activity_review(review_path)
     if review_path is None and root == LIBRARY:
         # The shared list is authoritative. Local notes may add decisions for new entries.
@@ -412,7 +416,7 @@ def catalog(root, sessions, originals=None, *, review_path=None):
                 continue
             reviewed = None
             try:
-                entry,points = header(path)
+                entry,points = header(path, starts[source] if starts is not None else None)
                 key = (source, recording_key(entry.get("id","")), entry["date"], entry["sport"])
                 reviewed = decisions.get(key)
                 row = recording(source,path,entry,points,reviewed)

@@ -1,6 +1,6 @@
 # Rebuilding Fratamico Adventures
 
-Double-click [Adventures.command](../Adventures.command) on the Mac to refresh and browse. For new files, see [the folder guide](../data/README.md). The commands below run from the website repository. Each stage runs its prerequisites, so after adding files you can go straight to photo matching.
+Start with [the monthly refresh](../README.md#monthly-refresh-on-the-mac). `./Fetch.command` checks recent activity lists using both saved profiles. `./Process.command` runs `scripts/match_photos.py --originals-only --browse` for the permanent collection. The commands below can be run separately from the repository root. Each stage runs its prerequisites.
 
 | Command | Result in the local library |
 | --- | --- |
@@ -11,7 +11,7 @@ Double-click [Adventures.command](../Adventures.command) on the Mac to refresh a
 
 ## The two sources
 
-The first three commands scan the permanent library and also compare both saved December 31 journals in memory while they are available. Add `--originals-only` to skip that comparison. A separate `--root` library runs independently. The permanent catalogs, [Preview.html](../../TravelLibrary/Preview.html), and public build exclude temporary journal data. A report of zero permanent media means there are no matched originals in Media or account exports yet.
+The first three commands scan the permanent library and also compare both unexpired private journals in memory while they are available. Add `--originals-only` to skip that comparison. A separate `--root` library runs independently. The permanent catalogs, [Preview.html](../../TravelLibrary/Preview.html), and public build exclude temporary journal data. A report of zero permanent media means there are no matched originals in Media or account exports yet.
 
 A shared outing keeps the original files, displays one path, and brings together both galleries. A location pin requires a reliable match. A known activity can still have gallery photos when their position is uncertain. A unique original match supplies a timed track for the combined album. Original tracks on a different day can be added independently. Possible conflicts on the same day stay in the permanent preview for review.
 
@@ -21,7 +21,7 @@ Open [index.html](../index.html) directly to see the combined site. The private 
 
 ## Maintenance
 
-[family_library.py](family_library.py) owns shared import logic. The [processing modules](../processing/) handle GPS parsing, comparisons, grouping, map coverage, and rendering. The optional downloader remains separate at the root. None of the four commands above contacts Strava or needs account credentials.
+[family_library.py](family_library.py) owns shared import logic. The [processing modules](../processing/) handle GPS parsing, comparisons, grouping, map coverage, and rendering. The optional downloader remains separate at the root. Only the list check and [private reader](STRAVA.md) need a Strava connection. The four Python stages in the table run offline.
 
 Back up the private library before moving computers. Restore it next to the checkout before rebuilding the homepage. Use [PROJECT.md](../PROJECT.md) for decisions, review items, and verification commands.
 

@@ -64,6 +64,7 @@ console.log('Heatmap day counts, uphill toggle, and journal navigation passed.')
  const visit=(season,year,when,...sports)=>({season,year,when,name:'Sample Lakes',heat:sports.map(sport=>({sport,day:when}))});
  render([visit('Winter','2026–27','Nov','Downhill'),visit('Summer','2026','Sep','Cycling','Hike & walk'),
          visit('Winter','2025–26','Dec','Downhill','Snowshoe')]);
+ assert.match(get('section').markup,/Recurring adventure/);
  const press=(group,label)=>{
   get(group).children.find(b=>b.label===label).onclick({button:0,preventDefault(){}});
   location.hash='#'+location.hash.replace(/^#/,'');

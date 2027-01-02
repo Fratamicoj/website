@@ -20,8 +20,9 @@
 #atlas[data-scene=family] .cinema:after{background:linear-gradient(180deg,#061a21cf 0%,transparent 35%,#06252930 60%,#04191bd6)}
 #atlas[data-scene=family] #captionBlock{width:min(38vw,690px);top:51%}
 #atlas[data-scene=family] .kicker{font-size:clamp(.72rem,.86vw,1rem);letter-spacing:.13em}
-#atlas[data-scene=family] .coverDetails h2{font-size:clamp(3rem,min(7.3vw,11.6svh),8.7rem);line-height:.92;letter-spacing:-.04em;margin:17px 0 22px}
-#atlas[data-scene=family] .coverDetails.extended h2{font-size:clamp(2.3rem,4.4vw,6rem)}
+/* Give Instrument Serif's descenders room and keep the surrounding margins compact. */
+#atlas[data-scene=family] .coverDetails h2{font-size:clamp(3rem,min(7.3vw,11.6svh),8.7rem);line-height:1.16;letter-spacing:-.04em;margin:8px 0 13px}
+#atlas[data-scene=family] .coverDetails.extended h2{display:block;overflow:visible;font-size:clamp(2.2rem,4.4vw,5.1rem)}
 #atlas[data-scene=family] .cue{margin-top:23px}
 #atlas[data-scene=family] #playFeature{font-size:.95rem;gap:6px}
 #atlas[data-scene=family] #playFeature .ic{width:16px;height:16px}
@@ -63,7 +64,7 @@ nav .brand i{color:#fcedd3}
  #atlas[data-scene=family]:not(.wide){height:calc(450px + 49vw)}
  #atlas[data-scene=family]:not(.wide) #mapBox{inset:auto 3% 69px;width:94%;height:49vw}
  #atlas[data-scene=family] #captionBlock{width:90%;top:calc(var(--bar) + 26px);bottom:auto;transform:none}
- #atlas[data-scene=family] .coverDetails h2{font-size:clamp(2.7rem,12vw,4rem);margin:12px 0 14px}
+ #atlas[data-scene=family] .coverDetails h2{font-size:clamp(2.7rem,12vw,4rem);margin:7px 0 9px}
  #atlas[data-scene=family] .cue{margin-top:14px}
  #atlas[data-scene=family] .cinema:before{background:linear-gradient(90deg,#082124cd,#142c2b20)}
  #atlas[data-scene=family] .cinema:after{background:linear-gradient(180deg,#061a21c9 0%,transparent 29%,#06252930 60%,#0d1c1c)}

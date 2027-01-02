@@ -165,6 +165,7 @@ def unpack(archive, root, warnings):
     """Read only activity files, media and matching tables, including nested Garmin ZIPs."""
     limits = [0,0]
     owner,source=provenance(archive.relative_to(root))
+    modified=archive.stat().st_mtime_ns
     def scan(z, depth=0, mode=""):
         members = z.infolist()
         paths = ["/"+m.filename.lower() for m in members]
@@ -210,10 +211,15 @@ def unpack(archive, root, warnings):
                     continue
                 category = "Tracks" if is_track or sub.name.lower()=="activities.csv" else "Media"
                 target=root/category/"Imported"/owner/(source or mode)/h.hexdigest()[:16]/sub.name
-                if not target.exists():
+                created = not target.exists()
+                if created:
                     target.parent.mkdir(parents=True,exist_ok=True)
                     with target.open("xb") as out:
                         shutil.copyfileobj(tmp,out)
+                # Hash directories do not encode which export is newer. Remember the
+                # ZIP date only on the generated CSV, including exact re-exports.
+                if sub.name.lower() in TABLES and (created or modified > target.stat().st_mtime_ns):
+                    os.utime(target, ns=(modified,modified), follow_symlinks=False)
     with zipfile.ZipFile(archive) as z:
         scan(z)
 
@@ -222,6 +228,13 @@ def files(folder):
     return sorted(p for p in folder.rglob("*") if p.is_file() and not p.is_symlink()
                   and not any(q.startswith(".") for q in p.relative_to(folder).parts)
                   and folder.resolve() in p.resolve().parents)
+
+
+def table_order(root, path):
+    # Apply older exports first, then loose files and finally the family overrides.
+    parts = path.relative_to(root).parts
+    imported = len(parts) > 2 and parts[1] == "Imported"
+    return (not imported, path.stat().st_mtime_ns if imported else 0, path)
 
 
 def metadata_tables(root, paths):
@@ -249,7 +262,8 @@ def metadata_tables(root, paths):
 
     # The user's tables, containing relative paths or filenames, take precedence.
     refs={}
-    for p in [f for f in paths if f.name.lower() in TABLES]+[root/"Trips.csv",root/"Captions.csv"]:
+    tables=sorted((f for f in paths if f.name.lower() in TABLES),key=lambda p:table_order(root,p))
+    for p in tables+[root/"Trips.csv",root/"Captions.csv"]:
         scope=provenance(p.relative_to(root)) if p.parent!=root else None
         tracks=p.name.lower() in ("activities.csv","trips.csv")
         for row in rows(p.read_bytes()):
@@ -686,7 +700,8 @@ def refresh(root,zone=None,*,prepare_site=False,stage="full",journal_tracks=None
                 warnings.append((z.name,"Could not finish the archive. "+str(err)))
     track_sources=files(root/"Tracks")
     media_sources=files(root/"Media")
-    entries=history.index(track_sources,warnings)
+    summaries=sorted((p for p in track_sources if p.suffix.lower()==".csv"),key=lambda p:table_order(root,p))
+    entries=history.index(summaries,warnings,scope=lambda p:provenance(p.relative_to(root)))
     dates=history.time_groups(entries)
     history.save(root,entries,dates,write_rows)
     lookup,table=metadata_tables(root,track_sources+media_sources)

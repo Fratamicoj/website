@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import base64
 from collections import Counter
-import datetime as dt
 import gzip
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -26,32 +25,32 @@ import strava_sync as journal
 from strava_sync import feed_html
 
 CACHE = Path.home() / "Library/Caches/TheLongWaySync"
-STARTS = {"mom":"10:13:11", "dad":"10:14:06"}
-# Older checkouts have the standalone importer only. They can still build
-# the public site from verified photos without opening an offline journal.
-JOURNAL_WINDOW = getattr(journal, "JOURNAL_WINDOW", 0)
-TYPES = {"image/jpeg","image/webp","image/png","image/avif","image/gif",
-         *getattr(journal, "CLIP_TYPES", {}).values()}
+JOURNAL_WINDOW = journal.JOURNAL_WINDOW
+TYPES = {"image/jpeg","image/webp","image/png","image/avif","image/gif", *journal.CLIP_TYPES.values()}
 
 
 def sessions():
-    if not JOURNAL_WINDOW:
-        return {}
+    """Use the downloader's original start time. Never renew or edit a checkpoint."""
     result = {}
-    for profile,clock in STARTS.items():
+    now = time.time()
+    for profile in ("mom","dad"):
         folder = CACHE/profile/"offline"
-        expected = dt.datetime.fromisoformat("2026-12-31T"+clock+"-08:00").timestamp()
-        if not 0 <= time.time()-expected < JOURNAL_WINDOW+4 or folder.is_symlink():
-            continue
         path = folder/"session.json"
-        if not path.is_file() or path.is_symlink():
+        if folder.parent.is_symlink() or folder.is_symlink() or not path.is_file() or path.is_symlink():
             continue
-        state = json.loads(path.read_bytes())
-        start = state["at"]
-        if (state["profile"] == profile and abs(start-expected) <= 4
-                and 0 <= time.time()-start < JOURNAL_WINDOW):
-            result[profile] = start
+        try:
+            state = json.loads(path.read_bytes())
+            start = state["at"]
+            if (state["profile"] == profile and type(state["athlete"]) is int
+                    and type(start) in (int,float) and 0 <= now-start < JOURNAL_WINDOW):
+                result[profile] = start
+        except (OSError,ValueError,KeyError,TypeError,OverflowError):
+            continue
     return result
+
+
+def active_catalog(active, originals=None):
+    return catalog(LIBRARY, [(p,CACHE/p/"offline") for p in active], originals, starts=active)
 
 
 def snapshot(r):
@@ -119,7 +118,7 @@ def resource(r, index):
 
 def unpack_resource(r,item):
     src = item["src"]
-    match = journal.CLIP_PATH.fullmatch(src) if item.get("video") and JOURNAL_WINDOW else None
+    match = journal.CLIP_PATH.fullmatch(src) if item.get("video") else None
     if match and item.get("video"):
         p = r.path.parent/src
         if not p.is_file() or p.parent.is_symlink() or p.is_symlink():
@@ -233,7 +232,7 @@ def review(originals=None,stage="photos",*,browse=False,check=False,build_local=
         return False
     deadline = min(active.values()) + JOURNAL_WINDOW
     print("Checking both local journals…",flush=True)
-    feed,albums,rows,skipped = catalog(LIBRARY,[(p,CACHE/p/"offline") for p in active],originals)
+    feed,albums,rows,skipped = active_catalog(active, originals)
     if sessions()!=active or not feed:
         return False
     print(f'Private preview · {skipped["downloaded"]} saved GPS recordings · '

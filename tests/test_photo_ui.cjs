@@ -201,13 +201,13 @@ for(const width of [390, 1250]){
   assert.equal(location.hash,page);
   assert.equal(history.state.saved,true);
   assert.equal(multi.selection(),-1);
-  assert.equal($('album').innerHTML.match(/class="foto"/g).length,2);
+  assert.deepEqual(visible(),[0,1]);
   assert.equal($('geoLayer').innerHTML,overview);
   assert.deepEqual([viewport.scrollY,$('legList').scrollTop],[560,180]);
   history.forward();
   assert.equal(location.hash,copied);
   assert.equal(multi.selection(),1);
-  assert.equal($('album').innerHTML.match(/class="foto"/g).length,1);
+  assert.deepEqual(visible(),[1]);
   assert.equal(entries.length,3);
   assert.equal(toggle.hidden,false);
   assert.match(pins.innerHTML,/aria-label="Route photos"/);

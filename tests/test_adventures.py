@@ -367,17 +367,26 @@ class AdventureTests(TestCase):
             self.assertNotIn(label, html)
         self.assertNotIn(b"YWJj",html.split(b'id="tripFeed"')[1].split(b'</script>')[0])
 
-    @patch.object(preview, "JOURNAL_WINDOW", 7 * 86400)
-    def test_expired_and_replaced_journals(self):
-        start = dt.datetime.fromisoformat("2026-12-31T10:13:11-08:00").timestamp()
+    def test_journal_dates_are_independent_and_do_not_renew_old_routes(self):
+        start = dt.datetime.fromisoformat("2027-02-01T10:00:00-08:00").timestamp()
         f = self.root/"mom/offline/session.json"
         f.parent.mkdir()
-        f.write_text(json.dumps(dict(profile="mom",at=start)))
+        def checkpoint(at, profile="mom"):
+            f.write_text(json.dumps(dict(profile=profile,at=at,athlete=7)))
         with patch.object(preview,"CACHE",self.root),patch.object(preview.time,"time",return_value=start+8):
+            checkpoint(start)
             self.assertEqual(preview.sessions(),{"mom":start})
-            f.write_text(json.dumps(dict(profile="mom",at=start+6)))
+            route = self.save(0,1)
+            raw = json.loads(gzip.decompress(route.read_bytes()))
+            route.write_bytes(gzip.compress(json.dumps(dict(at=start,**raw),separators=(",",":")).encode()))
+            self.assertEqual(a.catalog(self.root,self.people,starts=preview.sessions())[3]["downloaded"],1)
+            checkpoint(start+6)
+            self.assertEqual(a.catalog(self.root,self.people,starts=preview.sessions())[3]["downloaded"],0)
+            checkpoint(start+9)
             self.assertEqual(preview.sessions(),{})
-        f.write_text(json.dumps(dict(profile="mom",at=start)))
+            checkpoint(start, "dad")
+            self.assertEqual(preview.sessions(),{})
+            checkpoint(start)
         with patch.object(preview,"CACHE",self.root),patch.object(preview.time,"time",return_value=start+7*86400):
             self.assertEqual(preview.sessions(),{})
             self.assertTrue(f.is_file())

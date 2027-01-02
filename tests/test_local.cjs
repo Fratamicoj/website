@@ -14,6 +14,8 @@ assert.ok(local.includes("location.protocol!=='file:'"));
 assert.ok(local.includes("library.expires>Date.now()"));
 assert.doesNotMatch(html,/id="filters"|class="(?:tripStamp|cardMap)"|\bactiveFilter\b/);
 assert.ok(!local.includes('/* LOCAL_BROWSER */'));
+// The local adventure loader must not append a second, partial photo total.
+assert.doesNotMatch(local,/\$\('tripStats'\)\.append| of ['"].*on the map/);
 const manifest='data/development/library.js';
 if(!fs.existsSync(path.join(root,manifest))){
  console.log('No local build present. Checked the optional loader only.');
@@ -387,4 +389,4 @@ async function checkGrid(){
  }
  console.log('One adventure grid, hosted isolation, search, story links, visits, and album selection passed.');
 }
-checkGrid().catch(e=>{console.error(e.message);process.exitCode=1});
+checkGrid().catch(e=>{console.error(e.stack);process.exitCode=1});

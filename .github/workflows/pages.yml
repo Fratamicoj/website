@@ -26,6 +26,7 @@ jobs:
           sparse-checkout: |
             /index.html
             /src/icons.js
+            /src/backToTop.js
             /tests/test_public.cjs
           sparse-checkout-cone-mode: false
       - name: Verify and stage only the prepared family homepage

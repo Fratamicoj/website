@@ -105,7 +105,7 @@ for(const t of site.albumLinks().source){
 }
 assert.equal(site.mapPath('#where_we_went/bad/../path'),null);
 for(const t of site.albumLinks().source)assert.equal(findTrip('#trip/'+t.id),t);
-for(const [id,title] of [['33d4e65efb07ecaa','Bastrop & Austin'],['e8cd267688008c12','Bogotá'],['5f5f1c027baee5d7','Paso Robles by Tandem']]){
+for(const [id,title] of [['67a09ae241717a35','Cycling Central Europe'],['33d4e65efb07ecaa','Bastrop & Austin'],['e8cd267688008c12','Bogotá'],['5f5f1c027baee5d7','Paso Robles by Tandem']]){
   if(visits.some(t=>t.title===title))assert.equal(findTrip('#trip/family-visit-'+id)?.title,title);
 }
 const known=new Set(ids);

@@ -200,6 +200,7 @@ function tripForHash(hash,source=data){
  const trip=source.find(t=>encodeURIComponent(t.id)===id);
  if(trip)return trip;
  const alias={
+  'family-visit-67a09ae241717a35':'family-visit-75937e21d4277bad', // Cycling Central Europe
   'family-visit-33d4e65efb07ecaa':'family-visit-a41ec84bda24043a', // Bastrop & Austin
   'family-visit-e8cd267688008c12':'family-visit-c9c624686f778c53', // Bogotá
   'family-visit-5f5f1c027baee5d7':'family-visit-c0cff0d76190d82d'  // Paso Robles by Tandem

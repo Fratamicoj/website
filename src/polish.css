@@ -3,7 +3,7 @@
 .wide #globe{height:min(38.5965vw,64.91svh,772px)}
 #scaleWorld button{color:var(--ivory)}
 .dot:focus-visible,.dot.aimed{z-index:12}
-.dot .loc{line-height:1.25}
+.dot .loc{line-height:1.4}
 .dot .loc img{flex:none}
 .card .legend h3{margin:6px 0 0}
 #captionBlock .kicker{overflow-wrap:anywhere}

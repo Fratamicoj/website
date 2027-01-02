@@ -522,7 +522,7 @@ h1,h2,h3{font-family:var(--serif);letter-spacing:-.027em;font-weight:400}
 .coverDetails h2{font-size:clamp(5.5rem,min(10.9vw,20svh),12.7rem);margin:12px 0 22px -.023em;line-height:1;letter-spacing:-.04em;text-shadow:0 3px 25px #1d1b1024;text-wrap:balance;overflow-wrap:anywhere}
 .coverDetails.fitted h2{font-size:clamp(4.5rem,min(8.5vw,17svh),10rem)}
 .coverDetails.balanced h2{font-size:clamp(3.8rem,min(7.2vw,12.4svh),8.2rem)}
-.coverDetails.extended h2{font-size:clamp(3rem,5vw,6rem);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.coverDetails.extended h2{font-size:clamp(3rem,5vw,6rem);line-height:1.16;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 #coverType .stats,.heroCopy .stats{gap:7px 0;font-weight:500;letter-spacing:-.02em}
 #coverType .stat,.heroCopy .stat{font-size:clamp(.95rem,1.12vw,1.22rem);gap:8px}
 #coverType .stat .ic,.heroCopy .stat .ic{width:1.28em;height:1.28em}
@@ -613,8 +613,15 @@ h1,h2,h3{font-family:var(--serif);letter-spacing:-.027em;font-weight:400}
 .legend>span{display:flex;align-items:center;font-size:.78rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;gap:8px;line-height:1.5}
 .outline{width:clamp(58px,5.5vw,95px);height:auto;flex:none;filter:drop-shadow(0 1px 2px #02201d80)}
 .legend{flex-direction:column;align-items:flex-start;bottom:8.5%;text-shadow:0 2px 7px #0c151633}
-.legend h3{font-size:clamp(2rem,3.3vw,4rem);line-height:1.04;letter-spacing:-.026em;margin:6px 0 0;overflow-wrap:anywhere;font-weight:400}
+.legend h3{font-size:clamp(2rem,3.3vw,4rem);line-height:1.18;letter-spacing:-.026em;margin:6px 0 0;overflow-wrap:anywhere;font-weight:400}
 .legend>span{letter-spacing:.06em;font-size:.81rem;font-weight:500;text-transform:none}
+.recurring{display:flex;align-items:center;gap:.8em;font:650 .67rem/1.4 DM,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.recurring:before{content:'';width:1.8em;height:2px;background:var(--coral)}
+#cards .recurring+h3{margin-bottom:6px}
+@media(max-width:580px){
+ .yearGroup .card:not(:first-child) .recurring{order:-2;color:#934220;font-size:.61rem;letter-spacing:.09em;margin-bottom:5px}
+ .yearGroup .card:not(:first-child) .recurring:before{width:1.25em}
+}
 .record{display:flex;align-items:center;gap:10px;font-weight:500;font-size:.9rem;opacity:0;transform:translateY(10px);height:0;transition:opacity .28s,height .28s,transform .28s}
 .card:is(:hover,:focus-visible) .record{opacity:1;height:30px;transform:translateY(4px)}
 .card:is(:hover,:focus-visible) .outline{color:#fff9ce}
@@ -624,20 +631,11 @@ footer .row{gap:24px}
 #add{color:var(--ink);padding:0 16px;font-size:.92rem}
 
 
-.recurring{display:flex;align-items:center;gap:.8em;font:650 .67rem/1.4 DM,sans-serif;letter-spacing:.12em;text-transform:uppercase}
-.recurring:before{content:'';width:1.8em;height:2px;background:var(--coral)}
-#cards .recurring+h3{margin-bottom:6px}
-@media(max-width:580px){
- .yearGroup .card:not(:first-child) .recurring{order:-2;color:#934220;font-size:.61rem;letter-spacing:.09em;margin-bottom:5px}
- .yearGroup .card:not(:first-child) .recurring:before{width:1.25em}
-}
-
-
 /* Trip chapters */
 .wide #globe{height:min(38.5965vw,64.91svh,772px)}
 #scaleWorld button{color:var(--ivory)}
 .dot:focus-visible,.dot.aimed{z-index:12}
-.dot .loc{line-height:1.25}
+.dot .loc{line-height:1.4}
 .dot .loc img{flex:none}
 .card .legend h3{margin:6px 0 0}
 #captionBlock .kicker{overflow-wrap:anywhere}
@@ -1006,8 +1004,9 @@ footer .row{width:100%;justify-content:space-between}
 #atlas[data-scene=family] .cinema:after{background:linear-gradient(180deg,#061a21cf 0%,transparent 35%,#06252930 60%,#04191bd6)}
 #atlas[data-scene=family] #captionBlock{width:min(38vw,690px);top:51%}
 #atlas[data-scene=family] .kicker{font-size:clamp(.72rem,.86vw,1rem);letter-spacing:.13em}
-#atlas[data-scene=family] .coverDetails h2{font-size:clamp(3rem,min(7.3vw,11.6svh),8.7rem);line-height:.92;letter-spacing:-.04em;margin:17px 0 22px}
-#atlas[data-scene=family] .coverDetails.extended h2{font-size:clamp(2.3rem,4.4vw,6rem)}
+/* Give Instrument Serif's descenders room and keep the surrounding margins compact. */
+#atlas[data-scene=family] .coverDetails h2{font-size:clamp(3rem,min(7.3vw,11.6svh),8.7rem);line-height:1.16;letter-spacing:-.04em;margin:8px 0 13px}
+#atlas[data-scene=family] .coverDetails.extended h2{display:block;overflow:visible;font-size:clamp(2.2rem,4.4vw,5.1rem)}
 #atlas[data-scene=family] .cue{margin-top:23px}
 #atlas[data-scene=family] #playFeature{font-size:.95rem;gap:6px}
 #atlas[data-scene=family] #playFeature .ic{width:16px;height:16px}
@@ -1049,7 +1048,7 @@ nav .brand i{color:#fcedd3}
  #atlas[data-scene=family]:not(.wide){height:calc(450px + 49vw)}
  #atlas[data-scene=family]:not(.wide) #mapBox{inset:auto 3% 69px;width:94%;height:49vw}
  #atlas[data-scene=family] #captionBlock{width:90%;top:calc(var(--bar) + 26px);bottom:auto;transform:none}
- #atlas[data-scene=family] .coverDetails h2{font-size:clamp(2.7rem,12vw,4rem);margin:12px 0 14px}
+ #atlas[data-scene=family] .coverDetails h2{font-size:clamp(2.7rem,12vw,4rem);margin:7px 0 9px}
  #atlas[data-scene=family] .cue{margin-top:14px}
  #atlas[data-scene=family] .cinema:before{background:linear-gradient(90deg,#082124cd,#142c2b20)}
  #atlas[data-scene=family] .cinema:after{background:linear-gradient(180deg,#061a21c9 0%,transparent 29%,#06252930 60%,#0d1c1c)}
@@ -1976,6 +1975,7 @@ function tripForHash(hash,source=data){
  const trip=source.find(t=>encodeURIComponent(t.id)===id);
  if(trip)return trip;
  const alias={
+  'family-visit-67a09ae241717a35':'family-visit-75937e21d4277bad', // Cycling Central Europe
   'family-visit-33d4e65efb07ecaa':'family-visit-a41ec84bda24043a', // Bastrop & Austin
   'family-visit-e8cd267688008c12':'family-visit-c9c624686f778c53', // Bogotá
   'family-visit-5f5f1c027baee5d7':'family-visit-c0cff0d76190d82d'  // Paso Robles by Tandem

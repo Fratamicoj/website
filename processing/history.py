@@ -52,11 +52,12 @@ def place_hint(name, kind):
     return stem
 
 
-def index(paths, warnings):
+def index(paths, warnings, *, scope=None):
     unique={}
     for p in paths:
         if p.suffix.lower()!=".csv" or p.name.lower() in ("trips.csv","captions.csv","media.csv"):
             continue
+        owner,source=scope(p) if scope else ("","")
         count,invalid=0,0
         for row in records(p):
             day=parse_date(row.get("date") or row.get("activitydate") or row.get("starttime") or "")
@@ -72,6 +73,10 @@ def index(paths, warnings):
                       distance=row.get("distance",""), duration=row.get("time") or row.get("elapsedtime",""),
                       athlete=who, activity_id=row.get("activityid",""), file=row.get("filename",""))
             uid=hashlib.sha256(json.dumps(data,sort_keys=True).encode()).hexdigest()[:16]
+            if owner and source=="strava" and data["activity_id"]:
+                # One activity may be present in several monthly exports with a newer title.
+                uid=hashlib.sha256(f"{source}/{owner}/{data['activity_id']}".encode()).hexdigest()[:16]
+                unique[uid]=dict(data,uid=uid,sources=[])
             entry=unique.setdefault(uid,dict(data,uid=uid,sources=[]))
             if p.name not in entry["sources"]:
                 entry["sources"].append(p.name)
