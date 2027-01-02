@@ -1212,6 +1212,49 @@ nav .brand i{color:#fcedd3}
  .rideChart{padding:18px 15px 22px}
 }
 
+/* Editorial notes belong with the single, chronological adventure gallery. */
+.editorialIntro{max-width:calc(76ch + var(--pad) + var(--pad));margin:2rem 0 0;padding:0 var(--pad);text-align:left;font-size:clamp(1.05rem,1.4vw,1.22rem);line-height:1.7}
+.editorialIntro[hidden]{display:none}
+.yearSection{min-width:0}
+.yearReviewWrap:not(:only-child){margin:0 0 clamp(16px,2.4vw,30px)}
+.yearReview{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--paper);color:var(--green)}
+.yearReview>summary{cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:1.2rem;padding:clamp(12px,1.8vw,22px) 2.1rem clamp(12px,1.8vw,22px) 0;position:relative;list-style:none}
+.yearReview>summary::-webkit-details-marker{display:none}
+.yearReview>summary:after{content:"";position:absolute;right:.35rem;top:50%;width:.6rem;height:.6rem;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-65%) rotate(45deg)}
+.yearReview[open]>summary:after{transform:translateY(-25%) rotate(225deg)}
+.yearReviewTitle{font:400 clamp(1.9rem,3.8vw,3.4rem)/1.05 Instrument,var(--serif);letter-spacing:-.025em}
+.yearReviewHeadline{font-size:clamp(.88rem,1.2vw,1rem);text-align:right;font-weight:500;line-height:1.4}
+.yearReviewBody{padding:0 0 1.2rem}
+.yearReviewIntro{max-width:64ch;margin:0 0 .9rem;line-height:1.6;font-size:.96rem}
+.yearHighlightList{list-style:none;margin:0;padding:0}
+.yearHighlightList li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:4%;padding:1rem 0;align-items:baseline}
+.yearHighlightList li+li{border-top:1px solid var(--line)}
+.yearHighlightList strong{font-size:clamp(1rem,1.35vw,1.2rem);line-height:1.4;font-weight:600;text-wrap:balance}
+.yearHighlightList a{color:inherit;text-decoration:none}
+.yearHighlightList a span{color:#ad4724;white-space:nowrap}
+.yearHighlightList a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:.22em}
+.yearStoryText{font:italic clamp(1rem,1.3vw,1.16rem)/1.55 Georgia,serif;color:#405b51;max-width:68ch;text-wrap:pretty}
+@media(max-width:760px){.yearHighlightList li{grid-template-columns:1fr;gap:.35rem}}
+.annualFilms a{color:var(--green);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.annualFilms a{display:inline-flex;align-items:center;gap:.24rem}
+.annualFilms a svg{width:1rem;height:1rem}
+.annualFilms{display:flex;flex-wrap:wrap;gap:1rem;margin:.55rem 0 0}
+@media(max-width:800px){.yearSection{scroll-margin-top:72px}}
+@media(max-width:600px){
+ .yearReview>summary{grid-template-columns:1fr;gap:.25rem}
+ .yearReviewHeadline{text-align:left}
+}
+
+/* Curated films retain their own aspect ratio; multiple films form a responsive grid. */
+.tripHighlights iframe,.tripHighlights .localFilm{min-height:0}
+.tripHighlights .filmGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,36px);align-items:start}
+.tripHighlights .filmGrid figure{display:block;margin:0;min-width:0}
+.tripHighlights .filmGrid figure+figure{margin:0}
+.tripHighlights .filmGrid figcaption{padding:.75rem 0 0}
+.tripHighlights .filmGrid h3{font-size:clamp(1.4rem,2vw,2.1rem);margin:.35rem 0 .55rem}
+.tripHighlights .filmGrid .smallcaps{font-size:.7rem}
+@media(max-width:650px){.tripHighlights .filmGrid{grid-template-columns:minmax(0,1fr)}}
+
 </style>
 </head>
 <body>
@@ -1277,6 +1320,7 @@ nav .brand i{color:#fcedd3}
 <a class="crumb" href="#adventures"><i data-icon="prev"></i> All adventures</a>
 <div><div id="tripMeta" class="smallcaps"></div><h1 id="tripName"></h1><div class="stats" id="tripStats"></div></div></div><button id="albumShortcut" aria-label="Jump to gallery"></button>
 </div>
+<p class="editorialIntro" id="editorialTripIntro" hidden></p>
 <div class="tripContent">
 <div class="row sectionTop routeTop"><h2 id="routeHeading">Where we <i>went</i></h2><div class="row miniButtons"><button class="btn line" id="editLocal">Edit trip</button><button id="replay" class="btn primary"><i data-icon="play"></i><span id="replayLabel">Replay trip</span></button></div></div>
 <div class="itinerary">
@@ -1348,6 +1392,7 @@ nav .brand i{color:#fcedd3}
 <script id="tripFeed" type="application/json">[]</script>
 <script id="photoFeed" type="application/json">[]</script>
 <script id="highlightFeed" type="application/json">[]</script>
+<script id="editorialFeed" type="application/json">{}</script>
 <script id="mapFeed" type="application/json">[]</script>
 <script>
 "use strict";
@@ -2285,6 +2330,12 @@ function cards(){
   if(!years.has(year))years.set(year,[]);
   years.get(year).push(t)
  }
+ // Include years documented only by a letter, without creating albums.
+ if(!term&&typeof editorialData==='function'){
+  for(const {year} of editorialData().years||[]){
+   if(!years.has(String(year)))years.set(String(year),[])
+  }
+ }
  const dates=[...years.keys()].filter(Boolean).sort().reverse();
  const timeline=visible.length>8&&dates.length>1&&!term;
  rail.hidden=!timeline;
@@ -2298,15 +2349,27 @@ function cards(){
    group.setAttribute('role','group');
    group.setAttribute('aria-label',year||'Undated adventures');
    trips.forEach(t=>addCard(group,t,year));
-   grid.append(group);
+   // The annual letter is editorial context inside the matching gallery year,
+   // not a second gallery. Keep the card-only grid intact for its layout rules.
+   const review=typeof annualReviewMarkup==='function'?annualReviewMarkup(year,true):'';
+   let anchor=group;
+   if(review){
+    anchor=document.createElement('section');anchor.className='yearSection';
+    const copy=document.createElement('div');copy.className='yearReviewWrap';copy.innerHTML=review;
+    anchor.append(copy);
+    if(trips.length)anchor.append(group)
+   }
+   grid.append(anchor);
    if(!year)continue;
    const mark=document.createElement('a');
    mark.textContent=year;
-   mark.setAttribute('aria-label',year+' · '+human(trips.length,'adventure'));
+   mark.setAttribute('aria-label',year+' · '+(trips.length?human(trips.length,'adventure'):'highlights'));
    linkYear(mark,'#adventures/'+year,()=>{
     $('goMap').classList.remove('active');$('goTrips').classList.add('active');
-    group.scrollIntoView({behavior:'instant',block:'start'});
-    group.firstElementChild.focus({preventScroll:true});
+    const summary=trips.length?null:anchor.querySelector('summary');
+    if(summary)summary.parentElement.open=true;
+    anchor.scrollIntoView({behavior:'instant',block:'start'});
+    (summary||group.firstElementChild).focus({preventScroll:true});
     selectYear(mark)
    });
    rail.append(mark)
@@ -2559,11 +2622,57 @@ function cyclingStory(story, text, albumLink=''){
  </section>`
 }
 
+// Public editorial copy, deliberately separate from maps and media.
+function editorialData(){
+ try{return JSON.parse($('editorialFeed')?.textContent||'{}')}catch{return {}}
+}
+function editorialMatch(row,t){
+ if(!t||t.demo||t.temporary)return false;
+ if(![row.title,...(row.aliases||[])].includes(t.title))return false;
+ if(row.scope==='overview')return t.section==='place'||t.summary?.section==='place'||!!t.visits;
+ const month=t.date?.slice(0,7);
+ return row.month?row.month===month:row.year?String(row.year)===month?.slice(0,4):false
+}
+function editorialIntro(t){
+ return (editorialData().trips||[]).find(row=>editorialMatch(row,t))?.intro||''
+}
+function editorialIntroBlock(t){
+ const intro=editorialIntro(t);
+ return intro?'<p class="editorialIntro">'+esc(intro)+'</p>':''
+}
+// Render one short letter-derived introduction within its existing gallery year.
+function annualReviewMarkup(year,expanded=false){
+ const feed=editorialData(),entry=(feed.years||[]).find(y=>String(y.year)===String(year));
+ if(!entry)return '';
+ function headlineLink(item){
+  if(!item.trip)return '';
+  const row=(feed.trips||[]).find(r=>r.title===item.trip.title&&r.month===item.trip.month&&r.year===item.trip.year&&r.scope===item.trip.scope)||item.trip;
+  const matches=datedTrips().filter(t=>editorialMatch(row,t));
+  if(matches.length!==1||!albumName(matches[0].id))return '';
+  return '<a href="'+esc(adventureHash(matches[0].id))+'">'+esc(item.title)+'<span aria-hidden="true"> →</span></a>'
+ }
+ const films=(entry.films||[]).map(f=>{
+  let url;
+  try{url=new URL(f.url)}catch{return ''}
+  if(url.protocol!=='https:'||url.username||url.password||url.port)return '';
+  if(!((url.hostname==='youtu.be'&&/^\/[\w-]{11}$/.test(url.pathname))||
+       (url.hostname==='drive.google.com'&&/^\/file\/d\/[\w-]+\/view$/.test(url.pathname))))return '';
+  return '<a href="'+esc(url.href)+'" target="_blank" rel="noopener noreferrer">'+esc(f.title)+' '+icon('next')+'</a>'
+ }).filter(Boolean).join('');
+ const items=entry.items||[];
+ const stories=items.length?'<ul class="yearHighlightList">'+items.map(item=>{
+  return '<li><strong>'+(headlineLink(item)||esc(item.title))+'</strong><span class="yearStoryText">'+esc(item.body)+'</span></li>'
+ }).join('')+'</ul>':'';
+ const headline=entry.headline?'<span class="yearReviewHeadline">'+esc(entry.headline)+'</span>':'';
+ const intro=entry.intro?'<p class="yearReviewIntro">'+esc(entry.intro)+'</p>':'';
+ return '<details class="yearReview"'+(expanded?' open':'')+'><summary><span class="yearReviewTitle">'+esc(year)+' <i>highlights</i></span>'+headline+'</summary><div class="yearReviewBody">'+intro+stories+(films?'<div class="annualFilms" aria-label="Year-in-review films">'+films+'</div>':'')+'</div></details>'
+}
+
 // Use only provider embed URLs. Never put a pasted iframe or arbitrary URL in the page.
 function highlightSource({youtube,powerpoint}){
  if(typeof youtube==='string'&&/^[\w-]{11}$/.test(youtube)&&!powerpoint){
   // YouTube rejects a file: parent with error 153. Only create the player on the web.
-  if(!/^https?:$/.test(location.protocol))return {needsPreview:true};
+  if(!/^https?:$/.test(location.protocol))return {needsPreview:true,href:'https://www.youtube.com/watch?v='+youtube};
   return {src:'https://www.youtube-nocookie.com/embed/'+youtube+
    '?playsinline=1&origin='+encodeURIComponent(location.origin)}
  }
@@ -2583,9 +2692,13 @@ function tripHighlights(t){
  // Public map pins and local albums have different IDs. Use the trip's start month
  // to keep return visits separate, even if the local album numbers change.
  const rows=JSON.parse($('highlightFeed')?.textContent||'[]');
+ const seen=new Set();
  const items=rows.filter(row=>row.trip===t.title&&row.month===t.date?.slice(0,7)).map(row=>{
+  const key=row.youtube?'youtube:'+row.youtube:'powerpoint:'+row.powerpoint;
+  if(seen.has(key))return '';
   const source=highlightSource(row);
   if(!source||!row.title)return '';
+  seen.add(key);
   const title=esc(row.title),video=!!row.youtube;
   const square=video&&row.shape==='square';
   const player=source.needsPreview?
@@ -2596,11 +2709,11 @@ function tripHighlights(t){
    <figcaption>
    <span class="smallcaps"><i class="dash"></i>${video?'Video':'Slideshow'}</span>
    <h3>${title}</h3>
-   ${source.needsPreview?'<p>To watch with the photos, double-click <strong>PreviewHighlights.command</strong> in the website folder. Keep the Terminal window open while you watch.</p>':''}
+   ${source.needsPreview?`<a href="${esc(source.href)}" target="_blank" rel="noopener noreferrer">Watch video ↗</a>`:''}
    ${video?'':`<a href="${esc(source.href)}" target="_blank" rel="noopener noreferrer">Open in PowerPoint ↗</a>`}
   </figcaption></figure>`
- }).join('');
- return items?`<section class="tripHighlights" aria-label="Trip highlights"><h2>Trip <i>highlights</i></h2>${items}</section>`:''
+ }).filter(Boolean);
+ return items.length?`<section class="tripHighlights" aria-label="Trip highlights"><h2>Trip <i>highlights</i></h2><div class="${items.length>1?'filmGrid':'singleFilm'}">${items.join('')}</div></section>`:''
 }
 
 // A trip can have a named place long before its original GPS files arrive.
@@ -2638,7 +2751,8 @@ function showPlaceMap(t){
  const place=p=>[p.lat,p.lon];
  const others=tripIndex().filter(v=>v!==t&&!v.returns?.includes(t)).map(groupTrip)
   .sort((a,b)=>distance(place(a),place(t))-distance(place(b),place(t))).slice(0,4);
- const story=t.story||{};
+ const story={...(t.story||{})};
+ if(typeof editorialIntro==='function')story.intro=editorialIntro(t)||story.intro;
  const maps='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(t.title==='City to Shore'?'Ocean City, New Jersey':t.pin.join(','));
  panel.innerHTML=`<section class="areaHero"><div class="areaCopy">
   <a class="visitsBack" href="${group?visitsHash(group):fromGallery(t)?galleryHash():'#home'}">${icon('prev')} ${group?esc(group.title):fromGallery(t)?'All adventures':'World map'}</a>
@@ -2705,7 +2819,7 @@ function showPhotoCollection(t){
   <a class="visitsBack" href="${group?visitsHash(group):galleryHash()}">${icon('prev')}${group?esc(group.title):'All adventures'}</a>
   <div><div class="smallcaps">${esc([recurringLabel(t),t.region].filter(Boolean).join(' · '))}</div><h1 tabindex="-1">${esc(t.title)}</h1>
   <button class="btn line" id="openPhotoMap">${icon('map')}${t.visits?'View maps':'View map'}</button></div>
- </div></div>${t.featuredStory?cyclingStory(t.featuredStory,esc):''}${tripHighlights(t)}
+ </div></div>${typeof editorialIntroBlock==='function'?editorialIntroBlock(t):''}${t.featuredStory?cyclingStory(t.featuredStory,esc):''}${tripHighlights(t)}
  <section class="collectionPhotos"><div class="row collectionTitle"><h2>Trip <i>${filter?'gallery':videos?'videos':'photos'}</i></h2>${filter}</div><div id="collectionTiles" class="photoTiles">
  ${media.map((m,i)=>`<button class="foto" data-image="${i}" aria-label="Open ${m.video?'video':'photo'} ${i+1} · ${esc(m.title)}">${visual(m)}${m.video?'<span class="videoBadge">'+icon('play')+'</span>':''}<span class="albumLabel">${esc(m.title)} ${m.video?'':icon('expand')}</span></button>`).join('')}
  </div></section>`;
@@ -3531,10 +3645,12 @@ function routeLinks(routes,base){
 function scrollToRoutes(){
  $('routeHeading').scrollIntoView({block:'start',behavior:'instant'})
 }
-function openTrip(t,base=mapHash(t)){
+function openTrip(t,base=mapHash(t),editorialOwner=t){
  mapPhotoChoice=null;
  $('showBoth').checked=true;
  trip=groupTrip(t);$('landing').hidden=true;$('detail').hidden=false;
+ const intro=$('editorialTripIntro');
+ if(intro){intro.textContent=typeof editorialIntro==='function'?editorialIntro(editorialOwner):'';intro.hidden=!intro.textContent}
  $('albumHighlights').innerHTML=tripHighlights(t);
  $('tripImage').src=heroSrc(t);$('tripName').textContent=t.title;$('tripName').style.fontSize=t.title.length>20?'clamp(2.35rem,5vw,4.8rem)':t.title.length>11?'clamp(2.8rem,6.8vw,7.8rem)':'';
  $('tripMeta').innerHTML=lead(t);
@@ -3566,8 +3682,14 @@ function visitDate(t){
  if(t.placeOnly)return shortDate(t);
  const start=new Date(t.date+'T12:00:00'),end=new Date((t.lastDay||t.date)+'T12:00:00');
  if(!Number.isFinite(+start)||!Number.isFinite(+end))return shortDate(t);
- const fmt=new Intl.DateTimeFormat('en-US',{day:'numeric',month:'short',year:'numeric'});
+ const fmt=new Intl.DateTimeFormat('en-US',{day:'numeric',month:'short',year:start.getFullYear()===end.getFullYear()?undefined:'numeric'});
  return fmt.formatRange&&end>=start?fmt.formatRange(start,end):fmt.format(start)
+}
+function visitTitle(t){
+ const year=t.date?.slice(0,4);
+ if(!/^\d{4}$/.test(year))return t.title;
+ if(t.destination==='Tour de Palm Springs')return year+' Tour';
+ return year+' · '+t.title
 }
 function showVisits(group){
  const panel=$('returnVisits');
@@ -3585,7 +3707,7 @@ function showVisits(group){
   const info=[t.region,!t.placeOnly&&human(s?.routes??t.tracksCount,'route'),photos&&human(photos,'photo'),videos&&human(videos,'video')].filter(Boolean).join(' · ');
   return `<a class="visitLink" href="${esc(href)}">
     <div class="visitArt"><img alt="" loading="lazy" src="${esc(heroSrc(t))}">${!t.cover&&!t.placeOnly?silhouette(groupTrip(t)):''}<span>${icon('next')}</span></div>
-    <p>${esc(visitDate(t))}</p><h2>${esc(t.title)}</h2><span>${esc(info)}</span></a>`
+    <p>${esc(visitDate(t))}</p><h2>${esc(visitTitle(t))}</h2><span>${esc(info)}</span></a>`
  }).join('');
  panel.innerHTML=`<div class="tripHero"><img alt="" src="${esc(heroSrc(group))}"><div class="heroCopy">
   <a class="visitsBack" href="${fromGallery(group)?galleryHash():'#home'}">${icon('prev')} ${fromGallery(group)?'All adventures':'World map'}</a>

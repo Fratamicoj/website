@@ -17,6 +17,10 @@ assert.equal(index.checksum,feed.checksum);
 assert.deepEqual(Object.keys(index).sort(),['albums','checksum','feed']);
 const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 const files=new Set(Object.values(index.albums).map(h=>'public-albums/'+h+'.json'));
+// Pages uses a sparse checkout with the JSON manifest and all album files.
+assert.deepEqual(JSON.parse(fs.readFileSync('public-albums/index.json','utf8')),index,'Homepage and album manifest differ');
+const unused=fs.readdirSync('public-albums').filter(name=>name.endsWith('.json')&&name!=='index.json'&&!files.has('public-albums/'+name));
+if(unused.length)console.warn('Review unreferenced album files before release',unused);
 const document={createElement:()=>({}),head:{append(node){assert.ok(!node.src)}}};
 const base='https://d1sv1htalr3poi.cloudfront.net/photos/v1/';
 const stages=process.argv.includes('--stage'),live=process.argv.includes('--live');

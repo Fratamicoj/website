@@ -4,6 +4,10 @@ const vm=require('node:vm');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const metadata=JSON.parse(fs.readFileSync(path.join(root,'data/editorial-stories.json'),'utf8'));
+const homepage=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const embedded=homepage.split('<script id="editorialFeed" type="application/json">')[1];
+assert.ok(embedded,'Missing published editorial feed');
+assert.deepEqual(JSON.parse(embedded.split('</script>')[0]),metadata,'Rebuild the homepage with the reviewed stories');
 const feed={textContent:JSON.stringify(metadata)};
 const escape=s=>String(s).replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';');
 const rows=[

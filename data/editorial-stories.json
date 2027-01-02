@@ -1,0 +1,708 @@
+{
+  "schema": 1,
+  "sources": [
+    {
+      "id": "letter-2026",
+      "year": 2026,
+      "subject": "Christmas Greetings",
+      "sent": "Dec 27, 2026",
+      "format": "Email text"
+    },
+    {
+      "id": "letter-2025",
+      "year": 2025,
+      "subject": "Greetings from the Fratamicos",
+      "sent": "Jan 5, 2026 (Pacific)",
+      "format": "Email links to a year-in-review film; no trip descriptions in body"
+    },
+    {
+      "id": "letter-2024",
+      "year": 2024,
+      "subject": "Christmas and New Years Greetings from the Fratamicos",
+      "sent": "Jan 5, 2025",
+      "format": "Email text; lists three trip films. East Africa travelers and destinations confirmed by family."
+    },
+    {
+      "id": "letter-2023",
+      "year": 2023,
+      "subject": "Merry Christmas from the Fratamicos",
+      "sent": "Dec 20, 2023 (Pacific)",
+      "format": "Christmas 2023.pdf"
+    },
+    {
+      "id": "letter-2022",
+      "year": 2022,
+      "subject": "Merry Christmas from the Fratamico family",
+      "sent": "Dec 24, 2022",
+      "format": "Christmas 2022.pdf"
+    },
+    {
+      "id": "letter-2021",
+      "year": 2021,
+      "subject": "Re: Christmas card-letter for review",
+      "sent": "Dec 8, 2021 (Pacific)",
+      "format": "Christmas 2021.pdf — updated review copy; no separately sent final located"
+    },
+    {
+      "id": "letter-2020",
+      "year": 2020,
+      "subject": "Christmas Greetings",
+      "sent": "Dec 20, 2020 (Pacific)",
+      "format": "2020 Christmas Fratamico.pdf"
+    },
+    {
+      "id": "letter-2019",
+      "year": 2019,
+      "subject": "Christmas Greetings from the Fratamicos",
+      "sent": "Dec 24, 2019",
+      "format": "2019 Christmas Fratamico.pdf — header says 2018 in error; body and email date identify the 2019 account"
+    },
+    {
+      "id": "letter-2018",
+      "year": 2018,
+      "subject": "Merry Christmas from the Fratamico's",
+      "sent": "Dec 22, 2018 (Pacific)",
+      "format": "2018 Christmas Fratamico.pdf"
+    },
+    {
+      "id": "letter-2017",
+      "year": 2017,
+      "subject": "Merry Christmas from the Fratamico Family",
+      "sent": "Dec 22, 2017 (Pacific)",
+      "format": "Fratamico 2017 Christmas.pdf"
+    },
+    {
+      "id": "letter-2014",
+      "year": 2014,
+      "subject": "Fratamico 2014 Christmas letter",
+      "sent": "Jan 1, 2015 (Pacific)",
+      "format": "2014 Christmas Fratamico.pdf"
+    },
+    {
+      "id": "letter-2013",
+      "year": 2013,
+      "subject": "Fratamico 2013 Christmas Letter",
+      "sent": "Dec 28, 2013 (Pacific)",
+      "format": "Fratamico 2013 Christmas.pdf"
+    }
+  ],
+  "trips": [
+    {
+      "title": "Cycling the Canary Islands",
+      "month": "2026-04",
+      "aliases": [
+        "Canary Islands"
+      ],
+      "intro": "We took our tandem to the Canary Islands in April. The cycling was wonderful, although the weather occasionally turned it into what we call “type 2 fun.”",
+      "source": "letter-2026"
+    },
+    {
+      "title": "Cycling Central Europe",
+      "month": "2026-09",
+      "aliases": [
+        "Central Europe"
+      ],
+      "intro": "We planned to cycle along the Rhine, but low river levels sent us to the Danube instead. A change of rivers made for quite a different September tandem adventure.",
+      "source": "letter-2026"
+    },
+    {
+      "title": "Cycling the Ohio to Erie Trail",
+      "month": "2026-09",
+      "aliases": [
+        "Ohio to Lake Erie"
+      ],
+      "intro": "Six tandem couples, including us, crossed Ohio on the Ohio to Erie Trail in September and October.",
+      "source": "letter-2026"
+    },
+    {
+      "title": "Cycling Across America",
+      "month": "2026-06",
+      "aliases": [
+        "Across America"
+      ],
+      "intro": "John fulfilled a long-held dream by riding 3,800 miles from Yorktown, Virginia, to San Francisco for a multiple sclerosis charity event. He discovered the country at bicycle speed, through local cafés, diners, and churches, and took part in service projects for people living with MS. Family and friends met him along the way in six states.",
+      "source": "letter-2026"
+    },
+    {
+      "title": "Mammoth Lakes",
+      "scope": "overview",
+      "intro": "We joined Mammoth Mountain’s host program in 2025 to meet other active, sociable people and spend even more time on the slopes. In 2026, we also became volunteer naturalists with the U.S. Forest Service, leading snowshoe tours about the area’s trees, volcanic geology, and mining history.",
+      "source": "letter-2026"
+    },
+    {
+      "title": "Hiking the Tour du Mont Blanc",
+      "month": "2024-07",
+      "aliases": [
+        "Tour du Mont Blanc"
+      ],
+      "intro": "In 2024, we hiked parts of the Tour du Mont Blanc, the trail that circles the Mont Blanc massif.",
+      "source": "letter-2024"
+    },
+    {
+      "title": "East Africa",
+      "month": "2024-05",
+      "intro": "Susan enjoyed a trip to Rwanda and Kenya with Lauren in 2024.",
+      "source": "letter-2024"
+    },
+    {
+      "title": "Cycling Corsica",
+      "month": "2024-07",
+      "aliases": [
+        "Corsica"
+      ],
+      "intro": "We cycled in Corsica during our 2024 Mediterranean adventure, which also took us to the French Riviera.",
+      "source": "letter-2024"
+    },
+    {
+      "title": "The French Riviera",
+      "month": "2024-07",
+      "intro": "We explored the French Riviera and visited Corsica on our Mediterranean adventure in 2024.",
+      "source": "letter-2024"
+    },
+    {
+      "title": "Cycling Prince Edward Island",
+      "month": "2023-06",
+      "aliases": [
+        "Prince Edward Island"
+      ],
+      "intro": "We explored Prince Edward Island by bicycle. Traveling at bicycle speed is just right for us: slow enough to appreciate the countryside and meet people along the way.",
+      "source": "letter-2023"
+    },
+    {
+      "title": "Cycling the California Coast",
+      "month": "2023-09",
+      "aliases": [
+        "California coast"
+      ],
+      "intro": "We rode from San Francisco to San Diego in the early fall, rediscovering the beauty of the California coast.",
+      "source": "letter-2023"
+    },
+    {
+      "title": "Cycling Australia & Tasmania",
+      "month": "2022-11",
+      "aliases": [
+        "Australia & Tasmania"
+      ],
+      "intro": "After climbing the Sydney Harbour Bridge on a windy day, we spent most of our Australian cycling trip in Tasmania. The rural roads were excellent, but the tandem was almost always climbing or descending. We spotted kangaroos, wallabies, Tasmanian devils, echidnas, and platypuses.",
+      "source": "letter-2022"
+    },
+    {
+      "title": "Cycling Morocco",
+      "month": "2022-10",
+      "aliases": [
+        "Morocco"
+      ],
+      "intro": "We explored the medina in Fez before cycling through southern Morocco. Children came out to high-five us, and some rode alongside us. We stayed in traditional riads and camps, including one we reached by camel.",
+      "source": "letter-2022"
+    },
+    {
+      "title": "Cycling Along the Mississippi",
+      "month": "2022-03",
+      "aliases": [
+        "Down the Mississippi"
+      ],
+      "intro": "We traveled from Memphis toward New Orleans on a riverboat chartered for cyclists. Each day, we rode through the countryside, visited historic sites, and caught up with the boat farther downriver. A jazz concert at Preservation Hall capped our trip in New Orleans.",
+      "source": "letter-2022"
+    },
+    {
+      "title": "Hiking Utah in Winter",
+      "month": "2022-01",
+      "aliases": [
+        "Utah in winter"
+      ],
+      "intro": "We visited Utah’s five national parks in the off-season and enjoyed quieter trails. In Zion, we rented waterproof bibs and canyoneering boots to hike the Virgin River through the Narrows.",
+      "source": "letter-2022"
+    },
+    {
+      "title": "Cycling the Adriatic Coast",
+      "month": "2021-09",
+      "aliases": [
+        "The Adriatic coast"
+      ],
+      "intro": "We explored Croatia and Montenegro by bicycle from a ship chartered for cyclists. The climbs rewarded us with views of clear blue water. After three days docked in Venice, we visited Padua and continued south along Italy’s Adriatic coast toward Puglia.",
+      "source": "letter-2021"
+    },
+    {
+      "title": "Cycling from Pittsburgh to the Potomac",
+      "month": "2021-05",
+      "aliases": [
+        "Pittsburgh to the Atlantic"
+      ],
+      "intro": "We checked another ride off our bucket list: Pittsburgh to Washington, D.C., via the Great Allegheny Passage and C&O Canal towpath. With changes of clothes in our panniers, we stayed in bed-and-breakfasts and discovered the route’s railway and canal history.",
+      "source": "letter-2021"
+    },
+    {
+      "title": "Hiking Hawaiʻi",
+      "month": "2021-06",
+      "aliases": [
+        "Hawaiʻi"
+      ],
+      "intro": "We spent two weeks hiking the Big Island, Oʻahu, and Kauaʻi. The varied landscapes of Hawaiʻi Volcanoes National Park and our hike along the Nā Pali Coast were highlights.",
+      "source": "letter-2021"
+    },
+    {
+      "title": "Cycling Southern Arizona",
+      "month": "2021-03",
+      "aliases": [
+        "Southern Arizona"
+      ],
+      "intro": "After a winter of pandemic restrictions, we started making up for lost time with a March cycling tour around Tucson.",
+      "source": "letter-2021"
+    },
+    {
+      "title": "City to Shore",
+      "year": 2021,
+      "intro": "We kicked off our fall cycling adventures in New Jersey with the two-day Bike MS City to Shore fundraiser, riding with family and our cycling team.",
+      "source": "letter-2021"
+    },
+    {
+      "title": "Hiking the Southwest",
+      "month": "2020-10",
+      "aliases": [
+        "The Southwest"
+      ],
+      "intro": "Our big adventure of 2020 was a road trip through Arizona, New Mexico, and western Texas. We explored Saguaro, White Sands, Carlsbad Caverns, Guadalupe Mountains, and Big Bend national parks. November brought mild weather and fewer crowds.",
+      "source": "letter-2020"
+    },
+    {
+      "title": "Cycling New Zealand",
+      "month": "2019-11",
+      "aliases": [
+        "New Zealand"
+      ],
+      "intro": "We explored New Zealand by bicycle from a small ship, disembarking each day at a different port, sometimes right onto a beach. The lush countryside and mountains came with plenty of hill climbing and occasional rain.",
+      "source": "letter-2019"
+    },
+    {
+      "title": "California Coast Classic",
+      "month": "2019-09",
+      "intro": "We rode the California Coast Classic for the Arthritis Foundation from San Francisco to Los Angeles, passing through Monterey, Pebble Beach, and Big Sur. Then we continued on our own to the Mexican border.",
+      "source": "letter-2019"
+    },
+    {
+      "title": "Cycling Michigan",
+      "month": "2019-08",
+      "aliases": [
+        "Michigan by bike"
+      ],
+      "intro": "After the Empire State Ride, we spent time with family in Michigan. Five others joined us for a 150-mile crossing of the state in a single day.",
+      "source": "letter-2019"
+    },
+    {
+      "title": "Empire State Ride",
+      "year": 2019,
+      "intro": "We took on a weeklong charity ride for Roswell Park Cancer Center, cycling from Manhattan through the Hudson River Valley and central New York to Niagara Falls.",
+      "source": "letter-2019"
+    },
+    {
+      "title": "Cycling from Berlin to Mělník",
+      "month": "2018-09",
+      "aliases": [
+        "Berlin to Mělník"
+      ],
+      "intro": "To celebrate John’s retirement, we bought a new tandem and took it to Europe. Our first leg followed the Elbe from Berlin toward Prague, with stops in Potsdam, Wittenberg, Dresden, and Prague.",
+      "source": "letter-2018"
+    },
+    {
+      "title": "Cycling Corsica",
+      "month": "2018-10",
+      "aliases": [
+        "Corsica"
+      ],
+      "intro": "We explored Corsica’s hilly roads on our new tandem. Our standout ride took us from Porto through the Calanche de Piana, where red granite cliffs plunge toward the Mediterranean.",
+      "source": "letter-2018"
+    },
+    {
+      "title": "Cycling the French Riviera",
+      "month": "2018-10",
+      "aliases": [
+        "The French Riviera"
+      ],
+      "intro": "From Nice, we climbed thousands of feet to the Col de la Madone, enjoyed the panoramic views, and returned through Monaco. It was part of a month of cycling in Europe celebrating John’s retirement.",
+      "source": "letter-2018"
+    },
+    {
+      "title": "Cycling Sicily & Calabria",
+      "month": "2018-10",
+      "aliases": [
+        "Sicily & Calabria"
+      ],
+      "intro": "Between hilly rides in Sicily, we explored the Valley of the Temples, hiked Mount Etna, and toured Taormina. The cheese, sausage, and almond granita were memorable, too.",
+      "source": "letter-2018"
+    },
+    {
+      "title": "Alaska to Vancouver",
+      "year": 2018,
+      "intro": "Our long-awaited Alaska trip took us above the Arctic Circle, along part of the Chilkoot Trail, and close to glaciers by boat. We also caught a glimpse of Denali.",
+      "source": "letter-2018"
+    },
+    {
+      "title": "California Coast Classic",
+      "month": "2017-09",
+      "intro": "We fulfilled a shared bucket-list goal by riding our tandem 565 miles from San Francisco to Los Angeles in seven and a half days for the Arthritis Foundation. We had already ridden 3,000 miles together in training.",
+      "source": "letter-2017"
+    },
+    {
+      "title": "Cycling Normandy & Paris",
+      "month": "2017-07",
+      "aliases": [
+        "Paris & Normandy"
+      ],
+      "intro": "We cycled from Normandy to Paris, using a Seine riverboat as our home base. We visited the D-Day sites and Monet’s gardens in Giverny, then rode along the Champs-Élysées before the Tour de France riders arrived for the finale.",
+      "source": "letter-2017"
+    }
+  ],
+  "years": [
+    {
+      "year": 2026,
+      "source": "letter-2026",
+      "headline": "A year of long rides and new trails",
+      "intro": "",
+      "items": [
+        {
+          "title": "3,800 miles across America",
+          "body": "John rode from Yorktown, Virginia, to San Francisco for a multiple sclerosis charity event.",
+          "trip": {
+            "title": "Cycling Across America",
+            "month": "2026-06"
+          }
+        },
+        {
+          "title": "A change of rivers",
+          "body": "We switched our September tandem trip from the Rhine to the Danube because of low water levels.",
+          "trip": {
+            "title": "Cycling Central Europe",
+            "month": "2026-09"
+          }
+        },
+        {
+          "title": "Six tandems across Ohio",
+          "body": "We crossed Ohio on the Ohio to Erie Trail with five other tandem couples.",
+          "trip": {
+            "title": "Cycling the Ohio to Erie Trail",
+            "month": "2026-09"
+          }
+        },
+        {
+          "title": "Island rides in all weather",
+          "body": "We took our tandem to the Canary Islands in April, with some challenging weather along the way.",
+          "trip": {
+            "title": "Cycling the Canary Islands",
+            "month": "2026-04"
+          }
+        },
+        {
+          "title": "A new way to explore Mammoth",
+          "body": "We became U.S. Forest Service volunteer naturalists, leading snowshoe tours about local trees, geology, and mining history.",
+          "trip": {
+            "title": "Mammoth Lakes",
+            "scope": "overview"
+          }
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "source": "letter-2025",
+      "headline": "",
+      "intro": "",
+      "items": [],
+      "films": [
+        {
+          "title": "Watch our 2025 year in review",
+          "url": "https://youtu.be/S6-fRKCyQAo"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "source": "letter-2024",
+      "headline": "Mountains, islands, and East Africa",
+      "intro": "",
+      "items": [
+        {
+          "title": "An East African adventure",
+          "body": "Susan enjoyed a trip to Rwanda and Kenya with Lauren.",
+          "trip": {
+            "title": "East Africa",
+            "month": "2024-05"
+          }
+        },
+        {
+          "title": "The Mont Blanc circuit",
+          "body": "We hiked parts of the Tour du Mont Blanc.",
+          "trip": {
+            "title": "Hiking the Tour du Mont Blanc",
+            "month": "2024-07"
+          }
+        },
+        {
+          "title": "The French Riviera and Corsica",
+          "body": "We explored the French Riviera and cycled in Corsica.",
+          "trip": {
+            "title": "Cycling Corsica",
+            "month": "2024-07"
+          }
+        }
+      ],
+      "films": [
+        {
+          "title": "Watch our 2024 year in review",
+          "url": "https://drive.google.com/file/d/10BGUzwD3HBGSjYa8GpQxbWoVzP4hkOmx/view?usp=sharing"
+        }
+      ]
+    },
+    {
+      "year": 2023,
+      "source": "letter-2023",
+      "headline": "A cycling milestone, from the Southeast to the Pacific",
+      "intro": "",
+      "items": [
+        {
+          "title": "All 50 states",
+          "body": "Susan completed her goal of cycling in every U.S. state with a ride in Vermont. John ended the year at 49."
+        },
+        {
+          "title": "Wetland adventures",
+          "body": "We hiked through thigh-deep water and kayaked with alligators in the Everglades, and visited Biscayne and Congaree National Parks."
+        },
+        {
+          "title": "Back down the California coast",
+          "body": "We cycled from San Francisco to San Diego in early fall.",
+          "trip": {
+            "title": "Cycling the California Coast",
+            "month": "2023-09"
+          }
+        },
+        {
+          "title": "Atlantic islands and European rides",
+          "body": "We cycled in Prince Edward Island, Barcelona, southern Spain, and Morocco, and visited Portugal.",
+          "trip": {
+            "title": "Cycling Prince Edward Island",
+            "month": "2023-06"
+          }
+        }
+      ]
+    },
+    {
+      "year": 2022,
+      "source": "letter-2022",
+      "headline": "The year of travel",
+      "intro": "We spent nearly half the year away from home.",
+      "items": [
+        {
+          "title": "45 states and counting",
+          "body": "We added 25 states to our cycling list, including rides during a 7,000-mile road trip through 15 states."
+        },
+        {
+          "title": "Five Utah national parks",
+          "body": "We enjoyed quieter trails at Zion, Bryce Canyon, Arches, Capitol Reef, and Canyonlands.",
+          "trip": {
+            "title": "Hiking Utah in Winter",
+            "month": "2022-01"
+          }
+        },
+        {
+          "title": "Cycling the Mississippi",
+          "body": "We cycled through the countryside each day, catching up with our riverboat farther downriver.",
+          "trip": {
+            "title": "Cycling Along the Mississippi",
+            "month": "2022-03"
+          }
+        },
+        {
+          "title": "Three international cycling trips",
+          "body": "We cycled past Norway’s fjords, through southern Moroccan villages, and along Tasmania’s hilly roads.",
+          "trip": {
+            "title": "Cycling Morocco",
+            "month": "2022-10"
+          }
+        }
+      ]
+    },
+    {
+      "year": 2021,
+      "source": "letter-2021",
+      "headline": "Making up for lost time",
+      "intro": "",
+      "items": [
+        {
+          "title": "Five weeks on the West Coast",
+          "body": "We hiked, cycled, and kayaked in Napa, Lassen, Crater Lake, the San Juan Islands, and the coastal redwoods."
+        },
+        {
+          "title": "From Pittsburgh to Washington",
+          "body": "We finally rode the Great Allegheny Passage and C&O Canal towpath from Pittsburgh to Washington, D.C.",
+          "trip": {
+            "title": "Cycling from Pittsburgh to the Potomac",
+            "month": "2021-05"
+          }
+        },
+        {
+          "title": "Hiking three Hawaiian islands",
+          "body": "We hiked the Big Island, Oʻahu, and Kauaʻi, including the Nā Pali Coast.",
+          "trip": {
+            "title": "Hiking Hawaiʻi",
+            "month": "2021-06"
+          }
+        },
+        {
+          "title": "An epic autumn cycling trip",
+          "body": "After Bike MS City to Shore, we explored Croatia, Montenegro, Italy, Athens, and the Greek islands by bicycle.",
+          "trip": {
+            "title": "Cycling the Adriatic Coast",
+            "month": "2021-09"
+          }
+        }
+      ]
+    },
+    {
+      "year": 2020,
+      "source": "letter-2020",
+      "headline": "A year in the saddle, close to home",
+      "intro": "Cycling and hiking helped us get outdoors during pandemic restrictions.",
+      "items": [
+        {
+          "title": "Thousands of miles on two bikes",
+          "body": "We rode about 5,000 miles on our tandem. John added more than 3,000 miles on his single bike."
+        },
+        {
+          "title": "A Southwestern road trip",
+          "body": "We explored the deserts, mountains, and river landscapes of Arizona, New Mexico, and western Texas.",
+          "trip": {
+            "title": "Hiking the Southwest",
+            "month": "2020-10"
+          }
+        }
+      ]
+    },
+    {
+      "year": 2019,
+      "source": "letter-2019",
+      "headline": "Retirement at bicycle speed",
+      "intro": "In our first full year of retirement together, we logged nearly 7,000 cycling miles.",
+      "items": [
+        {
+          "title": "Two long charity rides",
+          "body": "We rode the Empire State Ride and California Coast Classic, each over 500 miles, and raised more than $20,000 for the two causes with our supporters’ help.",
+          "trip": {
+            "title": "Empire State Ride",
+            "year": 2019
+          }
+        },
+        {
+          "title": "150 miles across Michigan in one day",
+          "body": "We crossed Michigan in a single day with family.",
+          "trip": {
+            "title": "Cycling Michigan",
+            "month": "2019-08"
+          }
+        },
+        {
+          "title": "Exploring New Zealand by bicycle",
+          "body": "We explored the country by bicycle, with a small ship taking us to a different port each day.",
+          "trip": {
+            "title": "Cycling New Zealand",
+            "month": "2019-11"
+          }
+        },
+        {
+          "title": "Giving back in San Diego",
+          "body": "John joined Susan as a trail patrol volunteer at Mission Trails Regional Park, where Susan continued leading hikes and helping at the visitor center."
+        }
+      ]
+    },
+    {
+      "year": 2018,
+      "source": "letter-2018",
+      "headline": "A new tandem and a new chapter",
+      "intro": "We celebrated John’s move into semi-retirement with a new tandem and a month of cycling in Europe.",
+      "items": [
+        {
+          "title": "Cycling along the Elbe",
+          "body": "We rode from Berlin toward Prague, through German countryside and historic cities.",
+          "trip": {
+            "title": "Cycling from Berlin to Mělník",
+            "month": "2018-09"
+          }
+        },
+        {
+          "title": "Mediterranean island rides",
+          "body": "We cycled in Corsica, Elba, and Sicily, with dramatic cliffs, hilly roads, and ancient ruins.",
+          "trip": {
+            "title": "Cycling Corsica",
+            "month": "2018-10"
+          }
+        },
+        {
+          "title": "Alaska",
+          "body": "We crossed the Arctic Circle, walked part of the Chilkoot Trail, cruised past glaciers, and caught a glimpse of Denali.",
+          "trip": {
+            "title": "Alaska to Vancouver",
+            "year": 2018
+          }
+        }
+      ]
+    },
+    {
+      "year": 2017,
+      "source": "letter-2017",
+      "headline": "Two wheels, together",
+      "intro": "Susan retired, making more time for outdoor adventures and volunteering.",
+      "items": [
+        {
+          "title": "565 miles of California coastline",
+          "body": "We rode the California Coast Classic for the Arthritis Foundation after 3,000 miles of tandem training.",
+          "trip": {
+            "title": "California Coast Classic",
+            "month": "2017-09"
+          }
+        },
+        {
+          "title": "Normandy to Paris by bike and boat",
+          "body": "We cycled from Normandy to Paris, visiting Monet’s gardens and riding the Champs-Élysées on the day the Tour de France finished.",
+          "trip": {
+            "title": "Cycling Normandy & Paris",
+            "month": "2017-07"
+          }
+        },
+        {
+          "title": "Nature walks in San Diego",
+          "body": "After 66 hours of training, Susan began volunteering as a nature trail guide at Mission Trails Regional Park."
+        }
+      ]
+    },
+    {
+      "year": 2014,
+      "source": "letter-2014",
+      "headline": "From the Carolinas to Antarctica",
+      "intro": "",
+      "items": [
+        {
+          "title": "Antarctica",
+          "body": "We hiked, snowshoed, skied, and explored by Zodiac among glaciers, mountains, penguins, and seals. We even took a polar plunge in 34°F water."
+        },
+        {
+          "title": "The Carolinas",
+          "body": "We gathered with family in the Smoky Mountains near Asheville and on the coast near Charleston."
+        }
+      ]
+    },
+    {
+      "year": 2013,
+      "source": "letter-2013",
+      "headline": "Michigan by foot and paddle",
+      "intro": "",
+      "items": [
+        {
+          "title": "A five-mile bridge walk",
+          "body": "We joined around 60 family members for a walk across the Mackinac Bridge to celebrate a relative’s 90th birthday."
+        },
+        {
+          "title": "A record-setting flotilla",
+          "body": "Our family paddled 14 of the 2,099 canoes and kayaks in a Guinness record-setting flotilla."
+        }
+      ]
+    }
+  ]
+}

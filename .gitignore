@@ -49,6 +49,8 @@ node_modules/
 /data/*
 !/data/README.md
 !/data/stories.json
+!/data/editorial-stories.json
+!/data/adventure-stories.md
 !/data/activity-corrections.csv
 !/data/adventure-titles.csv
 !/data/adventure-groups.csv

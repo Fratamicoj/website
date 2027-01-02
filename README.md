@@ -2,6 +2,37 @@
 
 [Open the website](https://fratamicoadventures.com/) · [Project decisions](PROJECT.md) · [Import folders](data/README.md) · [Release guide](scripts/PHOTO_RELEASE.md)
 
+## First checkout
+
+Use a Mac with Git, Xcode command line tools, Python 3.9+, and Node 18+. From the folder that will contain both `website` and `TravelLibrary`, run the clone command once.
+
+```sh
+git clone https://github.com/Fratamicoj/website.git
+cd website
+```
+
+In an existing checkout, start at the repository root. Check for work in progress before syncing.
+
+```sh
+git status --short --branch
+git remote -v
+git fetch origin
+git rev-list --left-right --count HEAD...origin/main
+```
+
+The counts are local-only, then remote-only commits. On clean `main`, use `git pull --ff-only origin main` to catch up. If both counts are positive, review both histories and reconcile the source changes before rebuilding. Never force-push over another person's work.
+
+**To preview exactly what Pages serves**, run these commands from the repository root. Open [the preview](http://127.0.0.1:8000/) and stop with Control-C. This serves only the prepared site on this computer.
+
+```sh
+preview=$(mktemp -d) &&
+cp index.html "$preview/" &&
+cp -R public-albums "$preview/" &&
+/usr/bin/python3 -m http.server 8000 --bind 127.0.0.1 --directory "$preview"
+```
+
+**To rebuild**, restore the family's backed-up `../TravelLibrary/` including its rules, and the matching private `private/photo-plan/verified.json` from the publishing Mac. Keep the existing `public-albums/index.json` with its album files. For gallery work restore private cover choices, About us originals, and valid source albums as described in the [release guide](scripts/PHOTO_RELEASE.md). Set up personal sign-ins locally. GitHub access, Strava authorization, and AWS access are separate. A clone alone can run the public tests without any of them.
+
 ## Monthly refresh on the Mac
 
 Use the checkout beside the family’s `TravelLibrary`. A fresh clone contains the public site and 200 original watch recordings. Restore the private library and its CSV rules from backup before rebuilding.
@@ -13,30 +44,55 @@ Use the checkout beside the family’s `TravelLibrary`. A fresh clone contains t
 | Rebuild locally | `./Process.command` | Imports the files, combines shared outings, applies place and trip rules, matches media, and opens the permanent preview. |
 | Review | Open `../TravelLibrary/Library.html` | Check [visits](../TravelLibrary/Catalog/Visits.csv) and [exceptions](../TravelLibrary/Catalog/Review.csv). Adjust the rules and run Process again. |
 
+For a single FIT, GPX, or TCX file, use `../TravelLibrary/Tracks/dad/strava/` for John or `../TravelLibrary/Tracks/mom/strava/` for Susan. Skip Fetch when importing offline. Keep older exports, use distinct batch names, and preserve modification times. Run Process and check the expected dates, titles, route count, and shared photos before proceeding.
+
+**Publishing a new trip takes a separate step.** Process refreshes the permanent collection. The hosted galleries use a verified album snapshot. With both private journals current, run `./Adventures.command` and check the new trip in the combined preview. If sessions expired, consult [Strava setup](scripts/STRAVA.md) and refresh both accounts. If the trip or previous galleries are missing, resolve that before releasing. Follow [photo and route publication](scripts/PHOTO_RELEASE.md) including `--videos --routes` to replace the snapshot. Reusing the old receipt alone keeps the old albums.
+
 The list check needs both profiles connected in [Journal.command](Journal.command). It only reports counts. It cannot request a full account archive, detect every edit to an existing post, or verify media availability. Export each account separately for durable originals, including for title and photo changes. The import works offline without sign-in. Neither command publishes anything.
 
 For the combined temporary preview, run `./Adventures.command`. For the East Africa film, use `./PreviewHighlights.command` and leave Terminal open. See [the script guide](scripts/README.md) for individual stages, [the private reader](scripts/STRAVA.md) for setup, and [the project guide](PROJECT.md) for trip naming, galleries, and map behavior.
 
 ## Updating the site
 
-Use macOS, Python 3.9+, Node 18+, and Xcode command line tools. Edit the templates under `src/`. The importer lives in `scripts/`, grouping logic in `processing/`, and shared rules in `data/`.
+| Change | Edit first |
+| --- | --- |
+| Layout, interactions, and maps | Templates, CSS, and JavaScript in `src/`. See `build.cjs` and `processing/destinations.py` for assembly. |
+| Year highlights and trip introductions | `data/editorial-stories.json` and its companion `data/adventure-stories.md` |
+| Recurring stories and films | `data/stories.json` and `src/highlights.json` |
+| Trip names, grouping, and sport corrections | [Data rules](data/README.md#editing-the-journal) and [grouping decisions](PROJECT.md#reviewing-adventure-ideas). Refresh affected albums. |
 
-1. Review the private preview and run the checks below. Use the [photo and video release](scripts/PHOTO_RELEASE.md) for new galleries. For layout changes with the same media, run `/usr/bin/python3 -B scripts/build_site.py --index-photos` with the verified receipt. Pages rejects a maps-only build.
-2. Check `index.html` and `public-albums/` together over HTTP, inspect the exact Git diff, stage only the intended files, and commit. Keep `private/`, `pics/`, personal exports, and local media out of Git.
-3. Push the reviewed commit to `main`. Check [Pages](https://github.com/Fratamicoj/website/actions/workflows/pages.yml) and compare [the live homepage](https://fratamicoadventures.com/) with the new file. The workflow deploys `index.html` and the referenced route JSON in `public-albums/`.
+For layout or copy changes with unchanged galleries, run `/usr/bin/python3 -B scripts/build_site.py --index-photos` on the prepared Mac. This also regenerates `examples/demo.html`, the private reader's template. Running `node build.cjs` alone updates only that template. A plain Python site build omits the gallery. Never publish it over the family site.
 
 ## Verification
 
+Run from the root. The local loader test uses private albums only when available. The public album test checks files against the homepage and reports unused JSON. Review those paths against the new manifest and previous release before removing obsolete copies.
+
 ```sh
-/usr/bin/python3 -B -m unittest -q
-node build.cjs --check
-for suite in about adventures heatmap highlights local maps photo_ui public; do
-  node "tests/test_${suite}.cjs" || break
-done
-git diff --check
+(
+  set -e
+  /usr/bin/python3 -B -m unittest -q
+  node build.cjs --check
+  for suite in about adventures editorial_stories heatmap highlights local maps photo_ui public_albums; do
+    node "tests/test_${suite}.cjs"
+  done
+  node tests/test_public.cjs index.html --index-photos
+  node tests/test_photo_delivery.cjs index.html --videos
+  git diff --check
+)
 ```
 
-The local test checks the combined albums while their manifest is valid. For a public photo release, also run the separate [delivery checks](scripts/PHOTO_RELEASE.md).
+## GitHub Pages
+
+The [workflow](.github/workflows/pages.yml) deploys prepared files on pushes to `main`. It does not run the importer or upload media. Keep Settings → Pages configured for GitHub Actions and `fratamicoadventures.com`. The publishing account needs write access to [Fratamicoj/website](https://github.com/Fratamicoj/website). If direct pushes are restricted, merge a reviewed pull request into main.
+
+1. Preview the changed pages, update PROJECT.md, and run verification. Use `git status --short` and stage explicit paths with `git add --` followed by those paths. Include changed source, tests, documentation, regenerated template, homepage, and affected album files as applicable. Keep account exports, local photos, receipts, and credentials private.
+2. Review `git diff --cached --stat`, `git diff --cached`, and `git diff --cached --check`. Commit with a descriptive message. Fetch again and review `git log --oneline origin/main..HEAD`. When authorized to publish from synchronized main, run `git push origin main`.
+3. Check [Publish travel journal](https://github.com/Fratamicoj/website/actions/workflows/pages.yml) for that commit. After success, run both checks below and open the affected links on [the live site](https://fratamicoadventures.com/). If a release breaks the site, follow the [rollback instructions](scripts/PHOTO_RELEASE.md#build-and-release).
+
+```sh
+node tests/test_photo_delivery.cjs index.html --videos --live
+node tests/test_public_albums.cjs --live
+```
 
 ## Homepage and maps
 
