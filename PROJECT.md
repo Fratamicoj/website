@@ -6,7 +6,7 @@ Fratamico Adventures is a family album. A whole trip can have one map and galler
 
 ## Where things stand
 
-The last project review was December 31, 2026. The project lives in [Fratamicoj/website](https://github.com/Fratamicoj/website). On the Mac, `website/` and `TravelLibrary/` are siblings. The links into the library work locally.
+The last project review was January 1, 2027. The project lives in [Fratamicoj/website](https://github.com/Fratamicoj/website). On the Mac, `website/` and `TravelLibrary/` are siblings. The links into the library work locally.
 
 | Open | What it shows |
 | --- | --- |
@@ -29,7 +29,7 @@ Seasonal maps retain activity filters and [distinct icons](src/icons.js). The ad
 
 <!-- family-summary:start -->
 
-**6 homepage cards** · **125 mapped outings** across **27 visits** from September 2025 to December 2026.
+**133 homepage cards** · 6 with recorded routes and 127 with location maps · **125 mapped outings** across **27 visits** from September 2025 to December 2026.
 
 - **Recording files** — 200 total, 73 without a usable GPS path, 1 grouped with another recording, and 1 held for review.
 - **Photos and videos** — 0 linked to outings and 0 unassigned.
@@ -72,6 +72,7 @@ Seasonal maps retain activity filters and [distinct icons](src/icons.js). The ad
 ## How the family wants to tell the stories
 
 - **Tandem logo.** The family chose D, with Susan riding behind John. Her short hair sweeps back. The header, footer, and destinations share [the two riders](src/tandem.svg). The [favicon](src/favicon.svg) uses thicker lines at 16 pixels. Both SVGs are embedded in the HTML. Keep option A, the bike from Sydney, as an alternate [logo](src/alternates/tandem-a.svg) and [favicon](src/alternates/tandem-a-favicon.svg).
+- **Published trip links** still open the original 27 mapped visits. The named adventures for Bastrop & Austin, Bogotá, and Paso Robles accept both the old recording links and the new album links. Check these links in the public page and local preview when revising the grouping rules.
 - **Use John and Susan** in stories, album titles, links, and journal headings. Keep the existing import folders and Strava profile IDs unchanged. Preserve original captions and recorded activity titles.
 - **The homepage features adventures.** Open each trip from the globe or the photo grid. **All visits** connects related dates. Recurring places have their own stories and seasons. Select the nearest dot or use the arrows to reach trips at the same point.
 - **The timeline follows the gallery.** Click a year or drag along the left edge of the gallery on a computer. On a phone, swipe across the years and tap one. A coral dot marks the current year. Each year starts with a large cover on phones, followed by smaller photos and titles.
@@ -123,7 +124,7 @@ The January 1 offline check covered 133 adventures, 130 covers, and 13,784 photo
 
 ## Next work
 
-The integration rehearsal includes the tandem, John and Susan, the About us collage, timeline history, route styling, and photo switch. The generated page in this snapshot has maps only. Before publishing, compare the current GitHub branches, review the final changes, and rebuild with verified photos for the photo release. Check gallery returns and the map switch on a phone and a computer.
+The integration rehearsal includes the tandem, John and Susan, the About us collage, timeline history, route styling, and photo switch. It reconciles the routes release with 127 additional map pins. The 27 published visits retain their original routes and support existing links. The generated page in this snapshot has maps only. Before publishing, compare the current GitHub branches, review the final changes, and rebuild with verified photos for the photo release. Check gallery returns, existing visit links, and the map switch on a phone and a computer.
 
 Verify that the About us panel uses the album cover until the three verified images are available.
 

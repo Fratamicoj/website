@@ -46,7 +46,7 @@ async function useLocalAlbums(){
  }
  const raw=library.feed;
  const full=raw.map(fromFeed);
- const previous=location.hash.startsWith('#trip/')&&data.find(t=>t.id===location.hash.slice(6));
+ const previous=tripForHash(location.hash);
  const match=previous&&full.find(t=>t.title===previous.title&&(!previous.destination||
    t.date.slice(0,7)===previous.date.slice(0,7)));
  if(match){

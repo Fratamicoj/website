@@ -113,6 +113,19 @@ function tripIndex(){
  for(const [key,group] of collections)if(group.returns.length<2)collections.delete(key);
  return chapters
 }
+// These published links used the first recording before the trips had fixed names.
+function tripForHash(hash){
+ if(!hash.startsWith('#trip/'))return null;
+ const id=hash.slice(6);
+ const trip=data.find(t=>encodeURIComponent(t.id)===id);
+ if(trip)return trip;
+ const alias={
+  'family-visit-33d4e65efb07ecaa':'family-visit-a41ec84bda24043a', // Bastrop & Austin
+  'family-visit-e8cd267688008c12':'family-visit-c9c624686f778c53', // Bogotá
+  'family-visit-5f5f1c027baee5d7':'family-visit-c52a581d29efffb1'  // Paso Robles
+ }[id];
+ return alias?data.find(t=>t.id===alias):null
+}
 function returnGroups(){tripIndex();return [...collections.values()]}
 function collectionFor(t){tripIndex();return collections.get(t.destination)}
 const chapterIndex=t=>tripIndex().findIndex(c=>c===t||c.visits?.includes(t)||t.returns?.includes(c));

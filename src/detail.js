@@ -423,7 +423,7 @@ function navigate(scroll=true){
   const group=returnGroups().find(t=>visitsHash(t)===location.hash);
   if(group){showVisits(group);return}
  }
- let id=location.hash.slice(6),t=location.hash.startsWith('#trip/')?data.find(a=>encodeURIComponent(a.id)===id):null;
+ const t=tripForHash(location.hash);
  for(const d of $all('dialog[open]'))d.close();
  const atTrips=location.hash==='#trips';
  $('goMap').classList.toggle('active',!t&&!atTrips);$('goTrips').classList.toggle('active',!!t||atTrips);

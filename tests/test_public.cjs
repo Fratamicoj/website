@@ -13,6 +13,9 @@ const images = readFeed(html,'photoFeed');
 // Site labels are ours. Authored captions and activity titles are verbatim.
 const chrome=html.replace(/<script id="photoFeed" type="application\/json">[\s\S]*?<\/script>/,'');
 assert.doesNotMatch(chrome,/strava/i);
+assert.ok(chrome.includes('Where we <i>went</i>') && chrome.includes('Fit all routes'));
+assert.ok(chrome.includes('See adventure') && chrome.includes('See adventures'));
+assert.doesNotMatch(chrome,/Open album|>Stories</i);
 if(process.argv.includes('--maps-only'))assert.deepEqual(images,[]);
 if(process.argv.includes('--index-photos'))assert.ok(Object.keys(images.cards).length>0);
 assert.ok(visits.length, 'The family homepage must contain mapped visits.');
@@ -57,6 +60,14 @@ for (const visit of visits) {
   }
 }
 const authored=readFeed(html,'mapFeed');
+// Test the actual link resolver bundled for Pages, including old bookmarks.
+const resolver=chrome.match(/function tripForHash\(hash\)\{[\s\S]*?\n\}/);
+assert.ok(resolver, 'Missing trip link resolver');
+const findTrip=new Function('data',resolver[0]+'\nreturn tripForHash')([...visits,...authored]);
+for(const t of [...visits,...authored])assert.equal(findTrip('#trip/'+t.id),t);
+for(const [id,title] of [['33d4e65efb07ecaa','Bastrop & Austin'],['e8cd267688008c12','Bogotá'],['5f5f1c027baee5d7','Paso Robles']]){
+  if(visits.some(t=>t.title===title))assert.equal(findTrip('#trip/family-visit-'+id)?.title,title);
+}
 const known=new Set(ids);
 for(const v of [...visits,...authored])assert.ok(v.region.trim(),'Each adventure needs a location.');
 for(const v of authored){
