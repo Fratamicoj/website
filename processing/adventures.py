@@ -246,7 +246,7 @@ def _preview_tracks(root):
             yield kind,points,trip["title"],()
 
 
-def watch_recordings(root, rules, originals=None):
+def watch_recordings(root, rules, originals=None, plans=()):
     """The staged commands pass the current import, even before a preview is built."""
     for kind,points,name,media in (_preview_tracks(root) if originals is None else originals):
         if not points or not points[0][3]:
@@ -259,7 +259,7 @@ def watch_recordings(root, rules, originals=None):
         r = recording("watch",root,entry,points)
         if not r:
             continue
-        area = cluster.nearest_rule(r,rules)
+        area,_,_ = cluster.match_outing(r,rules,plans,r.day,start.timestamp())
         zone = area["zone"] if area else dt.timezone.utc
         yield replace(r,day=start.astimezone(zone).date(),kind=kind,watch=points,local_media=tuple(media))
 
@@ -305,26 +305,24 @@ def arrange(outings, rules, plans):
     stops = []
     for outing in outings:
         r = outing[0]
-        rule = cluster.nearest_rule(r,rules)
+        rule,_,plan = cluster.match_outing(r,rules,plans,r.day)
         if rule and rule["layout"] == "seasonal":
             name = rule["name"]
             group = named.setdefault(name,dict(title=name,section="place",region=cluster.REGIONS.get(name,name),rule=rule,items=[]))
+        elif plan:
+            group = named.setdefault(cluster.album_key(plan),dict(title=plan["title"],section=plan["section"],
+                                        region=plan["region"],destination=plan.get("destination",""),items=[]))
         else:
-            plan = cluster.adventure(r.day,r.at_fraction(.5),plans)
-            if plan:
-                group = named.setdefault(cluster.album_key(plan),dict(title=plan["title"],section=plan["section"],
-                                            region=plan["region"],destination=plan.get("destination",""),items=[]))
+            for group in reversed(stops):
+                last = group["items"][-1][0]
+                if ((r.day-last.day).days <= 3 and
+                    (dist(r.points[0],last.points[-1]) <= 15000 or
+                     dist(r.at_fraction(.5),last.at_fraction(.5)) <= 45000)):
+                    break
             else:
-                for group in reversed(stops):
-                    last = group["items"][-1][0]
-                    if ((r.day-last.day).days <= 3 and
-                        (dist(r.points[0],last.points[-1]) <= 15000 or
-                         dist(r.at_fraction(.5),last.at_fraction(.5)) <= 45000)):
-                        break
-                else:
-                    name = (rule and rule["name"]) or cluster.town(r) or "Unplaced stop"
-                    group = dict(title=name,section="review",region=cluster.REGIONS.get(name,name),items=[])
-                    stops.append(group)
+                name = (rule and rule["name"]) or cluster.town(r) or "Unplaced stop"
+                group = dict(title=name,section="review",region=cluster.REGIONS.get(name,name),items=[])
+                stops.append(group)
         group["items"].append(outing)
     for g in [*named.values(),*stops]:
         g["items"].sort(key=lambda o:o[0].day)
@@ -438,7 +436,7 @@ def catalog(root, sessions, originals=None, *, review_path=None):
     skipped["paired"] = len(rows)-len(outings)
     n = len(outings)
     skipped["watch_used"],skipped["watch_review"] = attach_watch(
-        outings,watch_recordings(root,rules,originals),rows)
+        outings,watch_recordings(root,rules,originals,plans),rows)
     skipped["watch_added"] = len(outings)-n
     outings.sort(key=lambda o:o[0].day)
     groups = sorted(arrange(outings,rules,plans),key=lambda g:g["items"][-1][0].day,reverse=True)

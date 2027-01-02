@@ -82,9 +82,8 @@ let wide=false, searching=false;
 const displayCover=t=>t.demo&&t.id==='corsica'?asset('cover'):heroSrc(t);
 const lead=(t)=>`<span class="dash"></span>${[t.region,t.season,shortDate(t)].filter(Boolean).map(esc).join('<i></i>')}`;
 const travelStats=t=>[[t.kind,routeCount(t)],['route',fmtMile(t,1)],['photos',mediaCount(t)]].map(([glyph,s])=>`<span class="stat">${icon(glyph)}${s}</span>`).join('');
-// The globe and carousel show every trip. Only seasonal story pages have
-// one pin per place. Return visits stay together in a separate collection.
-let indexedSource,chapters,collections,albumNames,publishedMaps;
+// Keep the full dated index for links, including every member of a collection.
+let indexedSource,chapters,dated,collections,albumNames,publishedMaps;
 function tripIndex(){
  if(indexedSource===data)return chapters;
  indexedSource=data;
@@ -97,7 +96,7 @@ function tripIndex(){
    chapters.push(visit);
    if(!visit.destination)continue;
    const key=visit.destination;
-   if(!collections.has(key))collections.set(key,{...visit,title:key,returns:[]});
+   if(!collections.has(key))collections.set(key,{...visit,id:'visits:'+key,title:key,returns:[]});
    const group=collections.get(key);
    group.returns.push(visit);
    if(!group.cover&&visit.cover)group.cover=visit.cover;
@@ -112,15 +111,22 @@ function tripIndex(){
   if(!chapter.cover&&visit.cover)chapter.cover=visit.cover
  }
  for(const [key,group] of collections)if(group.returns.length<2)collections.delete(key);
+ dated=chapters;
+ chapters=dated.flatMap(t=>{
+  const group=collections.get(t.destination);
+  if(!group)return [t];
+  return group.returns[0]===t?[group]:[]
+ });
  return chapters
 }
+function datedTrips(){tripIndex();return dated}
 // Public links describe the album. Only the loader needs the current import's ID.
 function albumSlug(text){
  return text.normalize('NFKD').toLowerCase().replace(/\p{M}/gu,'')
   .replace(/[’'ʻ]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'adventure'
 }
 function albumLinks(){
- const trips=tripIndex();
+ const trips=datedTrips();
  if(albumNames)return albumNames;
  const names=new Map(),ids=new Map();
  function add(id,base){
@@ -185,7 +191,7 @@ function namedAlbum(hash){
  const match=hash.match(/^#(?:adventure|album|place)\/([a-z0-9_]+)$/);
  if(!match)return null;
  const id=albumLinks().ids.get(match[1]);
- return id?tripIndex().find(t=>t.id===id):null
+ return id?datedTrips().find(t=>t.id===id):null
 }
 // These published links used the first recording before the trips had fixed names.
 function tripForHash(hash,source=data){
@@ -202,10 +208,9 @@ function tripForHash(hash,source=data){
 }
 function returnGroups(){tripIndex();return [...collections.values()]}
 function collectionFor(t){tripIndex();return collections.get(t.destination)}
-const chapterIndex=t=>tripIndex().findIndex(c=>c===t||c.visits?.includes(t)||t.returns?.includes(c));
-const visitsHash=t=>'#visits/'+encodeURIComponent(t.title);
-const visitYears=t=>[...new Set([t.returns.at(-1).date.slice(0,4),(t.lastDay||t.date).slice(0,4)])].join(' – ');
-const returnInfo=t=>human(t.returns.length,'visit')+' · '+visitYears(t);
+const chapterIndex=t=>tripIndex().findIndex(c=>c===t||c.visits?.includes(t)||c.returns?.includes(t));
+const visitsHash=t=>'#visits/'+albumSlug(t.title);
+const returnInfo=t=>human(t.returns.length,'visit')+' · '+adventureYears(t);
 const visitCount=t=>human(t.visits.length,'visit');
 const chapterInfo=t=>t.visits?visitCount(t)+' · '+human(t.visits.reduce((n,v)=>n+v.tracksCount,0),'route'):routeCount(t)+' · '+fmtMile(t,1);
 function explore(t){
@@ -229,18 +234,25 @@ function changeScene(t){
  }
  $('atlas').setAttribute('data-scene',t.demo?t.id:t.lastDay||t.placeOnly?'family':'custom');
  const tier=t.title.length<=8?'':t.title.length<=11?'fitted':t.title.length<=19?'balanced':'extended';
- if(!t.lastDay&&!t.placeOnly)$('coverType').innerHTML=`<div class="coverDetails ${tier}"><div class="kicker">${lead(t)}</div><h2>${esc(t.title)}</h2><div class="stats">${travelStats(t)}</div></div>`;
+ if(!t.returns&&!t.lastDay&&!t.placeOnly)$('coverType').innerHTML=`<div class="coverDetails ${tier}"><div class="kicker">${lead(t)}</div><h2>${esc(t.title)}</h2><div class="stats">${travelStats(t)}</div></div>`;
  $('enterTrip').onclick=()=>go(t);$('playFeature').onclick=()=>viewer(t,true);
- if(t.placeOnly){
-  $('coverType').innerHTML='<div class="coverDetails '+tier+'"><div class="kicker"><span class="dash"></span>'+esc(shortDate(t)||'Places we return to')+'</div><h2>'+esc(t.title)+'</h2><div class="tripPreview">'+esc(t.region)+'</div></div>';
+ if(t.returns){
+  $('coverType').innerHTML=`<div class="coverDetails ${tier}"><div class="kicker"><span class="dash"></span>${recurring}</div><h2>${esc(t.title)}</h2><div class="tripPreview">${esc(returnInfo(t))}</div></div>`;
+  $('enterTrip').innerHTML=icon('map')+'See adventures';
+  $('enterTrip').onclick=()=>explore(t);
+  $('playFeature').innerHTML='Latest visit '+icon('next');
+  $('playFeature').onclick=()=>explore(t.returns[0])
+ }else if(t.placeOnly){
+  $('coverType').innerHTML='<div class="coverDetails '+tier+'"><div class="kicker"><span class="dash"></span>'+esc(recurring||shortDate(t)||'Places we return to')+'</div><h2>'+esc(t.title)+'</h2><div class="tripPreview">'+esc(t.region)+'</div></div>';
   $('enterTrip').innerHTML=icon('map')+'Explore place';
   $('enterTrip').onclick=()=>explore(t);
   $('playFeature').hidden=true
  }else if(t.lastDay){
   const date=recurring?adventureYears(t):shortDate({...t,date:t.lastDay});
   const preview=recentPhoto?'<img src="'+esc(recentPhoto)+'" alt="">':silhouette(t);
-  const label=t.region||'Trip journal';
-  $('coverType').innerHTML='<div class="coverDetails '+tier+'"><div class="kicker"><span class="dash"></span>'+(current===0?'Most recent':'From the journal')+' <i></i> '+esc(date)+'</div><h2>'+esc(t.title)+'</h2><div class="tripPreview">'+preview+'<span>'+esc(chapterInfo(t))+'<small>'+esc(label)+'</small></span></div></div>';
+  const kicker=recurring||(current===0?'Most recent':'From the journal')+' <i></i> '+esc(date);
+  const label=[t.region,recurring&&date].filter(Boolean).join(' · ')||'Trip journal';
+  $('coverType').innerHTML='<div class="coverDetails '+tier+'"><div class="kicker"><span class="dash"></span>'+kicker+'</div><h2>'+esc(t.title)+'</h2><div class="tripPreview">'+preview+'<span>'+esc(chapterInfo(t))+'<small>'+esc(label)+'</small></span></div></div>';
   $('enterTrip').innerHTML=icon('map')+(t.visits?'See adventures':'See adventure');
   $('enterTrip').onclick=()=>explore(t);
   if(t.visits){
@@ -250,20 +262,14 @@ function changeScene(t){
    $('playFeature').innerHTML=icon('play')+'Replay trip'
   }
  }
- if(t.albumPhotos){
+ if(!t.returns&&t.albumPhotos){
   $('enterTrip').innerHTML=icon('photos')+(t.visits?'See adventures':'See adventure');
   $('enterTrip').onclick=()=>explore(t);
   $('playFeature').hidden=false;
   $('playFeature').textContent=t.visits?'View maps':'View map';
   $('playFeature').onclick=()=>openPhotoMap(t)
  }
- globalThis.journalReview?.scene(t);
- const group=collectionFor(t);
- if(group){
-  $('playFeature').hidden=false;
-  $('playFeature').innerHTML='All '+group.returns.length+' visits '+icon('next');
-  $('playFeature').onclick=()=>explore(group)
- }
+ if(!t.returns)globalThis.journalReview?.scene(t);
  $('idx').textContent=String(current+1).padStart(2,'0');$('max').textContent=String(data.length).padStart(2,'0');
  $('pace').style.width=100*(current+1)/data.length+'%';
  $('browseTrips').hidden=data.length<2
@@ -390,9 +396,17 @@ function cards(){
  gridOrigin=null;
  $('find').hidden=$('searchbar').hidden=!searching;
  const term=searching?$('find').value.trim().toLowerCase().replace(/^biking$/,'cycling'):'';
- const visible=tripIndex().filter(c=>!term||(c.visits||[c]).some(t=>{
+ const visible=tripIndex().filter(c=>!term||(c.returns||c.visits||[c]).some(t=>{
   const s=t.summary;
-  return [t.title,t.destination,t.region,t.date,t.lastDay,t.kind,...(t.routeKinds||[]),
+  const nearby={
+   'Mammoth Lakes':'Eastern Sierra Mono County Mono Lake Lee Vining Lundy Canyon Lundy Lake Oneida Lake Bishop area Rock Creek Little Lakes Valley June Lake Convict Lake Crowley Lake McGee Creek',
+   'San Diego':'Dana Point San Clemente coast North County coast Julian area Mount Laguna Pine Valley Stonewall Peak Aguanga area Palomar Mountain Solana Beach MS Bay to Bay',
+   'Orange County Coast':'Newport Beach Irvine Laguna Beach Balboa Island',
+   'San Francisco Bay Area':'SFO Stanford Millbrae',
+   'Los Angeles':'LAX',
+   'Hiking the Southwest':'Kingsland Lake LBJ'
+  }[c.title]||'';
+  return [t.title,t.destination,t.region,nearby,t.date,t.lastDay,t.kind,...(t.routeKinds||[]),
    ...(s?.kinds||[]),...(s?.stories||[]).map(a=>a.title+' '+a.body),
    ...(s?.parts||[]).map(a=>a.year)].join(' ').toLowerCase().includes(term)
  }));
@@ -437,12 +451,15 @@ function cards(){
  function addCard(row,t,year){
   groupTrip(t);
   const b=document.createElement('button');b.className='card';
-  const stamp=t.summary?journalReview.stamp(t):t.visits?chapterInfo(t):shortDate(t);
-  const record=t.summary?journalReview.counts(t.summary):t.visits?'Seasons and maps':
+  const stamp=t.returns?adventureYears(t):t.summary?journalReview.stamp(t):t.visits?chapterInfo(t):shortDate(t);
+  const record=t.returns?human(t.returns.length,'visit'):t.summary?journalReview.counts(t.summary):t.visits?'Seasons and maps':
     t.placeOnly?'':routeCount(t)+' · '+fmtMile(t,1)+(t.media.length?' · '+mediaCount(t):'');
   if(t.visits)b.classList.add('collectionCard');
   const picture=t.cover?'<img loading="lazy" decoding="async" src="'+esc(t.cover)+'" alt="">':'';
-  b.innerHTML=`<div class="cardImg"><div class="cardArt${picture?'':' withoutPhoto'}">${picture}</div><div class="legend"><span>${esc([t.region,stamp].filter(Boolean).join(' · '))}</span><h3>${esc(t.title)}</h3>${record?'<div class="record">'+esc(record)+'</div>':''}</div></div>`;
+  const recurring=recurringLabel(t),title=`<h3>${esc(t.title)}</h3>`;
+  const info=`<span>${esc([t.region,stamp].filter(Boolean).join(' · '))}</span>`;
+  const heading=recurring?`<small class="recurring">${recurring}</small>${title}${info}`:info+title;
+  b.innerHTML=`<div class="cardImg"><div class="cardArt${picture?'':' withoutPhoto'}">${picture}</div><div class="legend">${heading}${record?'<div class="record">'+esc(record)+'</div>':''}</div></div>`;
   galleryCards.set(t.id,b);
   b.onclick=()=>{
    gridOrigin={id:t.id,hash:year&&!searching?'#adventures/'+year:'#adventures',

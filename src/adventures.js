@@ -17,7 +17,8 @@ globalThis.journalReview=(()=>{
  const explore=t=>{location.hash=t.returns?visitsHash(t):adventureHash(t.id)};
  function scene(t){
   const s=t.summary;
-  $('coverType').querySelector('.tripPreview').innerHTML=`<span>${esc(t.region)}<small>${esc(counts(s))}</small></span>`;
+  const region=[t.region,place(t)&&stamp(t)].filter(Boolean).join(' · ');
+  $('coverType').querySelector('.tripPreview').innerHTML=`<span>${esc(region)}<small>${esc(counts(s))}</small></span>`;
   $('enterTrip').innerHTML=icon('map')+(place(t)?'See adventures':'See adventure');
   $('playFeature').textContent=place(t)?'Browse seasons':'Replay';
   $('playFeature').onclick=()=>{location.hash=place(t)?seasonHash(t):'replay/'+albumName(t.id)}
@@ -149,7 +150,9 @@ globalThis.journalReview=(()=>{
  function showPlace(t,seasons,origin){
   const s=t.summary;
   const stories=s.stories.map((c,i)=>`<article>${c.cover?`<img src="${esc(c.cover)}" alt="">`:''}<div><small>${String(i+1).padStart(2,'0')}</small><h2>${esc(c.title)}</h2><p>${esc(c.body)}</p>${targets(c)}${c.id?`<a href="${adventureHash(c.id)}">${c.days} ${esc((storyLabel[c.key]||'Days').toLowerCase().replace('days',c.days===1?'day':'days'))} →</a>`:''}</div></article>`).join('');
-  panel.innerHTML=`<div class="placeHero"><img src="${esc(heroSrc(t))}" alt=""><div><a href="${galleryHash()}">← All adventures</a><small>${esc(t.region)} · ${esc(stamp(t))}</small><h1>${esc(t.title)}</h1><p>${esc(s.intro)}</p></div></div><section class="chapters">${stories}</section><section class="shelf seasonShelf">
+  panel.innerHTML=`<div class="placeHero"><img src="${esc(heroSrc(t))}" alt=""><div><a href="${galleryHash()}">← All adventures</a>
+   <small class="recurring">${recurringLabel(t)}</small><h1>${esc(t.title)}</h1>
+   <div class="placeRegion">${esc(t.region)} · ${esc(stamp(t))}</div><p>${esc(s.intro)}</p></div></div><section class="chapters">${stories}</section><section class="shelf seasonShelf">
    <div class="seasonTitle"><h2>Through the <i>seasons</i></h2><div id="seasonNames" role="group" aria-label="Season"></div></div>
    <div class="seasonLine"><div id="seasonSports" role="group" aria-label="Activity"></div><span id="seasonCount" role="status"></span></div>
    <div class="archive"><div id="seasonYears" class="yearScale" role="navigation" aria-label="Seasons by starting year" hidden></div><div id="parts"></div></div>

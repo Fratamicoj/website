@@ -531,15 +531,15 @@ function showVisits(group){
  const cards=group.returns.map(t=>{
   const href=adventureHash(t.id);
   const s=t.summary;
-  const photos=s?.photos??t.media.filter(m=>!m.video).length;
+  const photos=s?.photos??t.albumPhotos?.length??t.media.filter(m=>!m.video).length;
   const videos=s?.videos??t.media.filter(m=>m.video).length;
-  const info=t.placeOnly?t.region:[t.region,human(s?.routes??t.tracksCount,'route'),photos&&human(photos,'photo'),videos&&human(videos,'video')].filter(Boolean).join(' · ');
+  const info=[t.region,!t.placeOnly&&human(s?.routes??t.tracksCount,'route'),photos&&human(photos,'photo'),videos&&human(videos,'video')].filter(Boolean).join(' · ');
   return `<a class="visitLink" href="${esc(href)}">
     <div class="visitArt"><img alt="" loading="lazy" src="${esc(heroSrc(t))}">${!t.cover&&!t.placeOnly?silhouette(groupTrip(t)):''}<span>${icon('next')}</span></div>
     <p>${esc(visitDate(t))}</p><h2>${esc(t.title)}</h2><span>${esc(info)}</span></a>`
  }).join('');
  panel.innerHTML=`<div class="tripHero"><img alt="" src="${esc(heroSrc(group))}"><div class="heroCopy">
-  <a class="visitsBack" href="#home">${icon('prev')} World map</a>
+  <a class="visitsBack" href="${fromGallery(group)?galleryHash():'#home'}">${icon('prev')} ${fromGallery(group)?'All adventures':'World map'}</a>
   <div><div class="smallcaps">${esc([group.region,returnInfo(group)].filter(Boolean).join(' · '))}</div><h1 tabindex="-1">${esc(group.title)}</h1></div>
   </div></div><div class="visitGrid">${cards}</div>`;
  panel.hidden=false;
@@ -572,8 +572,8 @@ function navigate(scroll=true){
  }
  if(album?.visits){location.replace('#places/'+encodeURIComponent(album.title));return}
  if(location.hash.startsWith('#visits/')){
-  const group=returnGroups().find(t=>visitsHash(t)===location.hash);
-  if(group){showVisits(group);return}
+  const group=returnGroups().find(t=>visitsHash(t)===location.hash||'#visits/'+encodeURIComponent(t.title)===location.hash);
+  if(group){replaceHash(visitsHash(group));showVisits(group);return}
  }
  const map=mapPath(hash);
  const t=album||legacy||(map&&(publishedMaps?.maps.get(map[1])||albumLinks().maps.get(map[1])));

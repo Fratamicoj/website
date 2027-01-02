@@ -19,6 +19,15 @@ LAYOUTS = {"trip","seasonal","local","archive"}
 REGIONS = {"Mammoth Lakes":"California", "San Diego":"California",
            "Washington DC":"D.C. · Maryland · Virginia"}
 
+# Day trips from Mammoth follow the east side of the range. One large
+# circle around town would also capture visits to Yosemite Valley.
+MAMMOTH_DAY_TRIPS = (
+    ((38.00, -119.10), 20000),  # Mono Lake, Lee Vining and Lundy Canyon
+    ((37.45, -118.73), 13000),  # Rock Creek and Little Lakes Valley
+    ((37.36, -118.43), 22000),  # Bishop and Bishop Creek
+)
+MAMMOTH_NOTES = {"Mono Lake", "Mono County", "Eastern Sierra", "Bishop area"}
+
 
 def key(text):
     return sha256(text.encode()).hexdigest()[:16]
@@ -55,6 +64,16 @@ def nearest_rule(t,rules):
         return sorted(dist(p,rule["center"]) for p in sample)[4]/rule["radius"]
     best = min(rules,key=score,default=None)
     return best if best and score(best)<=1 else None
+
+
+def mammoth_base(rules):
+    return next((r for r in rules if r["name"]=="Mammoth Lakes" and r["layout"]=="seasonal"),None)
+
+
+def mammoth_note(plan):
+    """The provisional day trips in the family spreadsheet no longer need separate pins."""
+    return (plan["section"]=="note" and plan["title"] in MAMMOTH_NOTES
+            and "California" in plan["region"])
 
 
 @lru_cache(maxsize=1)
@@ -120,6 +139,21 @@ def adventure_title(name, start):
     return adventure_titles().get((start.strftime("%Y-%m"), name), name)
 
 
+@lru_cache(maxsize=1)
+def adventure_groups():
+    """Editorial decisions refer to spreadsheet names, independent of display titles."""
+    path = Path(__file__).resolve().parents[1] / "data/adventure-groups.csv"
+    groups = {}
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        for row in csv.DictReader(stream):
+            key = row["month"], row["original"]
+            mode, name = row["layout"], row["group"].strip()
+            if key in groups or not name or mode not in ("seasonal","visits","journey"):
+                raise ValueError(f"Check the adventure grouping for {key}")
+            groups[key] = mode, name
+    return groups
+
+
 def journeys(root):
     with (root/"Journeys.csv").open(encoding="utf-8-sig",newline="") as f:
         for row in csv.DictReader(f):
@@ -138,6 +172,7 @@ def adventures(root):
     path = root / "Adventures.csv"
     if not path.exists():
         return
+    entries = []
     with path.open(encoding="utf-8-sig", newline="") as stream:
         for n, row in enumerate(csv.DictReader(stream), 2):
             if not any(row.values()):
@@ -157,11 +192,27 @@ def adventures(root):
                 if not (name and begin <= end and abs(center[0]) <= 90 and abs(center[1]) <= 180
                         and 0 < radius <= 20040 and section in ("feature","trip","note")):
                     raise ValueError("Check title, dates, coordinates, radius and section")
-                yield dict(title=adventure_title(name, begin), begin=begin, end=end, center=center, radius=radius*1000,
-                           section=section, region=(row.get("region") or "").strip(),
-                           destination=(row.get("destination") or "").strip(),pin=pin or None)
+                mode,group = adventure_groups().get((begin.strftime("%Y-%m"),name),("",""))
+                entry = dict(title=adventure_title(name, begin), begin=begin, end=end, center=center, radius=radius*1000,
+                             section=section, region=(row.get("region") or "").strip(),
+                             destination=(row.get("destination") or "").strip(),pin=pin or None)
+                if mode=="visits":
+                    entry["destination"]=group
+                elif mode=="seasonal":
+                    entry["seasonal"]=group
+                entries.append((name,entry,group if mode=="journey" else ""))
             except (KeyError, ValueError, TypeError, AttributeError) as e:
                 raise ValueError(f"Adventures.csv row {n} is invalid. {e}") from e
+    for _,entry,parent in entries:
+        # Keep the stop's date and area test, then use the enclosing trip's
+        # identity. A partial library without that trip keeps the original stop.
+        if parent:
+            trip = next((p for name,p,_ in entries if name==parent
+                         and p["begin"]<=entry["begin"]<=entry["end"]<=p["end"]),None)
+            if trip:
+                entry = dict(trip, center=entry["center"], radius=entry["radius"],
+                             begin=entry["begin"], end=entry["end"], visit_from=trip["begin"], pin=None)
+        yield entry
 
 
 def adventure(day, point, plans):
@@ -169,10 +220,43 @@ def adventure(day, point, plans):
                  and dist(point,p["center"]) <= p["radius"]), None)
 
 
+def match_outing(t, rules, plans, day=None, start=None):
+    """Use the same place, local day and adventure in both importers."""
+    rule = nearest_rule(t,rules)
+    if rule and rule["layout"]=="seasonal":
+        return rule, day or date_of(t,rule), None
+    nearby = None if rule else mammoth_base(rules)
+    if nearby:
+        sample = [t.at_fraction(f/8) for f in range(9)]
+        if not any(sum(dist(p,c)<=radius for p in sample)>=5 for c,radius in MAMMOTH_DAY_TRIPS):
+            nearby = None
+    # An evening ride outside the usual radius can end on the next UTC day.
+    # Use the destination's local calendar for the approved seasonal outings.
+    stamp = start if start is not None else getattr(t,"start",None)
+    def local_day(area):
+        return dt.datetime.fromtimestamp(stamp,area["zone"] if area else UTC).date() if stamp is not None else day
+    day = local_day(rule or nearby)
+    point = t.at_fraction(.5)
+    plan = None
+    for candidate in plans:
+        target = candidate.get("seasonal")
+        base = next((r for r in rules if r["name"]==target and r["layout"]=="seasonal"),None) if target else None
+        when = local_day(base) if base else day
+        if when and candidate["begin"]<=when<=candidate["end"] and dist(point,candidate["center"])<=candidate["radius"]:
+            if base:
+                return base, when, None
+            plan = candidate
+            break
+    # Keep an explicitly planned journey through the area together.
+    if nearby and (not plan or mammoth_note(plan)):
+        return nearby, day, None
+    return rule, day, plan
+
+
 def album_key(plan):
     """A destination links visits for the map. Keep each dated album intact."""
     if plan.get("destination"):
-        return (plan["title"],plan["begin"].isoformat(),plan["destination"])
+        return (plan["title"],plan.get("visit_from",plan["begin"]).isoformat(),plan["destination"])
     return plan["title"]
 
 
@@ -190,8 +274,7 @@ def visits(groups,rules,itineraries=(),plans=()):
     active=[]
     for group in sorted(groups,key=lambda g:g[0].start or 0):
         t=group[0]
-        rule=nearest_rule(t,rules)
-        day=date_of(t,rule)
+        rule,day,plan=match_outing(t,rules,plans)
         t.meta["localday"]=day.isoformat() if day else ""
         explicit=next((r.meta["trip"] for r in group if r.meta.get("trip")),None)
         t.meta.pop("destination",None)
@@ -200,13 +283,11 @@ def visits(groups,rules,itineraries=(),plans=()):
         if rule:
             t.meta["stop"]=rule["name"]
             t.meta["center"]=rule["center"]
-        if not explicit and day and plans and (not rule or rule["layout"]!="seasonal"):
-            plan=adventure(day,t.at_fraction(.5),plans)
-            if plan:
-                explicit=album_key(plan)
-                t.meta["trip_region"]=plan["region"]
-                if plan.get("destination"):
-                    t.meta.update(destination=plan["destination"],visit_from=plan["begin"].isoformat())
+        if not explicit and plan:
+            explicit=album_key(plan)
+            t.meta["trip_region"]=plan["region"]
+            if plan.get("destination"):
+                t.meta.update(destination=plan["destination"],visit_from=plan.get("visit_from",plan["begin"]).isoformat())
         if not explicit and day and rule:
             explicit=next((n for n,start,end,locations in itineraries
                            if start<=day<=end and rule["name"].casefold() in locations),None)

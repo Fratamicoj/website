@@ -272,6 +272,49 @@ class LibraryTest(unittest.TestCase):
         self.assertEqual(lib.refresh(self.root)[0]["id"],pin["id"])
         self.assertEqual(pins(),[])
 
+    def test_mammoth_day_trips_share_a_season_without_absorbing_a_through_trip(self):
+        places=self.root/"Places.csv"
+        places.write_text(places.read_text()+"Mammoth Lakes,37.65,-118.98,32,America/Los_Angeles,seasonal,11,5,4\n")
+        rules=self.root/"Adventures.csv"
+        rules.write_text(rules.read_text()+
+            "Mono Lake,2024-06-02,2024-06-02,38,-119.1,35,note,California,,38 -119.1\n"
+            "Mono County,2024-06-03,2024-06-03,38.26,-119.23,45,note,California,,38.3 -119.2\n"
+            "Bishop area,2024-06-04,2024-06-04,37.36,-118.46,45,note,California,,37.4 -118.5\n"
+            "Eastern Sierra,2020-10-12,2020-10-12,38.26,-119.23,45,note,California,,38.3 -119.2\n"
+            "Sierra crossing,2024-06-06,2024-06-06,37.36,-118.4,60,trip,California,,37.4 -118.4\n"
+            "Yosemite,2024-06-07,2024-06-07,37.74,-119.59,20,trip,California,,37.7 -119.6\n"
+            "Lake Tahoe,2024-06-08,2024-06-08,39,-120,60,trip,California,,39 -120\n")
+        for day,(lat,lon) in enumerate([(37.65,-118.98),(38,-119.1),(38.04,-119.24),
+                                        (37.41,-118.76),(37.36,-118.4),(37.36,-118.4),(37.74,-119.59)],1):
+            track=gpx(f"2024-06-{day:02}",lat-42).replace(b'lon="9"',f'lon="{lon}"'.encode())
+            (self.tracks/f"{day}.gpx").write_bytes(track)
+        trips=lib.refresh(self.root)
+        self.assertEqual([(t["title"],len(t["tracks"])) for t in trips],
+                         [("Yosemite",1),("Sierra crossing",1),("Mammoth Lakes",5)])
+        self.assertTrue(trips[-1]["seasonal"])
+        page=(self.root/"Preview.html").read_text()
+        pins=json.loads(page.split('id="mapFeed" type="application/json">')[1].split('</script>')[0])
+        self.assertEqual([p["title"] for p in pins],["Lake Tahoe"])
+
+    def test_san_diego_evening_and_southwest_stop_keep_the_right_trip(self):
+        places=self.root/"Places.csv"
+        places.write_text(places.read_text()+"San Diego,32.8,-117.13,55,America/Los_Angeles,seasonal,11,5,3\n")
+        rules=self.root/"Adventures.csv"
+        rules.write_text(rules.read_text()+
+            "Dana Point,2024-03-01,2024-03-01,33.46,-117.7,15,trip,California,,33.5 -117.7\n"
+            "The Southwest,2020-10-30,2020-11-14,32,-106,100,trip,Texas,,32 -106\n"
+            "Kingsland,2020-11-07,2020-11-07,30.66,-98.44,25,note,Texas,,30.7 -98.4\n"
+            "Sonoma,2025-01-15,2025-01-15,38.3,-122.5,20,trip,California,,38.3 -122.5\n")
+        for day,lat,lon in [("2024-03-02",33.46,-117.7),("2020-11-07",30.66,-98.44),("2020-11-04",32,-106)]:
+            path=gpx(day,lat-42).replace(b'lon="9"',f'lon="{lon}"'.encode())
+            (self.tracks/f"{day}.gpx").write_bytes(path.replace(b"T10:",b"T01:") if day=="2024-03-02" else path)
+        trips=lib.refresh(self.root)
+        self.assertEqual([(t["title"],len(t["tracks"])) for t in trips],[("San Diego",1),("Hiking the Southwest",2)])
+        self.assertEqual(trips[0]["date"],"2024-03-01")
+        page=(self.root/"Preview.html").read_text()
+        pin,=json.loads(page.split('id="mapFeed" type="application/json">')[1].split('</script>')[0])
+        self.assertEqual((pin["title"],pin["destination"]),("Sonoma","Napa & Sonoma"))
+
     def test_watch_limit_and_repeat(self):
         items = [("a.fit",fit(indoor=True)), ("bad.fit",b"truncated"), ("first.fit",fit()),
                  ("another.fit",fit()), ("second.fit",fit(86400)), ("third.fit",fit(172800))]

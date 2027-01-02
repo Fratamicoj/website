@@ -526,7 +526,7 @@ for(const width of [390,1250]){
              {date:'',placeOnly:true,title:'Undated'});
   for(const [i,t] of trips.entries()){
     t.id='island-'+i;t.routes=[];t.albumPhotos=[];t.media=[];
-    t.destination='Islands';t.region='West'
+    t.region='West'
   }
   const api=new Function('$','document','window','location','history','data','matchMedia',[
     read('home'),read('view').split('function replayProjection')[0],

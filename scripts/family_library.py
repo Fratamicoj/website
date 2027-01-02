@@ -787,7 +787,11 @@ def refresh(root,zone=None,*,prepare_site=False,stage="full",journal_tracks=None
     # Separate libraries and test fixtures must not change the family's project notes.
     if root.resolve() == DEFAULT.resolve():
         try:
-            project_notes.update(HERE/"PROJECT.md", catalog, extra_pins=len(pins))
+            # Count a destination once, even when only some visits have routes.
+            mapped={t["destination"] for t in trips if t.get("destination")}
+            locations={p["destination"] or p["id"] for p in pins} - mapped
+            repeats=sum(bool(t.get("destination")) for t in trips) - len(mapped)
+            project_notes.update(HERE/"PROJECT.md", catalog, extra_pins=len(locations), grouped_visits=repeats)
         except (OSError, ValueError, csv.Error) as err:
             print(f"Library rebuilt. Could not update PROJECT.md ({err}).", file=sys.stderr)
     print(f"Original files · {len(source_names)} recordings, {len(skipped)} without a GPS path, {len(groups)} outings, "

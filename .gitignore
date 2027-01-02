@@ -50,6 +50,7 @@ node_modules/
 !/data/stories.json
 !/data/activity-corrections.csv
 !/data/adventure-titles.csv
+!/data/adventure-groups.csv
 *.route
 
 # Keep review exports private even if accidentally saved in the checkout.

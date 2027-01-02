@@ -19,7 +19,8 @@
 .placeHero{position:relative;isolation:isolate;min-height:60svh;color:#fff8e8;display:flex;align-items:flex-end;padding:calc(95px + 5vw) var(--pad) 4vw;background:#10332e}
 .placeHero img,.placeHero:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
 .placeHero:after{content:"";background:linear-gradient(100deg,#042427e8,transparent 95%),linear-gradient(0deg,#01232282,transparent 70%,#03222290);z-index:-1}
-#chapter .placeHero small{display:block;color:#ffc693;margin-top:4rem}
+#chapter .placeHero small{color:inherit;margin-top:4rem}
+.placeRegion{font-weight:550;color:#ffc693}
 #chapter .placeHero p{font:italic clamp(1.6rem,2.5vw,2.8rem)/1.13 Instrument,serif;margin:.4em 0}
 .chapters,.shelf{padding:4vw var(--pad);max-width:1640px;margin:auto}
 .chapters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(305px,100%),1fr));gap:2vw}

@@ -23,7 +23,7 @@ def label(value):
     return re.sub(r"([\\|\x60*_\[\]~])", r"\\\1", text)
 
 
-def summary(catalog, extra_pins=0):
+def summary(catalog, extra_pins=0, grouped_visits=0):
     sources = Counter(r["status"] for r in records(catalog, "Sources.csv"))
     media = Counter(bool(r["track"]) for r in records(catalog, "PhotoMatches.csv"))
     review = sum(1 for _ in records(catalog, "Review.csv"))
@@ -42,7 +42,7 @@ def summary(catalog, extra_pins=0):
     def quantity(n, noun):
         return f"{n:,} {noun}" + ("" if n == 1 else "s")
 
-    home_count = sum(1 if layout=="seasonal" else len(group) for (_,layout),group in by_place.items())
+    home_count = sum(1 if layout=="seasonal" else len(group) for (_,layout),group in by_place.items()) - grouped_visits
     lines = [
         f"**{quantity(home_count+extra_pins, 'homepage card')}** · "
         + (f"{home_count} with recorded routes and {extra_pins} with location maps · " if extra_pins else "")
@@ -84,7 +84,7 @@ def summary(catalog, extra_pins=0):
     return "\n".join(lines)
 
 
-def update(path, catalog, extra_pins=0):
+def update(path, catalog, extra_pins=0, grouped_visits=0):
     """Keep hand edits byte-for-byte and skip unchanged files."""
     if not path.is_file() or path.is_symlink():
         return
@@ -94,7 +94,7 @@ def update(path, catalog, extra_pins=0):
     before, _, rest = original.partition(START)
     after = rest.partition(END)[2]
     newline = b"\r\n" if b"\r\n" in original else b"\n"
-    block = summary(catalog, extra_pins).encode("utf-8").replace(b"\n",newline)
+    block = summary(catalog, extra_pins, grouped_visits).encode("utf-8").replace(b"\n",newline)
     result = before + START + newline*2 + block + newline*2 + END + after
     if result!=original:
         if path.read_bytes()!=original:

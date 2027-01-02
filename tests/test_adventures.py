@@ -293,6 +293,19 @@ class AdventureTests(TestCase):
         with self.assertRaises(ValueError):
             preview.resource(unsafe,0)
 
+    def test_eastern_sierra_journal_uses_mammoth_local_dates_and_sports(self):
+        rules = self.root/"Places.csv"
+        rules.write_text(rules.read_text()+"Mammoth Lakes,37.65,-118.98,32,America/Los_Angeles,seasonal,11,5,4\n")
+        def outing(day,lat,lon,kind):
+            start=dt.datetime(2024,11,day,1,tzinfo=dt.timezone.utc).timestamp()*1000
+            return (kind,[[lat,lon,None,start],[lat+.01,lon,None,start+60000]],"Outing",[])
+        originals=[outing(1,38,-119.1,"Other"),outing(2,37.4,-118.75,"Hiking")]
+        feed,_,_,_=a.catalog(self.root,self.people,originals)
+        card,=feed
+        self.assertEqual((card["title"],card["date"]),("Mammoth Lakes","2024-10-31"))
+        self.assertEqual({(p["season"],p["sport"]) for p in card["summary"]["parts"]},
+                         {("Summer","Other"),("Winter","Hiking")})
+
     def test_places_precede_trips_and_a_story_needs_no_route(self):
         rules = self.root/"Places.csv"
         rules.write_text(rules.read_text()+"San Diego,42,9,30,America/Los_Angeles,seasonal,11,5,3\n")

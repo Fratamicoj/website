@@ -10,13 +10,16 @@ async function useLocalAlbums(){
  else if(preview||location.protocol==='file:')aboutSources=['sydney','cliffs','lakeside'].map(name=>'data/about/'+name+'.jpg');
  function hosted(){
   if(!hasPhotos)return;
-  for(const t of tripIndex()){
-   const gallery=galleries.cards[t.id];
-   if(!gallery)continue;
-   t.cover=webPhoto(gallery.cover);
-   t.albumPhotos=gallery.pictures.map((m,i)=>({
-    ...photoText(m,i),thumb:webPhoto(m.thumb),src:webPhoto(m.src),lat:m.lat,lon:m.lon,at:null
-   }))
+  for(const group of tripIndex()){
+   for(const t of group.returns||[group]){
+    const gallery=galleries.cards[t.id];
+    if(!gallery)continue;
+    t.cover=webPhoto(gallery.cover);
+    t.albumPhotos=gallery.pictures.map((m,i)=>({
+     ...photoText(m,i),thumb:webPhoto(m.thumb),src:webPhoto(m.src),lat:m.lat,lon:m.lon,at:null
+    }))
+   }
+   if(group.returns)group.cover=group.returns.find(t=>t.cover)?.cover||''
   }
  }
  if(location.protocol!=='file:'&&!preview){hosted();return}

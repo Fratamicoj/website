@@ -1,6 +1,6 @@
 # Fratamico Adventures · Family travel journal
 
-**Open [index.html](index.html) in the website folder.** The dotted world map opens first with the most recent adventure highlighted. Click a dot or use the arrows to preview another adventure. Select **See adventure** to open the selected trip’s routes and photos or **See adventures** to browse a recurring destination by season. Below the map, **Our adventures** brings all the albums together in one gallery, newest year first.
+**Open [index.html](index.html) in the website folder.** The dotted world map opens first with the most recent adventure highlighted. Click a dot or use the arrows to preview another adventure. Select **See adventure** to open the selected trip’s routes and photos or **See adventures** to browse a recurring destination by season or visit. Below the map, **Our adventures** brings all the albums together in one gallery, newest year first.
 
 Fratamico Adventures is a family album. A whole trip can have one map and gallery. Places we return to have stories about hosting, volunteering, and local traditions alongside seasons and activities. A story can stand on its own even if no one recorded it.
 
@@ -29,7 +29,7 @@ Seasonal maps retain activity filters and [distinct icons](src/icons.js). The ad
 
 <!-- family-summary:start -->
 
-**133 homepage cards** · 6 with recorded routes and 127 with location maps · **125 mapped outings** across **27 visits** from September 2025 to December 2026.
+**90 homepage cards** · 6 with recorded routes and 84 with location maps · **125 mapped outings** across **27 visits** from September 2025 to December 2026.
 
 - **Recording files** — 200 total, 73 without a usable GPS path, 1 grouped with another recording, and 1 held for review.
 - **Photos and videos** — 0 linked to outings and 0 unassigned.
@@ -39,10 +39,10 @@ Seasonal maps retain activity filters and [distinct icons](src/icons.js). The ad
 | --- | --- | ---: | ---: |
 | Mammoth Lakes | Season and year | 10 | 95 |
 | San Diego | Season and year | 13 | 18 |
-| Central Europe | Standalone trip | 1 | 5 |
+| Cycling Central Europe | Standalone trip | 1 | 5 |
 | Bastrop &amp; Austin | Standalone trip | 1 | 3 |
 | Bogotá | Standalone trip | 1 | 2 |
-| Paso Robles | Standalone trip | 1 | 2 |
+| Paso Robles by Tandem | Standalone trip | 1 | 2 |
 
 | Destination | Season | Year | Visits | Outings |
 | --- | --- | --- | ---: | ---: |
@@ -74,11 +74,11 @@ Seasonal maps retain activity filters and [distinct icons](src/icons.js). The ad
 - **Tandem logo.** The family chose D, with Susan riding behind John. Her short hair sweeps back. The header, footer, and destinations share [the two riders](src/tandem.svg). The [favicon](src/favicon.svg) uses thicker lines at 16 pixels. Both SVGs are embedded in the HTML. Keep option A, the bike from Sydney, as an alternate [logo](src/alternates/tandem-a.svg) and [favicon](src/alternates/tandem-a-favicon.svg).
 - **Published trip links** still open the original 27 mapped visits. The named adventures for Bastrop & Austin, Bogotá, and Paso Robles accept both the old recording links and the new album links. Check these links in the public page and local preview when revising the grouping rules.
 - **Use John and Susan** in stories, album titles, links, and journal headings. Keep the existing import folders and Strava profile IDs unchanged. Preserve original captions and recorded activity titles.
-- **The homepage features adventures.** Open each trip from the globe or the photo grid. **All visits** connects related dates. Recurring places have their own stories and seasons. Select the nearest dot or use the arrows to reach trips at the same point.
+- **The homepage features adventures.** Browse by map or gallery. Recurring destinations open a list of visits or, for Mammoth Lakes, San Diego, and Washington, D.C., a seasonal overview.
 - **The timeline follows the gallery.** Click a year or drag along the left edge of the gallery on a computer. On a phone, swipe across the years and tap one. A coral dot marks the current year. Each year starts with a large cover on phones, followed by smaller photos and titles.
-- **Returning to the gallery.** Open an album from a card and use browser Back or **All adventures** to restore that card, its position, and any search. Each history entry keeps its own place, including repeat visits such as Corsica. Albums opened from **All visits** still link to their destination. A changed screen size can shift a card to keep it visible.
+- **Returning to the gallery.** Open an album from a card and use browser Back or **All adventures** to restore that card, its position, and any search. Each history entry keeps its own place, including repeat visits such as Corsica. Albums opened from a list of visits still link to their destination. A changed screen size can shift a card to keep it visible.
 - **An album appears once**, in the year of its latest recorded day or its listed date. Undated stories follow the dated albums. Search shows matches across years in one grid. Clearing the search restores the timeline. These display rules leave the map, album membership, and return visits unchanged.
-- **World map dates.** Recurring destinations show the first and last recorded years in the active library. A single year appears once. Undated places show only the region. Separate trips linked by **All visits** keep their own years.
+- **World map dates.** Recurring destinations show the first and last recorded years in the active library. A single year appears once. Undated places show only the region. Each dated visit shows its own year.
 - **The header follows the selected adventure.** A lighter tint lets the cover photo show through behind the dotted world map on wider screens. On phones the map sits below the photo. The pictures in `pics/` stay separate from the header and albums.
 - **Back to top.** The tandem and navigation scroll away with the cover. After one screen of scrolling, a small arrow appears at the lower right. It returns to the top of the current page, keeping the adventure, route, filters, and address intact. It hides while a viewer is open and skips animation when reduced motion is enabled.
 - **About us** opens with John and Susan and their tandem at Sydney Harbour Bridge. Two smaller photos show them riding past red cliffs and beside the water. On phones these sit below the Sydney picture. The three web copies in `data/about/` load when the panel opens. Keep this folder with the local site and the originals in `pics/`. If the photos are unavailable, the panel uses the first adventure cover.
@@ -107,7 +107,7 @@ The photo selection is what appears in [index.html](index.html) on this Mac. [Jo
 | S3 and CloudFront | Optimized JPEGs for thumbnails, covers, and large views. Identical images share one object per distinct size. |
 | Private family library and local preview | Original files, imported activity descriptions, precise times, videos, private records, and working files. Keep a separate backup of family originals and writing. The local preview expires. |
 
-The January 1 offline check covered 133 adventures, 130 covers, and 13,784 photo placements from 13,754 distinct pictures. It found 838 nonempty photo captions, 13,784 activity title associations, and 5,068 recorded photo locations. The offline plan includes 27,751 optimized album files plus three About us photos (435 KB), totaling 7.89 GB before any remote skips. The public snapshot still has maps only. No photo upload or deployment has taken place. Only a verified image collection can be included with `scripts/build_site.py --index-photos`.
+The January 1 offline check covered 119 albums, 116 covers, and 13,784 photo placements from 13,754 distinct pictures. It found 838 nonempty photo captions, 13,784 activity title associations, and 5,068 recorded photo locations. A future release needs a fresh photo plan and a verified CloudFront build.
 
 ## Adding another batch
 
@@ -127,6 +127,12 @@ The January 1 offline check covered 133 adventures, 130 covers, and 13,784 photo
 
 ## Adventure names and links
 
+**Return visits** share one dot and one card. **See adventures** lists each visit with its own date, title, and map. **Latest visit** opens the most recent one. Search includes the earlier visits and former place names. [San Francisco Bay Area](index.html#visits/san_francisco_bay_area) has eight visits. [Napa & Sonoma](index.html#visits/napa_and_sonoma) has two and stays separate.
+
+The [grouping list](data/adventure-groups.csv) matches original names and starting months. The 43 visits in 14 groups keep their albums. Nine nearby outings including Dana Point, San Clemente, North County, Julian, and Aguanga join San Diego’s seasons. Kingsland belongs to Hiking the Southwest. Mammoth Lakes includes the Mono Lake, Mono County, Eastern Sierra, and Bishop area day trips. Keep separate journeys through these areas intact.
+
+The January 1 regrouping leaves **90 homepage cards** and **119 underlying albums**. The local journal retained all 4,565 routes, 13,784 photo placements, and 483 video placements. The public build contains maps only.
+
 - **Returning from a route.** Browser Back returns to the overview or route you came from, including the map position, zoom, and your place in the page and route list. Forward reopens the route. Opening a copied route link in a new tab starts there. Use **Show all** to see the whole adventure.
 
 - **Photo links.** Copy the address while viewing a photo. For example, `#adventure/east_africa/photo/12` opens the twelfth photo. Links count photos and local videos separately in album order. A selected route stays in the address. Arrows and swipes update the same history entry. Click or tap the dark background, use Close, or press Escape to return. Back closes an in-page viewer and Forward restores the last picture. A link opened in a new tab returns to its thumbnail when closed. After restarting the Mac preview, use the new local address with the same fragment.
@@ -143,6 +149,8 @@ Use the year timeline in **Our adventures** and **Through the seasons** to bookm
 
 ## Next work
 
+- **Grouped adventures.** After the next import, check Dana Point under San Diego, Mono Lake under Mammoth Lakes, and both Corsica visits. Confirm that opening a visit and returning to the gallery restores the search. Rebuild the offline photo plan before a verified photo release.
+
 - **Back to top.** Check the arrow on a phone and a computer in **Our adventures**, **Through the seasons**, and a long trip gallery. Verify that it clears the phone’s bottom edge, disappears in the viewer, and returns to the header without adding a browser history entry.
 
 - **Activity labels.** Recheck the private review after the next import. Confirm that winter 2019–20 opens under Downhill and that both people’s photos stay on shared routes. Resolve the seven uncertain journal entries and check the January 16, 2026 watch classification against the two snowshoe journal entries before editing the permanent catalog.
@@ -153,13 +161,13 @@ Use the year timeline in **Our adventures** and **Through the seasons** to bookm
 
 Check `#adventure/cycling_the_california_coast`, `#adventure/cycling_the_ohio_to_erie_trail`, `#adventure/cycling_across_america`, the seasonal timelines, map links, and East Africa playback on a phone and a computer after deployment. This branch contains no private photo library. A push to this branch leaves GitHub Pages unchanged.
 
-- **Route maps.** Offline checks with the four Dana Point routes covered dragging, route selection, and **Fit all routes** at phone and desktop widths. In a browser, check [Dana Point](index.html#adventure/dana_point) on this Mac and a mapped trip on a phone. Drag before zooming, try again after zooming out, and tap a route number.
+- **Route maps.** Offline checks with the four Dana Point routes covered dragging, route selection, and **Fit all routes** at phone and desktop widths. In a browser, check the Dana Point routes under [San Diego](index.html#adventure/san_diego) on this Mac and a mapped trip on a phone. Drag before zooming, try again after zooming out, and tap a route number.
 
 The integration rehearsal includes the tandem, John and Susan, the About us collage, timeline history, route styling, and photo switch. It reconciles the routes release with 127 additional map pins. The 27 published visits retain their original routes and support existing links. The generated page in this snapshot has maps only. Before publishing, compare the current GitHub branches, review the final changes, and rebuild with verified photos for the photo release. The local album test verified that returning from Corsica in 2018 restores the search, the selected card, and its position. Repeat this check on a phone and a computer after publication, including Back, Forward, and **All adventures**. Check existing visit links and the map switch there too.
 
 - **Cycling Across America.** The January 1 local album has 84 routes and GPS for 186 photos and 35 clips. Offline checks of the [full journey](index.html#adventure/cycling_across_america) at 17 map widths showed three to six photos from across the ride. Each opened the correct gallery item. After the next refresh, check the **Photos** switch in a phone and desktop browser, zoom in, and use **Fit all routes**. Check that John’s ride still has its own link.
 
-- **Gallery filters.** The January 1 local checks covered all 249 albums and highlights, including 75 with photos and videos. On a phone and computer, check the spacing and tap targets in East Africa. Switch between its 68 photos and eight videos, open a clip, and try Back and Forward. Check **All routes** from a mixed route. Keep the local clips private when preparing the verified photo build.
+- **Gallery filters.** The January 1 local checks covered all 239 albums and highlights, including 75 with photos and videos. On a phone and computer, check the spacing and tap targets in East Africa. Switch between its 68 photos and eight videos, open a clip, and try Back and Forward. Check **All routes** from a mixed route. Keep the local clips private when preparing the verified photo build.
 
 Verify that the About us panel uses the album cover until the three verified images are available.
 

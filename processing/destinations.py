@@ -33,9 +33,11 @@ def place_pins(visits, plans, places):
     stories=json.loads((Path(__file__).resolve().parents[1]/"data/stories.json").read_bytes())
     present={v["uid"] for v in visits}
     seasonal={v["name"] for v in visits if v["layout"]=="seasonal"}
+    bases={r["name"] for r in places if r["layout"]=="seasonal"}
+    mammoth=cluster.mammoth_base(places)
     pins=[]
     for p in plans:
-        if not p.get("pin"):
+        if not p.get("pin") or p.get("seasonal") in bases or (mammoth and cluster.mammoth_note(p)):
             continue
         uid=cluster.named_id(p["title"],p["begin"].isoformat(),p["destination"])
         if uid in present:

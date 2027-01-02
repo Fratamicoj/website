@@ -62,12 +62,15 @@ const trips=[
  {title:'Cliffs',destination:'Coast',date:'2021-01-01',lat:45,lon:9}
 ];
 const linked=index(trips);
-assert.deepEqual(linked,trips); // Every trip has its own original map center.
+assert.equal(linked.length,3);
+assert.deepEqual(linked[0].returns,[trips[0],trips[2]]);
+assert.deepEqual(linked[0].returns.map(t=>[t.lat,t.lon]),[[42,9],[40,10]]);
+assert.deepEqual(linked.slice(1),[trips[1],trips[3]]);
 const groups=new Function('data',code.slice(code.indexOf('let indexedSource'),code.indexOf('function changeScene'))+
  ';return [returnGroups(),chapterIndex(data[2]),collectionFor(data[2])]')(trips);
 assert.equal(groups[0].length,1);
 assert.deepEqual(groups[0][0].returns,[trips[0],trips[2]]);
-assert.equal(groups[1],2);
+assert.equal(groups[1],0);
 assert.equal(groups[2].title,'Shore & Islands');
 console.log('Map decoding, projection, attribution data, ski overlay, and trip grouping passed.');
 
@@ -83,7 +86,7 @@ const labels=['California · 2016–2026','2025–2026','2025'];
 const years=new Function(read('home.js')+'\nreturn adventureYears')();
 assert.equal(years({section:'place'}),'');
 assert.equal(years({summary:{section:'place'},date:'2026-01-01',lastDay:'2026-12-31'}),'2026');
-assert.deepEqual(linked.map(years),['2025','2024','2022','2021']);
+assert.deepEqual(linked.map(years),['2022–2025','2024','2021']);
 const drawPins=new Function('document','$','tripIndex','current','worldZoom','wx','wy','wide','pick','heroSrc',
   read('home.js')+'\n'+
   code.slice(code.indexOf('function dims()'),code.indexOf('function pick('))+

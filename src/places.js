@@ -75,13 +75,13 @@ function showPlaceMap(t){
  current=chapterIndex(t);trip=null;selected=-1;focusPhoto=-1;filterPhotos=false;
  $('landing').hidden=$('detail').hidden=true;
  const place=p=>[p.lat,p.lon];
- const others=tripIndex().filter(v=>v!==t).map(groupTrip)
+ const others=tripIndex().filter(v=>v!==t&&!v.returns?.includes(t)).map(groupTrip)
   .sort((a,b)=>distance(place(a),place(t))-distance(place(b),place(t))).slice(0,4);
  const story=t.story||{};
  const maps='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(t.title==='City to Shore'?'Ocean City, New Jersey':t.pin.join(','));
  panel.innerHTML=`<section class="areaHero"><div class="areaCopy">
   <a class="visitsBack" href="${group?visitsHash(group):fromGallery(t)?galleryHash():'#home'}">${icon('prev')} ${group?esc(group.title):fromGallery(t)?'All adventures':'World map'}</a>
-  <p class="smallcaps">${esc(['Adventure',shortDate(t)].filter(Boolean).join(' · '))}</p>
+  <p class="smallcaps">${esc([recurringLabel(t)||'Adventure',shortDate(t)].filter(Boolean).join(' · '))}</p>
   <h1 tabindex="-1">${esc(t.title)}</h1><p class="areaRegion">${esc(t.region)}</p>
   ${story.intro?'<p class="areaIntro">'+esc(story.intro)+'</p>':''}
   ${(story.stories||[]).map(c=>'<h2>'+esc(c.title)+'</h2><p class="areaIntro">'+esc(c.body)+'</p>').join('')}
@@ -135,7 +135,7 @@ function showPhotoCollection(t){
  const album={...t,cover:'',media};
  panel.innerHTML=`<div class="tripHero"><img alt="" src="${esc(t.cover)}"><div class="heroCopy">
   <a class="visitsBack" href="${group?visitsHash(group):galleryHash()}">${icon('prev')}${group?esc(group.title):'All adventures'}</a>
-  <div><div class="smallcaps">${esc(t.region)}</div><h1 tabindex="-1">${esc(t.title)}</h1>
+  <div><div class="smallcaps">${esc([recurringLabel(t),t.region].filter(Boolean).join(' · '))}</div><h1 tabindex="-1">${esc(t.title)}</h1>
   <button class="btn line" id="openPhotoMap">${icon('map')}${t.visits?'View maps':'View map'}</button></div>
  </div></div>${tripHighlights(t)}
  <section class="collectionPhotos"><h2>Trip <i>photos</i></h2><div class="photoTiles">

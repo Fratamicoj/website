@@ -62,9 +62,11 @@ for (const visit of visits) {
 const authored=readFeed(html,'mapFeed');
 // Test the same name in the map-only and photo builds independently of local IDs.
 const indexSource=chrome.slice(chrome.indexOf('let indexedSource'),chrome.indexOf('function changeScene('));
-const albumIndex=new Function('data',indexSource+'\nreturn {tripIndex,albumName,namedAlbum,albumLinks,mapHash,mapPath,tripForHash}');
+const albumIndex=new Function('data',indexSource+'\nreturn {tripIndex,datedTrips,albumName,namedAlbum,albumLinks,mapHash,mapPath,tripForHash}');
 const site=albumIndex([...visits,...authored.map(t=>({...t,date:t.month||''}))]);
-for(const t of site.tripIndex()){
+const dated=site.datedTrips();
+assert.equal(site.tripIndex().length,new Set(dated.map(t=>t.destination||t.id)).size);
+for(const t of dated){
  const name=site.albumName(t.id);
  assert.match(name,/^[a-z0-9]+(?:_[a-z0-9]+)*$/);
  assert.equal(site.namedAlbum('#album/'+name),t);
