@@ -1,3 +1,6 @@
+function hasMapPoint(m){
+ return m.at!=null||(m.how==='Multiple passes'&&valid([m.lat,m.lon]))
+}
 function photo(t,index){
  let list=t.media.slice();if(t.cover&&(!t.routes||!t.media.length)&&!t.media.some(m=>m.src===t.cover))list.push({src:t.cover,title:t.title,at:0});
  let p=list[(index+list.length)%list.length];if(!p)return;

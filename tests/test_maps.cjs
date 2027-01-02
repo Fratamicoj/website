@@ -5,7 +5,7 @@ const path=require('node:path');
 const read=file=>fs.readFileSync(path.join(__dirname,'..','src',file),'utf8');
 const {mt:runs}=JSON.parse(read('routeData.json'));
 const maps=read('maps.js').replace('/* MOUNTAIN */{}',read('mammoth.json'));
-const [decode,map]=new Function(read('vector.js')+maps+'\nreturn [vectorTile,TrailMap]')();
+const [decode,map]=new Function('window',read('vector.js')+maps+'\nreturn [vectorTile,TrailMap]')({});
 
 // A minimal vector tile with a named place at tile coordinate (1, 2).
 const message=(tag,bytes)=>[8*tag+2,bytes.length,...bytes];
@@ -28,8 +28,14 @@ assert.deepEqual([...map.credits.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),[
 ]);
 assert.equal(map.credits.replace(/<[^>]*>/g,''),'© OpenStreetMap · © OpenMapTiles');
 assert.equal(map.controls.split(map.credits).length,2);
+assert.deepEqual([...map.controls.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map(m=>m[1]),['Retry']);
 assert.equal(JSON.parse(read('mammoth.json')).license,'https://opendatacommons.org/licenses/odbl/1-0/');
 const mountain=view(37.64,-119.02);
+const layers={'.geoBase':{},'.geoNames':{},'.mapState':{},'.mapRetry':{}};
+map.update({querySelector:selector=>layers[selector]},mountain,runs);
+assert.match(layers['.geoNames'].innerHTML,/Main Lodge/);
+assert.equal(layers['.mapRetry'].hidden,true);
+assert.equal(typeof layers['.mapRetry'].onclick,'function');
 const drawing=map.render(mountain,new Map(),runs,1);
 assert.match(drawing.labels,/Main Lodge/);
 assert.match(drawing.base,/stroke-dasharray/);
@@ -96,3 +102,41 @@ for(const [width,zoom,wide] of [[352,1,false],[768,1,false],[800,2,true]]){
   for(let i=0;i<places.length;i++)pinFixture(width,zoom,i,wide);
 }
 console.log('Separate world pins, fixed positions, pointer selection, and keyboard activation passed.');
+
+
+// Exercise thumbnail visibility, overview numbers, and the gallery shortcut.
+const scene=[read('home.js'),read('view.js'),read('import.js').split('async function readTracks')[0],
+ read('light.js'),read('atlas.js').split('function sample(')[0],read('detail.js').split('function openTrip(')[0],
+ `const icon=()=>'',allowBasemaps=false;
+ function pan(){}
+ const trip=groupTrip(fromFeed({title:'Trail',kind:'Hiking',
+   tracks:[[[42,9],[42.02,9.01]],[[42.02,9.01],[42.04,9.03]]],
+   media:[{src:'harbor.jpg',routeIndex:0,at:.2},{src:'unlocated.jpg',routeIndex:1}]}));
+ let selected=-1;
+ return choose;`].join('\n');
+for(const width of [343,805]){
+ const elements={};
+ const $=id=>elements[id]??={style:{},classList:{toggle(){}},clientWidth:width,clientHeight:370,
+   setAttribute(k,v){this[k]=v},addEventListener(){},querySelectorAll(){return []}};
+ const choose=new Function('$','document',scene)($,{querySelectorAll:()=>[]});
+ const pins=$('routePhotos'),toggle=$('toggleRoutePhotos');
+ choose(-1);
+ assert.equal(toggle['aria-checked'],'false');
+ const drawing=$('geoLayer').innerHTML,album=$('album').innerHTML;
+ assert.equal(drawing.match(/<rect [^>]*rx=/g).length,2);
+ toggle.onclick();
+ assert.equal(pins.hidden,false);
+ assert.ok(pins.innerHTML.includes('harbor.jpg'));
+ assert.ok(!pins.innerHTML.includes('unlocated.jpg'));
+ assert.equal($('geoLayer').innerHTML,drawing);
+ assert.equal($('album').innerHTML,album);
+ toggle.onclick();
+ choose(0);
+ assert.equal(pins.hidden,true);
+ choose(0,0);
+ assert.equal(pins.hidden,false);
+ assert.match(pins.innerHTML,/aria-current="true"/);
+ choose(1);
+ assert.equal(toggle.hidden,true);
+}
+console.log('Photo switch and matching route markers passed on phone and desktop.');
