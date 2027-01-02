@@ -40,3 +40,13 @@ __pycache__/
 *.py[cod]
 .venv/
 node_modules/
+
+# Only reviewed website data belongs in Git. The existing Garmin files stay tracked.
+/data/*
+!/data/README.md
+!/data/stories.json
+*.route
+
+# Keep review exports private even if accidentally saved in the checkout.
+approval-family-visit-*.json
+/Publishing/

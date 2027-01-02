@@ -1,4 +1,4 @@
-// Shared by the journal, trip filters, route labels, and seasonal heatmaps.
+// Shared by the journal, route labels, and seasonal heatmaps.
 const glyph={
 play:'<path fill="currentColor" stroke="none" d="M5.5 4.5Q5.5 1.9 8 3.2L21 10.6Q23.2 12 21 13.4L8 20.8Q5.5 22.1 5.5 19.5Z"/>',
 pause:'<path stroke-width="4" d="M8 5v14M16 5v14"/>',

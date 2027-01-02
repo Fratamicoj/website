@@ -80,6 +80,21 @@ The activity filters share [one icon set](src/icons.js) with the seasonal maps. 
 - **San Diego** has a single seasonal destination like Mammoth, with a gap of up to three days between activities in a visit. Select **Summer & fall** to compare biking and walking routes. Both places use the local calendar in California. To add another recurring place, set its layout to `seasonal` in `Places.csv`.
 - **One shared outing gets one route.** Keep both parents’ original recordings and combine their photos. Exact file copies collapse automatically. Compare timing, overlap, distance, sport, and path shape for different recordings. Keep uncertain pairs separate for review. Repeating a favorite route on another day counts as another outing.
 
+## Photos for the public site
+
+Follow [the release guide](scripts/PHOTO_RELEASE.md) for the AWS access check, upload, GitHub Pages deployment, live verification, and recovery. Use the named family profile only. The family profile `fratamico-adventures` is configured on Lauren’s Mac in `us-east-2`. The read-only `--check-access` command checks identity, bucket ownership, and one planned key in S3. The release confirms write access by uploading one missing approved photo and verifying its exact bytes through CloudFront before uploading the rest. A failed simulation alone does not establish a bucket policy problem.
+
+
+The photo selection is what appears in [index.html](index.html) on this Mac. [John’s photo workflow](scripts/README.md#reviewing-and-publishing-photos) keeps the album order and cover choices. Each photo keeps its own caption, activity title, and recorded coordinates even if the same picture appears elsewhere. Keep family writing verbatim. A shared route displays both titles when they differ. The local viewer shows capture times and a Google Maps link for photos with GPS. Route estimates never replace missing coordinates.
+
+| Location | Contents |
+| --- | --- |
+| GitHub and Pages | Site code and generated homepage. The default page has maps. An explicit verified photo build adds image references, covers, album order, captions, activity titles, and available photo coordinates. All included details are public. |
+| S3 and CloudFront | Optimized JPEGs for thumbnails, covers, and large views. Identical images share one object per distinct size. |
+| Private family library and local preview | Original files, imported activity descriptions, precise times, videos, private records, and working files. Keep a separate backup of family originals and writing. The local preview expires. |
+
+The January 1 offline check covered 133 adventures, 130 covers, and 13,784 photo placements from 13,754 distinct pictures. It found 838 nonempty photo captions, 13,784 activity title associations, and 5,068 recorded photo locations. The offline plan includes 27,751 optimized album files plus three About us photos (435 KB), totaling 7.89 GB before any remote skips. The public snapshot still has maps only. No photo upload or deployment has taken place. Only a verified image collection can be included with `scripts/build_site.py --index-photos`.
+
 ## Adding another batch
 
 1. Put both parents’ FIT, GPX, or TCX files in [Tracks](../TravelLibrary/Tracks/). Subfolders are fine. Put Garmin or Strava export ZIPs in [Exports](../TravelLibrary/Exports/). Alternatively, [AddFiles.command](../TravelLibrary/AddFiles.command) copies selected files or a folder of GPS tracks and runs the refresh.
@@ -98,12 +113,14 @@ The activity filters share [one icon set](src/icons.js) with the seasonal maps. 
 
 ## Next work
 
+- Follow the [photo release guide](scripts/PHOTO_RELEASE.md) to confirm the named AWS profile, verify the CloudFront assets, and check the deployed homepage. Keep the maps-only build until the upload succeeds.
+
 1. Confirm live basemap delivery on a networked browser. Local checks covered vector tile decoding, map alignment, offline ski features, credit links, overlapping world map pins, and navigation. Review the January 16, 2026 outing with the family. Both recordings indicate cross-country while one filename suggests snowshoe. If necessary set `kind` to `Snowshoe` for both rows in `Trips.csv`, then refresh. Check a few uphill sections against the original visit maps.
 2. Add the remaining activity history and the first set of family photos, captions, and videos. Check a shared outing, a repeat route, and a trip across New Year.
 3. Verify the tandem in the live header, footer, destinations, and browser tab after deployment. Choose which photos to publish and revisit visibility of the original recordings.
 
 ## Keeping this guide current
 
-The default [library refresh](family_library.py) updates only the marked **Current library** summary. The figures come from the generated catalogs. Changes to the project status, design decisions, or next steps belong in the surrounding text. Keep personal coordinates, raw filenames, and credentials out of the guide.
+The default [library refresh](scripts/family_library.py) updates only the marked **Current library** summary. The figures come from the generated catalogs. Changes to the project status, design decisions, or next steps belong in the surrounding text. Keep personal coordinates, raw filenames, and credentials out of the guide.
 
 See [README.md](README.md) for setup and commands. [tracks.py](processing/tracks.py) reads recordings, [cluster.py](processing/cluster.py) groups visits, [heatmap.py](processing/heatmap.py) computes coverage, [destinations.py](processing/destinations.py) builds the family edition, and [src/](src/) contains the website source. Run `/usr/bin/python3 -B -m unittest -q`, `node tests/test_heatmap.cjs && node tests/test_maps.cjs && node tests/test_public.cjs`, and `node build.cjs --check` from the repo to verify changes.

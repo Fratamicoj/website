@@ -1,11 +1,31 @@
+function hasMapPoint(m){
+ return m.at!=null||(m.how==='Multiple passes'&&valid([m.lat,m.lon]))
+}
 function photo(t,index){
- let list=t.media.slice();if(t.cover&&(!t.routes||!t.media.length)&&!t.media.some(m=>m.src===t.cover))list.push({src:t.cover,title:t.title,at:0});
+ let list=t.media.slice();if(t.cover&&(!t.routes||!t.media.length)&&!t.media.some(m=>m.src===t.cover||m.poster===t.cover))list.push({src:t.cover,title:t.title,at:0});
  let p=list[(index+list.length)%list.length];if(!p)return;
  let i=list.indexOf(p);
  $('big').innerHTML='<'+(p.video?'video controls playsinline':'img alt="'+esc(p.title)+'"')+' style="width:100%;height:min(62svh,609px);object-fit:contain;background:#10211e" src="'+esc(p.src)+'">'+(p.video?'</video>':'');
- $('caption').innerHTML='<b>'+esc(p.title)+'</b><br><span class="note">'+(i+1)+' of '+list.length+' &nbsp;·&nbsp; '+esc(t.title)+'</span>';
+ const activity=p.activityTitle&&p.activityTitle!==p.title?p.activityTitle:'';
+ const details=[(i+1)+' of '+list.length,t.title];
+ if(real(p.time)&&Number.isFinite(new Date(+p.time).getTime())){
+  details.push(new Date(+p.time).toLocaleString(undefined,{year:'numeric',month:'short',day:'numeric',
+   hour:'numeric',minute:'2-digit',timeZoneName:'short'}))
+ }
+ $('caption').innerHTML='<b>'+esc(p.title)+'</b>'+(activity?'<div class="activityTitle">'+esc(activity)+'</div>':'<br>')+
+  '<span class="note">'+details.map(s=>esc(s)).join(' &nbsp;·&nbsp; ')+'</span>';
+ // Only the recorded photo location belongs here. A nearby point on the route is a separate action.
+ if(valid([p.lat,p.lon])){
+  const lat=+p.lat,lon=+p.lon;
+  const link=document.createElement('a');
+  link.className='under';link.target='_blank';link.rel='noopener noreferrer';
+  link.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(lat+','+lon);
+  link.textContent=lat.toFixed(5)+', '+lon.toFixed(5);
+  link.title='Open photo coordinates in Google Maps';
+  $('caption').append(link)
+ }
  if(trip===t&&p.routeIndex!=null){
- const locate=document.createElement('button');locate.className='under';locate.textContent='Show on map';
+ const locate=document.createElement('button');locate.className='under';locate.textContent=hasMapPoint(p)?'Show on map':'See route';
  locate.onclick=()=>{$('light').close();choose(p.routeIndex,t.media.indexOf(p));$('mapPanel').scrollIntoView({block:'center'})};$('caption').append(locate)
  }
  $('back').onclick=()=>photo(t,i-1);$('forward').onclick=()=>photo(t,i+1);if(!$('light').open)$('light').showModal()

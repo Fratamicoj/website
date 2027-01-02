@@ -1,13 +1,13 @@
 
 const geo=/* GEODATA */{};
-const palette=['#dd4b2e','#146eb0','#7243b8','#097a67','#c6841e','#903456','#383c92'];
 const human=(n,s,m=s+'s')=>n+' '+(n===1?s:m);
 const activityUnit=t=>({Hiking:'hike',Biking:'ride',Skiing:'run'})[t.kind]||'route';
 const mediaCount=t=>human(t.media.length,t.media.some(p=>p.video)?'item':'photo');
 const routeCount=t=>human(t.routes.length,activityUnit(t));
-const heroSrc=t=>t.cover||fallbackCover(t);
+const heroSrc=t=>t.cover||(t.placeOnly?placeCover(t):fallbackCover(t));
 function groupTrip(t){
  if(t.routes)return t;
+ const positions=new Map(t.media.map((m,i)=>[m,i]));
  const parts=[];let last;
  for(let i=0;i<t.points.length;i++){
   const p=t.points[i];if(last!==p[4]||!parts.length){parts.push({start:t.dist[i],points:[]});last=p[4]}
@@ -16,10 +16,10 @@ function groupTrip(t){
  t.routes=parts.map((part,j)=>{
   const {start,end,points}=part;
   const items=t.media.filter(m=>m.routeIndex!=null?m.routeIndex===j:(m.at!=null&&m.at>=start&&(m.at<end||(j===parts.length-1&&m.at<=end))));
-  const media=items.map(m=>{m.routeIndex=j;return {...m,at:m.at==null?null:clamp((m.at-start)/(end-start||1))}});
+  const media=items.map(m=>{m.routeIndex=j;return {...m,albumIndex:positions.get(m),at:m.at==null?null:clamp((m.at-start)/(end-start||1))}});
   const title=t.names?.[j]||(parts.length===1?t.title:(t.kind==='Biking'?'Ride ':t.kind==='Hiking'?'Hike ':'Run ')+(j+1));
-  const r=buildTrip({title,kind:t.routeKinds?.[j]||t.kind,region:t.region,date:t.date,demo:t.demo,cover:media.find(m=>!m.video)?.src||t.cover},points,media);
-  return {...r,color:palette[j%palette.length],start,end,routeIndex:j}
+  const r=buildTrip({title,kind:t.routeKinds?.[j]||t.kind,region:t.region,date:t.date,demo:t.demo,cover:media.find(m=>!m.video)?.src||(t.media.some(m=>m.poster)?'':t.cover)},points,media);
+  return {...r,start,end,routeIndex:j}
  });
  const middle=t.points[Math.floor(t.points.length/2)];
  t.lat=t.lat??middle[0];t.lon=t.lon??middle[1];
@@ -68,24 +68,40 @@ sample('zermatt','Zermatt','Valais, Switzerland','Hiking','2023-01-20','zermatt'
  ['zer5','Five Lakes Trail',[['p6','The gondola ride',.01],['zermatt','Looking toward the Matterhorn',.32],['p8','Evening in the village',.99]]]
 ])
 ];
-let data=samples.slice(),activeFilter='All trips',current=0,trip=null,selected=-1,worldZoom=1,wx=0,wy=0;
+let data=samples.slice(),current=0,trip=null,selected=-1,worldZoom=1,wx=0,wy=0;
+// Authored map pins contain no fabricated routes, recordings, or activity stats.
+const placeCards=JSON.parse($('mapFeed')?.textContent||'[]').map(p=>({
+ ...p,placeOnly:true,lat:p.pin[0],lon:p.pin[1],date:p.month?p.month+'-01':'',
+ lastDay:'',media:[],routes:[],tracksCount:0,kind:'',cover:''
+}));
+if(placeCards.length)data=[...data,...placeCards].sort((a,b)=>(b.lastDay||b.date).localeCompare(a.lastDay||a.date));
 let lastWidth=0;
 function sampleList(){return data.filter(t=>t.demo)}
 
 let wide=false, searching=false;
 const displayCover=t=>t.demo&&t.id==='corsica'?asset('cover'):heroSrc(t);
-const lead=(t)=>`<span class="dash"></span>${[t.region,shortDate(t)].filter(Boolean).map(esc).join('<i></i>')}`;
+const lead=(t)=>`<span class="dash"></span>${[t.region,t.season,shortDate(t)].filter(Boolean).map(esc).join('<i></i>')}`;
 const travelStats=t=>[[t.kind,routeCount(t)],['route',fmtMile(t,1)],['photos',mediaCount(t)]].map(([glyph,s])=>`<span class="stat">${icon(glyph)}${s}</span>`).join('');
-// A visit is a detail page. Only recurring destinations combine several
-// visits on the globe. Standalone trips with the same name stay independent.
-let indexedSource,chapters;
+// The globe and carousel show every trip. Only seasonal story pages have
+// one pin per place. Return visits stay together in a separate collection.
+let indexedSource,chapters,collections;
 function tripIndex(){
  if(indexedSource===data)return chapters;
  indexedSource=data;
  const byPlace=new Map();
+ collections=new Map();
  chapters=[];
  for(const visit of data){
-  if(!visit.seasonal){chapters.push(visit);continue}
+  if(!visit.seasonal){
+   chapters.push(visit);
+   if(!visit.destination)continue;
+   const key=visit.destination;
+   if(!collections.has(key))collections.set(key,{...visit,title:key,returns:[]});
+   const group=collections.get(key);
+   group.returns.push(visit);
+   if(!group.cover&&visit.cover)group.cover=visit.cover;
+   continue
+  }
   if(!byPlace.has(visit.title)){
    const chapter={...visit,visits:[]};
    byPlace.set(visit.title,chapter);chapters.push(chapter)
@@ -94,34 +110,49 @@ function tripIndex(){
   chapter.visits.push(visit);
   if(!chapter.cover&&visit.cover)chapter.cover=visit.cover
  }
+ for(const [key,group] of collections)if(group.returns.length<2)collections.delete(key);
  return chapters
 }
-const chapterIndex=t=>tripIndex().findIndex(c=>c===t||c.visits?.includes(t));
+function returnGroups(){tripIndex();return [...collections.values()]}
+function collectionFor(t){tripIndex();return collections.get(t.destination)}
+const chapterIndex=t=>tripIndex().findIndex(c=>c===t||c.visits?.includes(t)||t.returns?.includes(c));
+const visitsHash=t=>'#visits/'+encodeURIComponent(t.title);
+const visitYears=t=>[...new Set([t.returns.at(-1).date.slice(0,4),(t.lastDay||t.date).slice(0,4)])].join(' – ');
+const returnInfo=t=>human(t.returns.length,'visit')+' · '+visitYears(t);
 const visitCount=t=>human(t.visits.length,'visit');
 const chapterInfo=t=>t.visits?visitCount(t)+' · '+human(t.visits.reduce((n,v)=>n+v.tracksCount,0),'route'):routeCount(t)+' · '+fmtMile(t,1);
 function explore(t){
+ if(t.returns){location.hash=visitsHash(t);return}
+ if(globalThis.journalReview)return journalReview.explore(t);
+ if(t.albumPhotos){location.hash='photos/'+t.id;return}
  if(!t.visits){go(t);return}
  const group='#places/'+encodeURIComponent(t.title);
  if($('destinations'))location.hash=group;else location.href='index.html'+group
 }
 function changeScene(t){
+ $('playFeature').hidden=false;
  const data=tripIndex(),hero=$('still');
- const recentPhoto=t.lastDay&&[...t.media].reverse().find(m=>!m.video)?.src;
+ const recentPhoto=t.lastDay&&(t.media.find(m=>m.poster)?.poster||[...t.media].reverse().find(m=>!m.video)?.src);
  const picture=recentPhoto||displayCover(t);
  if(hero.src!==picture){
   hero.src=picture;hero.style.objectPosition=t.demo&&t.id==='corsica'?'12% center':'68% center';
   if(!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)hero.animate?.([{opacity:.46},{opacity:1}],{duration:420,easing:'ease-out'})
  }
- $('atlas').setAttribute('data-scene',t.demo?t.id:t.lastDay?'family':'custom');
+ $('atlas').setAttribute('data-scene',t.demo?t.id:t.lastDay||t.placeOnly?'family':'custom');
  const tier=t.title.length<=8?'':t.title.length<=11?'fitted':t.title.length<=19?'balanced':'extended';
- $('coverType').innerHTML=`<div class="coverDetails ${tier}"><div class="kicker">${lead(t)}</div><h2>${esc(t.title)}</h2><div class="stats">${travelStats(t)}</div></div>`;
+ if(!t.lastDay&&!t.placeOnly)$('coverType').innerHTML=`<div class="coverDetails ${tier}"><div class="kicker">${lead(t)}</div><h2>${esc(t.title)}</h2><div class="stats">${travelStats(t)}</div></div>`;
  $('enterTrip').onclick=()=>go(t);$('playFeature').onclick=()=>viewer(t,true);
- if(t.lastDay){
-  const date=shortDate({...t,date:t.lastDay});
+ if(t.placeOnly){
+  $('coverType').innerHTML='<div class="coverDetails '+tier+'"><div class="kicker"><span class="dash"></span>'+esc(shortDate(t)||'Places we return to')+'</div><h2>'+esc(t.title)+'</h2><div class="tripPreview">'+esc(t.region)+'</div></div>';
+  $('enterTrip').innerHTML=icon('map')+'Explore place';
+  $('enterTrip').onclick=()=>explore(t);
+  $('playFeature').hidden=true
+ }else if(t.lastDay){
+  const date=shortDate({...t,date:t.lastDay||t.date});
   const preview=recentPhoto?'<img src="'+esc(recentPhoto)+'" alt="">':silhouette(t);
-  const label=t.visits?'Across the seasons':t.region||'Trip journal';
-  $('coverType').innerHTML='<div class="coverDetails '+tier+'"><div class="kicker"><span class="dash"></span>'+(current===0?'Latest trip':'From the journal')+' <i></i> '+esc(date)+'</div><h2>'+esc(t.title)+'</h2><div class="tripPreview">'+preview+'<span>'+esc(chapterInfo(t))+'<small>'+esc(label)+'</small></span></div></div>';
-  $('enterTrip').innerHTML=icon('map')+(t.visits?'Explore seasons':'Explore trip');
+  const label=t.region||'Trip journal';
+  $('coverType').innerHTML='<div class="coverDetails '+tier+'"><div class="kicker"><span class="dash"></span>'+(current===0?'Most recent':'From the journal')+' <i></i> '+esc(date)+'</div><h2>'+esc(t.title)+'</h2><div class="tripPreview">'+preview+'<span>'+esc(chapterInfo(t))+'<small>'+esc(label)+'</small></span></div></div>';
+  $('enterTrip').innerHTML=icon('map')+(t.visits?'See adventures':'See adventure');
   $('enterTrip').onclick=()=>explore(t);
   if(t.visits){
    $('playFeature').innerHTML='Latest visit '+icon('next');
@@ -129,6 +160,20 @@ function changeScene(t){
   }else{
    $('playFeature').innerHTML=icon('play')+'Replay trip'
   }
+ }
+ if(t.albumPhotos){
+  $('enterTrip').innerHTML=icon('photos')+(t.visits?'See adventures':'See adventure');
+  $('enterTrip').onclick=()=>explore(t);
+  $('playFeature').hidden=false;
+  $('playFeature').textContent=t.visits?'View maps':'View map';
+  $('playFeature').onclick=()=>openPhotoMap(t)
+ }
+ globalThis.journalReview?.scene(t);
+ const group=collectionFor(t);
+ if(group){
+  $('playFeature').hidden=false;
+  $('playFeature').innerHTML='All '+group.returns.length+' visits '+icon('next');
+  $('playFeature').onclick=()=>explore(group)
  }
  $('idx').textContent=String(current+1).padStart(2,'0');$('max').textContent=String(data.length).padStart(2,'0');
  $('pace').style.width=100*(current+1)/data.length+'%';
@@ -189,14 +234,15 @@ function worldPins(){
   const close=pins.some(other=>other!==pin&&Math.hypot(other.x-x,other.y-y)<18);
   p.className='dot'+(main?' hot':'')+(close?' tight':'')+(x+d.x>d.W*.75?' onLeft':'')+(y+d.y<74?' low':'');
   p.style.cssText=`left:${(x-wx)/worldZoom}px;top:${(y-wy)/worldZoom}px;transform:translate(-50%,-50%) scale(${1/worldZoom})`;
-  p.setAttribute('aria-label',(main||wide?'Explore ':'Preview ')+t.title);
+  const where=[t.region,(t.lastDay||t.date||'').slice(0,4)].filter(Boolean).join(' · ');
+  p.setAttribute('aria-label',(main||wide?'Explore ':'Preview ')+t.title+(where?' — '+where:''));
   let mark='';
   if(wide&&pins.length<=16&&d.w>=520&&t.cover&&!close){
    const ox=x+d.x<d.W*.6?40:-40,oy=y+d.y<d.H*.41?46:-46;
    mark=`<span class="stick" style="width:${Math.hypot(ox,oy)}px;transform:rotate(${Math.atan2(oy,ox)}rad)"></span><span class="medal" style="transform:translate(-50%, -50%) translate(${ox}px,${oy}px)"><img alt="" src="${esc(heroSrc(t))}"></span>`
   }
-  const photo=!main&&!wide?`<img alt="" src="${esc(heroSrc(t))}">`:'';
-  p.innerHTML=mark+`<span class="spark"></span><span class="loc">${photo}<span>${esc(t.title)}</span></span>`;
+  const photo=t.cover&&!main&&!wide&&!globalThis.journalReview?`<img alt="" src="${esc(heroSrc(t))}">`:'';
+  p.innerHTML=mark+`<span class="spark"></span><span class="loc">${photo}<span>${esc(t.title)}${where?'<small>'+esc(where)+'</small>':''}</span></span>`;
   p.onpointermove=e=>{if(e.pointerType!=='touch')highlight(target(e,pin))};
   p.onclick=e=>pick(target(e,pin).t);
   markers.append(p)
@@ -224,7 +270,7 @@ $('earlier').onclick=()=>feature(current-1);
 $('later').onclick=()=>feature(current+1);
 $('fullAtlas').onclick=()=>{setWide(!wide);$('atlas').scrollIntoView({block:'start'})};
 window.addEventListener('keydown',e=>{
- if(trip||document.querySelector('dialog[open]')||['INPUT','SELECT','TEXTAREA'].includes(e.target?.tagName)||window.scrollY>$('atlas').offsetHeight*.6)return;
+ if($('landing').hidden||trip||document.querySelector('dialog[open]')||['INPUT','SELECT','TEXTAREA'].includes(e.target?.tagName)||window.scrollY>$('atlas').offsetHeight*.6)return;
  if(e.key==='Escape'&&wide)setWide(false);
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();feature(current+(e.key==='ArrowLeft'?-1:1))}
 });
@@ -248,47 +294,124 @@ function silhouette(t){
  return `<svg aria-hidden="true" class="outline" viewBox="0 0 500 310" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${path}" stroke="#110d0560" stroke-width="19"/><path d="${path}" stroke="currentColor" stroke-width="10"/><circle cx="${xy[0][0]}" cy="${xy[0][1]}" r="15" fill="#ff7c49" stroke="white" stroke-width="6"/></svg>`
 }
 function cards(){
- const data=tripIndex();
- $('filters').innerHTML=['All trips',...activities].map(k=>'<button class="btn" aria-pressed="'+(activeFilter===k)+'">'+icon(k==='All trips'?'All':k)+esc(k==='All trips'?'All':k)+'</button>').join('');
- $all('#filters button').forEach((b,i)=>b.onclick=()=>{activeFilter=['All trips',...activities][i];cards();$('filters').querySelector('[aria-pressed=true]').focus({preventScroll:true})});
- $('cards').replaceChildren();$('find').hidden=$('searchbar').hidden=!searching;
- let term=searching?$('find').value.trim().toLowerCase():'';
- const visible=data.filter(c=>(c.visits||[c]).some(t=>(activeFilter==='All trips'||t.kind===activeFilter||t.routeKinds?.includes(activeFilter))&&(!term||[t.title,t.kind,t.region,t.date].join(' ').toLowerCase().includes(term))));
- if(!visible.length)$('cards').textContent='No matching trips.';
- visible.forEach(t=>{
+ const grid=$('cards'),rail=$('years');
+ grid.replaceChildren();rail.replaceChildren();
+ gridOrigin=null;
+ $('find').hidden=$('searchbar').hidden=!searching;
+ const term=searching?$('find').value.trim().toLowerCase():'';
+ const visible=tripIndex().filter(c=>!term||(c.visits||[c]).some(t=>{
+  const s=t.summary;
+  return [t.title,t.destination,t.region,t.date,t.lastDay,t.kind,...(t.routeKinds||[]),
+   ...(s?.kinds||[]),...(s?.stories||[]).map(a=>a.title+' '+a.body),
+   ...(s?.parts||[]).map(a=>a.year)].join(' ').toLowerCase().includes(term)
+ }));
+ // Use the most recent visit for a multi-year album. Leave the globe's
+ // sequence alone, and keep undated stories out of the dated groups.
+ const years=new Map();
+ for(const t of visible){
+  const year=(t.lastDay||t.date||'').slice(0,4);
+  if(!years.has(year))years.set(year,[]);
+  years.get(year).push(t)
+ }
+ const dates=[...years.keys()].filter(Boolean).sort().reverse();
+ const timeline=visible.length>8&&dates.length>1&&!term;
+ rail.hidden=!timeline;
+ grid.classList.toggle('chronology',timeline);
+ if(!visible.length)grid.textContent='No matches. Try a place or year.';
+ if(!timeline)visible.forEach(t=>addCard(grid,t));
+ else{
+  for(const year of [...dates,...(years.has('')?['']:[])]){
+   const trips=years.get(year),group=document.createElement('div');
+   group.className='yearGroup';
+   group.setAttribute('role','group');
+   group.setAttribute('aria-label',year||'Undated adventures');
+   trips.forEach(t=>addCard(group,t));
+   grid.append(group);
+   if(!year)continue;
+   const mark=document.createElement('button');
+   mark.textContent=year;
+   mark.setAttribute('aria-label',year+' · '+human(trips.length,'adventure'));
+   mark.onclick=()=>{
+    group.scrollIntoView({behavior:'instant',block:'start'});
+    group.firstElementChild.focus({preventScroll:true});
+    selectYear(mark)
+   };
+   rail.append(mark)
+  }
+  rail.firstElementChild.setAttribute('aria-current','location');
+  rail.onpointerdown=dragYears
+ }
+ grid.setAttribute('data-count',visible.length);
+ function addCard(row,t){
   groupTrip(t);
   const b=document.createElement('button');b.className='card';
-  b.innerHTML=`<div class="cardImg"><img loading="lazy" src="${esc(heroSrc(t))}" alt=""><div class="tripStamp"><span>${icon(t.kind)}${esc(t.kind)}</span>${silhouette(t)}</div><div class="legend"><span>${esc(shortDate(t))}</span><h3>${esc(t.title)}</h3><div class="record">${routeCount(t)}<i></i>${fmtMile(t,1)}<i></i>${mediaCount(t)}</div></div></div>`;
-  if(t.visits){
-   b.className+=' collectionCard';
-   const badge=b.querySelector('.tripStamp span');
-   if(badge){
-    badge.innerHTML=icon('map')+'By season';
-    b.querySelector('.legend>span').textContent=chapterInfo(t);
-    b.querySelector('.record').textContent='Explore seasons and years'
+  const stamp=t.summary?journalReview.stamp(t):t.visits?chapterInfo(t):shortDate(t);
+  const record=t.summary?journalReview.counts(t.summary):t.visits?'Seasons and maps':
+    t.placeOnly?'':routeCount(t)+' · '+fmtMile(t,1)+(t.media.length?' · '+mediaCount(t):'');
+  if(t.visits)b.classList.add('collectionCard');
+  const picture=t.cover?'<img loading="lazy" decoding="async" src="'+esc(t.cover)+'" alt="">':'';
+  b.innerHTML=`<div class="cardImg"><div class="cardArt${picture?'':' withoutPhoto'}">${picture}</div><div class="legend"><span>${esc([t.region,stamp].filter(Boolean).join(' · '))}</span><h3>${esc(t.title)}</h3>${record?'<div class="record">'+esc(record)+'</div>':''}</div></div>`;
+  b.onclick=()=>{
+   // Browser Back should return to the gallery even after scrolling down from the map.
+   if(location.hash!=='#trips'){
+    try{history.replaceState(null,'','#trips')}catch{} // Some file viewers restrict history.
    }
-  }
-  b.onclick=()=>explore(t);$('cards').append(b);
-  if(allowBasemaps&&t.lastDay&&!t.cover){
-   const area=b.querySelector('.cardImg');
-   if(area){
-    const tile=document.createElement('span');tile.className='cardMap';
-    area.prepend(tile);
-    area.querySelector('.outline')?.remove();
-    TrailMap.preview(tile,(t.visits||[t]).flatMap(v=>groupTrip(v).routes.map(r=>r.points)),geo.mt,true)
-   }
-  }
- });
- $('cards').setAttribute('data-count',visible.length);
- const credit=$('previewCredit');
- credit.innerHTML=allowBasemaps&&visible.some(t=>t.lastDay&&!t.cover)?TrailMap.credits:''
+   gridOrigin={card:b,top:b.getBoundingClientRect().top};
+   explore(t)
+  };
+  row.append(b)
+ }
+}
+let gridOrigin=null;
+// Keep touch scrolling native. On a vertical scale a mouse can also scrub
+// across years. Capture only after leaving the first mark, preserving clicks.
+function dragYears(e){
+ const rail=e.currentTarget;
+ if(e.pointerType!=='mouse'||e.button!==0||!matchMedia('(min-width:801px)').matches)return;
+ const top=rail.getBoundingClientRect().top-rail.scrollTop,step=rail.firstElementChild.offsetHeight;
+ let last=e.target;
+ rail.onpointermove=move=>{
+  if(move.pointerId!==e.pointerId||move.buttons!==1)return;
+  const i=clamp(Math.floor((move.clientY-top)/step),0,rail.children.length-1);
+  const mark=rail.children[i];
+  if(last===mark)return;
+  rail.setPointerCapture(e.pointerId);
+  last=mark;
+  mark.click()
+ };
+ rail.onpointerup=rail.onpointercancel=rail.onlostpointercapture=()=>{rail.onpointermove=null}
+}
+function selectYear(mark,recenter=false){
+ const rail=$('years'),previous=rail.querySelector('[aria-current]');
+ if(previous===mark&&!recenter)return;
+ previous?.removeAttribute('aria-current');
+ mark.setAttribute('aria-current','location');
+ // Move only the scale. Scrolling the entire page here would fight the reader.
+ rail.scrollTo({
+  left:mark.offsetLeft+(mark.offsetWidth-rail.clientWidth)/2,
+  top:mark.offsetTop+(mark.offsetHeight-rail.clientHeight)/2,
+  behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'
+ })
+}
+function followYear(event){
+ const rail=$('years');
+ if(rail.hidden||$('landing').hidden)return;
+ const groups=$('cards').children;
+ const line=Math.max(100,window.innerHeight*.24);
+ let i=rail.children.length-1;
+ if(window.scrollY+window.innerHeight<document.documentElement.scrollHeight-2){
+  while(i>0&&groups[i].getBoundingClientRect().top>line)i--
+ }
+ selectYear(rail.children[i],event.type==='resize')
 }
 $('searchNav').onclick=()=>{
- searching=true;activeFilter='All trips';cards();location.hash='trips';
+ searching=true;cards();location.hash='trips';
  requestAnimationFrame(()=>{$('trips').scrollIntoView({block:'start'});$('find').focus({preventScroll:true})})
 };
 $('clearSearch').onclick=()=>{searching=false;$('find').value='';cards()};
 $('find').onkeydown=e=>{if(e.key==='Escape')$('clearSearch').click()};
+window.addEventListener('scroll',followYear,{passive:true});
+window.addEventListener('resize',followYear);
 
 
 function zoomWorld(s,px,py){
@@ -312,7 +435,28 @@ function go(t){location.hash='trip/'+encodeURIComponent(t.id)}
 $('find').oninput=cards;
 $('menu').onclick=()=>{$('menu').setAttribute('aria-expanded',$('links').classList.toggle('open'))};
 $('links').onclick=()=>{$('links').classList.remove('open');$('menu').setAttribute('aria-expanded',false)};
-$('bio').onclick=()=>{$('aboutPic').src=heroSrc(data[0]);$('about').showModal()};$('browse').onclick=()=>{$('about').close();location.hash='trips'};
+function showAbout(){
+ const dialog=$('about'),collage=$('aboutPhotos'),cover=$('aboutPic');
+ function showCover(){
+  collage.hidden=true;
+  cover.src=heroSrc(data[0]);
+  cover.hidden=false
+ }
+ if(aboutSources.length===collage.children.length&&aboutSources.every(Boolean)){
+  if(collage.hidden){
+   collage.hidden=false;
+   cover.hidden=true;
+   Array.from(collage.children).forEach((img,i)=>{
+    img.onerror=showCover;
+    img.src=aboutSources[i]
+   })
+  }
+ }else showCover();
+ dialog.showModal();
+ dialog.scrollTop=0
+}
+$('bio').onclick=showAbout;
+$('browse').onclick=()=>{$('about').close();location.hash='trips'};
 $all('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 function sampleCredits(){
  if(!sampleList().length)return;

@@ -1,0 +1,201 @@
+// Exercise the same template functions as Pages with in-memory DOM elements.
+// No browser, network, private library, credentials, or third-party packages.
+const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
+const read = name => fs.readFileSync(path.join(__dirname, '../src', name+'.js'), 'utf8');
+const atlas = read('atlas'), detail = read('detail');
+const source = [
+  read('home'), read('view'), read('import').split('async function readTracks')[0], read('light'),
+  atlas.split('function sample(')[0],
+  atlas.slice(atlas.indexOf('let indexedSource'),atlas.indexOf('function changeScene(')),
+  atlas.slice(atlas.indexOf('function cards()'),atlas.indexOf("$('searchNav').onclick")),
+  detail.split('function openTrip(')[0],
+  `const icon=()=>'',glyph={camera:''},allowBasemaps=false,cancelAnimationFrame=()=>{};
+  function pan(){}
+  let trip=groupTrip(fromFeed(raw)),data=[trip],searching=false,selected=-1;
+  return {cards,makeMap,album,photo,viewer,trip,safeSource};`
+].join('\n');
+const url = n => 'https://d1sv1htalr3poi.cloudfront.net/photos/v1/'+String(n).repeat(64)+'.jpg';
+const raw = {id:'family-visit-example',title:'Island',date:'2025-06-15',kind:'Hiking',region:'West',
+  tracks:[[[42,9,20,null],[42.02,9.01,40,null]]],cover:url(3),media:[
+    {src:url(1),thumb:url(2),at:.5,routeIndex:0,title:'Harbor',caption:'Lunch <here>',
+     activityTitle:'The harbor & back',lat:42.010001,lon:9.005,time:1749988800000},
+    {src:url(4),thumb:url(5),poster:url(3),at:null,routeIndex:0,title:'At the lookout'}
+  ]};
+for(const width of [390, 1250]){
+  const elements = {};
+  const make = () => ({classList:{add(){},toggle(){}},style:{},children:[],clientWidth:width,
+    clientHeight:500,setAttribute(){},addEventListener(){},querySelector(){return null},
+    append(child){this.children.push(child)},replaceChildren(){this.children=[]},showModal(){this.open=true}});
+  const $ = id => elements[id] ??= make();
+  const document = {createElement:make,querySelectorAll:()=>[]};
+  const api = new Function('document','$','raw',source)(document,$,raw);
+  for(const bad of ['https://other.example/photos/v1/a.jpg',url(2)+'?secret',url(2).replace('https','http'),
+                    url(2).replace('/v1/', '/v1/../'),url(2).replace('.net/','.net.example/')]){
+    assert.equal(api.safeSource(bad),'');
+  }
+  api.cards();
+  assert.ok($('cards').children[0].innerHTML.includes(url(3)));
+  api.makeMap();
+  assert.equal($('geoLayer').innerHTML.match(/class="geoPhoto"/g).length,1);
+  assert.ok($('geoLayer').innerHTML.includes(url(2)));
+  assert.ok(!$('geoLayer').innerHTML.includes(url(5)));
+  api.album();
+  for(const id of [2,5])assert.ok($('album').innerHTML.includes(url(id)));
+  for(const id of [1,4])assert.ok(!$('album').innerHTML.includes(url(id)));
+  api.photo(api.trip,0);
+  assert.ok($('big').innerHTML.includes(url(1)));
+  assert.match($('caption').innerHTML,/Lunch &#60;here&#62;/);
+  assert.match($('caption').innerHTML,/The harbor &#38; back/);
+  assert.match($('caption').innerHTML,/2025/);
+  assert.equal($('caption').children.at(-2).href,'https://www.google.com/maps/search/?api=1&query=42.010001%2C9.005');
+  assert.equal($('caption').children.at(-1).textContent,'Show on map');
+  $('caption').children=[];
+  $('forward').onclick();
+  assert.ok($('big').innerHTML.includes(url(4)));
+  assert.equal($('caption').children.length,1);
+  assert.equal($('caption').children.at(-1).textContent,'See route');
+  api.viewer(api.trip);
+  assert.equal($('plot').innerHTML.match(/class="stop"/g).length,1);
+  assert.ok($('moments').innerHTML.includes(url(2)));
+  assert.ok($('moments').children[0].innerHTML.includes(url(5)));
+  assert.ok($('frame').innerHTML.includes(url(1)));
+  assert.equal($('desc').hidden,false);
+  assert.equal($('desc').textContent,'Lunch <here>');
+  console.log('Photo UI logic passed for '+width+'px. Cover, gallery, route pin, replay and viewer checked.');
+}
+
+// Exercise the private form independently of the public gallery. The downloaded
+// selection must never copy source names, activity details, or unselected rows.
+{
+  const html=fs.readFileSync(path.join(__dirname,'../src/photo_review.html'),'utf8');
+  const script=html.split('<script>')[1].split('</script>')[0];
+  const plan={album:'family-visit-example',title:'Island',counts:{gallery_only:1,bytes:2000},
+    suggested:'a',issues:[],photos:['a','b'].map(sha=>({sha,title:'Example',at:null,
+      variants:{thumb:'t',src:'s',cover:'c'},fingerprint:'f',files:['private.jpg']}))};
+  function make(){
+    const fields={};
+    return {append(){},querySelector:k=>fields[k]??=make(),querySelectorAll:()=>[{},{},{}]};
+  }
+  const doc=make();
+  doc.querySelector('template').content={firstElementChild:{cloneNode:make}};
+  const api=new Function('document','data',script.replace('/* REVIEW_DATA */null','data')+
+    '\nreturn {cards,selection}')(doc,plan);
+  const [first,second]=api.cards;
+  assert.deepEqual(api.selection().photos,[]);
+  assert.equal(doc.querySelector('button').disabled,true);
+  second.pick.checked=true;second.pick.onchange();
+  second.caption.value='  Lunch by the bay  ';
+  assert.equal(doc.querySelector('button').disabled,false);
+  const selection=api.selection();
+  assert.equal(selection.cover,'b');
+  assert.deepEqual(selection.photos,[{sha:'b',title:'Lunch by the bay',variants:plan.photos[1].variants,fingerprint:'f'}]);
+  first.include.checked=true;first.include.onchange();
+  second.include.checked=false;second.include.onchange();
+  assert.equal(api.selection().cover,'');
+  assert.equal(doc.querySelector('button').disabled,true);
+  console.log('Private form requires selection and a cover. Captions and approved rows only.');
+}
+
+// Run the hosted path of the bundled loader with no access to local album files.
+async function checkHostedImages(){
+  const loader=read('local').split('useLocalAlbums().finally(')[0];
+  const code=read('import').slice(read('import').indexOf('function safeSource('),read('import').indexOf('function fromFeed('));
+  const card={id:'family-visit-example'};
+  const key=n=>String(n).repeat(64);
+  const feed={base:'https://d1sv1htalr3poi.cloudfront.net/photos/v1/',about:[key(4),key(5),key(6)],cards:{
+    [card.id]:{cover:key(1),pictures:[
+      {thumb:key(2),src:key(3),caption:'The pier',activityTitle:'Coastal ride',lat:0,lon:3},
+      {thumb:key(2),src:key(3),caption:'',activityTitle:'A day at sea'}]}
+  }};
+  const panel={aboutPhotos:{hidden:true,children:[{},{},{}]},aboutPic:{hidden:true},
+    about:{showModal(){this.open=true}},photoFeed:{textContent:JSON.stringify(feed)}};
+  const $=id=>panel[id];
+  const show=atlas.slice(atlas.indexOf('function showAbout()'),atlas.indexOf("$('bio').onclick"));
+  const api=new Function('location','$','tripIndex','data',code+'\n'+loader+'\n'+show+
+    '\nlet aboutSources=[];const heroSrc=t=>t.cover;return {useLocalAlbums,showAbout}')({protocol:'https:'},$,()=>[card],[card]);
+  await api.useLocalAlbums();
+  assert.ok(panel.aboutPhotos.children.every(img=>!img.src));
+  api.showAbout();
+  assert.ok(panel.about.open&&!panel.aboutPhotos.hidden&&panel.aboutPic.hidden);
+  assert.deepEqual(panel.aboutPhotos.children.map(img=>img.src),[url(4),url(5),url(6)]);
+  panel.aboutPhotos.children[1].onerror();
+  assert.ok(panel.aboutPhotos.hidden&&!panel.aboutPic.hidden);
+  assert.equal(panel.aboutPic.src,url(1));
+  api.showAbout();
+  assert.ok(!panel.aboutPhotos.hidden&&panel.aboutPic.hidden);
+  assert.equal(card.cover,url(1));
+  assert.equal(card.albumPhotos.length,2);
+  assert.equal(card.albumPhotos[0].src,url(3));
+  assert.equal(card.albumPhotos[0].thumb,url(2));
+  assert.deepEqual(card.albumPhotos.map(m=>m.title),['The pier','A day at sea']);
+  assert.equal(card.albumPhotos[0].activityTitle,'Coastal ride');
+  assert.equal(card.albumPhotos[0].lat,0);
+  assert.equal(card.albumPhotos[1].lat,undefined);
+  assert.ok(card.albumPhotos.every(m=>m.at===null));
+  console.log('Hosted loader preserved the selected cover and repeated image placements without private files.');
+}
+checkHostedImages().catch(error=>{console.error(error);process.exitCode=1});
+
+// Standalone album timeline with simulated mobile and desktop positions.
+for(const width of [390,1250]){
+  const elements={},desktop=width>800;
+  let focused,scrolled;
+  const location={hash:''},history={replaceState(a,b,hash){location.hash=hash}};
+  const window={innerHeight:800,scrollY:0,scrollBy({top}){this.scrollY+=top}};
+  const make=()=>({
+    children:[],classList:{toggle(){}},attrs:{},isConnected:true,
+    offsetHeight:48,offsetWidth:68,offsetLeft:0,offsetTop:0,scrollTop:0,
+    append(child){this.children.push(child)},replaceChildren(){this.children=[]},
+    get firstElementChild(){return this.children[0]},
+    setAttribute(k,v){this.attrs[k]=v},removeAttribute(k){delete this.attrs[k]},
+    querySelector(){return this.children.find(b=>b.attrs['aria-current'])},
+    getBoundingClientRect(){return {top:(this.y||0)-window.scrollY}},
+    scrollIntoView(){scrolled=this;window.scrollY=this.y},scrollTo(p){this.last=p},
+    click(){this.onclick()},focus(){focused=this},setPointerCapture(){}
+  });
+  const $=id=>elements[id]??=make(),document={createElement:make,documentElement:{scrollHeight:13000}};
+  const trips=Array.from({length:11},(_,i)=>({date:(2016+i)+'-06-12',title:'Island '+i,placeOnly:true}));
+  trips.push({date:'2016-03-05',lastDay:'2026-07-19',placeOnly:true,title:'Seasons'},
+             {date:'',placeOnly:true,title:'Undated'});
+  for(const t of trips)t.routes=[];
+  const api=new Function('$','document','window','location','history','data','matchMedia',[
+    read('home'),read('view').split('function replayProjection')[0],
+    atlas.split('function sample(')[0],
+    atlas.slice(atlas.indexOf('function cards()'),atlas.indexOf("$('searchNav').onclick")),
+    detail.slice(detail.indexOf('function navigate('),detail.indexOf("window.addEventListener('hashchange'")),
+    'const tripIndex=()=>data,explore=()=>{},feature=()=>{};',
+    'let searching=false,wide=false,trip,current=0,selected,focusPhoto,filterPhotos;',
+    'return {cards,followYear,navigate}'
+  ].join('\n'))($,{...document,querySelectorAll:()=>[]},window,location,history,trips,q=>({matches:desktop&&q.includes('min-width')}));
+  api.cards();
+  const rail=$('years'),groups=$('cards').children;
+  rail.clientWidth=desktop?104:width;rail.clientHeight=desktop?550:68;
+  assert.equal(rail.children.length,11);
+  assert.deepEqual(groups.map(g=>g.children.length),[2,...Array(11).fill(1)]);
+  assert.equal(groups.at(-1).attrs['aria-label'],'Undated adventures');
+  groups.forEach((g,i)=>{g.y=500+i*1000;g.firstElementChild.y=g.y});
+  rail.children.forEach((b,i)=>{b.offsetLeft=desktop?0:i*68;b.offsetTop=desktop?i*48:0});
+  rail.onpointerdown({currentTarget:rail,target:rail.children[0],button:0,pointerId:1,pointerType:desktop?'mouse':'touch'});
+  if(desktop){
+    rail.onpointermove({pointerId:1,buttons:1,clientY:390});
+    rail.onpointerup();
+  }else{
+    assert.ok(!rail.onpointermove);
+    rail.children[8].click();
+    assert.ok(rail.last.left>0);
+  }
+  assert.equal(scrolled,groups[8]);
+  assert.equal(focused,groups[8].firstElementChild);
+  assert.equal(rail.querySelector().textContent,'2018');
+  window.scrollY=groups[5].y-140;
+  api.followYear({type:'scroll'});
+  assert.equal(rail.querySelector().textContent,'2021');
+  const card=groups[5].firstElementChild;
+  card.click();
+  assert.equal(location.hash,'#trips');
+  window.scrollY=0;
+  api.navigate();
+  assert.equal(focused,card);
+  assert.equal(card.getBoundingClientRect().top,140);
+  console.log('Year navigation, scroll tracking, and album return passed for '+width+'px.');
+}

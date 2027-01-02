@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-import family_library as lib
+from scripts import family_library as lib
 from processing import garmin_watch as watch, heatmap
 from processing.tracks import CRC_TABLE, read_fit
 
@@ -57,6 +57,23 @@ class LibraryTest(unittest.TestCase):
     def rows(self, filename):
         with (self.root/"Catalog"/filename).open(encoding="utf-8-sig",newline="") as f:
             return list(csv.DictReader(f))
+
+    def test_checkout_seeds_the_watch_files_once_and_preserves_local_changes(self):
+        repo=self.root.parent/"checkout"
+        seed=repo/"data/garmin"
+        seed.mkdir(parents=True)
+        (seed/"one.fit").write_bytes(fit())
+        with patch.object(lib,"HERE",repo):
+            lib.connect_local_data(self.root)
+            lib.connect_local_data(self.root)
+            self.assertEqual((repo/"data/local").resolve(),self.root.resolve())
+            copy,=lib.files(self.tracks)
+            self.assertEqual(copy.read_bytes(),fit())
+            copy.write_bytes(fit(150))
+            with self.assertRaises(ValueError):
+                lib.connect_local_data(self.root)
+            self.assertEqual(copy.read_bytes(),fit(150))
+            self.assertEqual((seed/"one.fit").read_bytes(),fit())
 
     def test_winter_profiles_and_conflicting_watches(self):
         for code, name, expected in [(12,"","Cross-country"),(13,"","Downhill"),
@@ -124,7 +141,8 @@ class LibraryTest(unittest.TestCase):
             self.assertEqual(site.read_text(),"existing homepage")
             source=self.root/"Media"/"private.jpg"
             source.write_bytes(b"test fixture")
-            photo=(source.name,source,source,False,{"caption":"Private caption","track":"outing.gpx","at":0.5})
+            photo=(source.name,source,source,False,{"caption":"Private caption","track":"outing.gpx","at":0.5,
+                "latitude":"42.005","longitude":"9","takenat":"2025-12-20T10:05:00Z"})
             with patch.object(lib,"get_media",return_value=[photo]):
                 lib.refresh(self.root,prepare_site=True)
             def feed(path):
@@ -132,6 +150,9 @@ class LibraryTest(unittest.TestCase):
             preview=feed(self.root/"Preview.html")[0]
             public=feed(site)[0]
             self.assertTrue(preview["media"])
+            shot=preview["media"][0]
+            self.assertEqual((shot["caption"],shot["lat"],shot["lon"]),("Private caption",42.005,9))
+            self.assertEqual(shot["time"],lib.when("2025-12-20T10:05:00Z")*1000)
             self.assertEqual(public["media"],[])
             self.assertTrue(preview["tracks"][0][0][3])
             self.assertTrue(all(p[3] is None for leg in public["tracks"] for p in leg))
@@ -139,6 +160,19 @@ class LibraryTest(unittest.TestCase):
             for term in ("Private caption","private.jpg","Private preview","Preview.html#trip/"):
                 self.assertFalse(term in site.read_text(),term)
             self.assertTrue("index.html#trip/" in site.read_text())
+
+    def test_returning_to_named_destination(self):
+        (self.tracks/"first.gpx").write_bytes(gpx())
+        (self.tracks/"next.gpx").write_bytes(gpx(day="2025-06-02"))
+        rules = self.root/"Adventures.csv"
+        rules.write_text(rules.read_text()+
+             "Island,2024-06-01,2024-06-02,42,9,20,trip,West,The Coast\n"
+             "Island,2025-06-01,2025-06-02,42,9,20,trip,West,The Coast\n")
+        visits=lib.refresh(self.root)
+        self.assertEqual([t["destination"] for t in visits],["The Coast","The Coast"])
+        self.assertEqual([t["title"] for t in visits],["Island","Island"])
+        self.assertNotEqual(visits[0]["id"],visits[1]["id"])
+        self.assertEqual([t["date"] for t in visits],["2025-06-02","2024-06-01"])
 
     def test_shared_trip_and_repeat(self):
         (self.tracks/"mom.gpx").write_bytes(gpx())
@@ -194,6 +228,49 @@ class LibraryTest(unittest.TestCase):
         self.assertEqual(len(lib.refresh(self.root)),1)
         self.assertEqual(len(lib.refresh(self.root)),1)
         self.assertEqual([p.name for p in lib.files(self.tracks)],["one.fit"])
+
+    def test_two_people_two_services_same_filenames(self):
+        # Both athletes' exports can contain the same generic track and camera names.
+        for owner,day in (("mom","2024-06-01"),("dad","2024-06-02")):
+            folder=self.root/"Exports"/owner/"strava"
+            with zipfile.ZipFile(folder/"export.zip","w") as archive:
+                archive.writestr("activities/ride.gpx",gpx(day))
+                archive.writestr("media/camera.jpg",owner.encode())
+                archive.writestr("activities.csv","Activity ID,Filename,Media\n1,activities/ride.gpx,media/camera.jpg\n")
+                archive.writestr("media.csv","Filename,Activity ID,Caption\nmedia/camera.jpg,1,"+owner+" photo\n")
+            (self.tracks/owner/"garmin"/"ride.gpx").write_bytes(gpx(day))
+        def record(jobs,values):
+            return [{} for _ in values]
+        groups=lib.refresh(self.root,stage="gps")
+        self.assertEqual(len(groups),2)
+        self.assertTrue(all(len(g)==2 for g in groups))
+        self.assertEqual({(row["person"],row["source"]) for row in self.rows("GPS.csv")},
+                         {("mom","strava"),("mom","garmin"),("dad","strava"),("dad","garmin")})
+        self.assertFalse((self.root/"Preview.html").exists())
+        lib.refresh(self.root,stage="groups")
+        self.assertTrue(self.rows("Visits.csv"))
+        self.assertFalse((self.root/"Preview.html").exists())
+        with patch.object(lib,"native",side_effect=record):
+            trips=lib.refresh(self.root,stage="photos")
+        self.assertEqual({m["title"] for t in trips for m in t["media"]},{"mom photo","dad photo"})
+        for row in self.rows("PhotoMatches.csv"):
+            self.assertIn(row["caption"].split()[0],row["track"])
+
+    def test_location_map_is_replaced_by_matching_real_track(self):
+        rules=self.root/"Adventures.csv"
+        rules.write_text(rules.read_text()+"Coast,2024-06-01,2024-06-02,42,9,100,trip,Island,,42.1 9.2\n")
+        (self.tracks/"earlier.gpx").write_bytes(gpx("2022-01-01"))
+        def pins():
+            page=(self.root/"Preview.html").read_text()
+            return json.loads(page.split('id="mapFeed" type="application/json">')[1].split('</script>')[0])
+        lib.refresh(self.root)
+        pin,=pins()
+        self.assertEqual(pin["region"],"Island")
+        self.assertEqual(pin["pin"],[42.1,9.2])
+        self.assertNotIn("tracks",pin)
+        (self.tracks/"later.gpx").write_bytes(gpx())
+        self.assertEqual(lib.refresh(self.root)[0]["id"],pin["id"])
+        self.assertEqual(pins(),[])
 
     def test_watch_limit_and_repeat(self):
         items = [("a.fit",fit(indoor=True)), ("bad.fit",b"truncated"), ("first.fit",fit()),

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Review photos · Fratamico Adventures</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f8f6ee;color:#173c33;font:16px/1.5 system-ui}
+main,nav{width:min(1200px,92%);margin:auto}
+header{margin:3em 0 1.8em}
+small{font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:#805330}
+h1{font:normal clamp(2.3em,6vw,4em)/1 Georgia;margin:.2em 0}
+p{max-width:68ch;margin:.6em 0}
+section{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,315px),1fr));gap:20px}
+article{background:white;border:1px solid #d5dcd2;border-radius:14px;overflow:hidden}
+article:has(:checked){border-color:#256653;box-shadow:0 0 0 2px #256653}
+img{width:100%;height:230px;object-fit:contain;display:block;background:#e7ebe5}
+div{padding:.85em 1em 1em}
+label{display:inline-flex;gap:.4em;align-items:center;cursor:pointer;padding:.6em .9em .6em 0;font-weight:600}
+input{font:inherit;accent-color:#175949}
+input[type=text]{display:block;width:100%;border:1px solid #b5c8c0;padding:.6em;border-radius:6px;color:inherit}
+input:not([type=text]){width:1.3em;height:1.3em;margin:0}
+article p,details{font-size:14px;overflow-wrap:anywhere;color:#4e655f}
+footer{position:sticky;bottom:0;background:#f8f6eef7;border-top:1px solid #d5dcd2;margin-top:2em;padding:1em 0}
+nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+button{font:inherit;font-weight:650;background:#173c33;color:white;padding:.75em 1.3em;border:none;border-radius:30px;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+</style>
+<main>
+<header>
+<small>Fratamico Adventures &nbsp; / &nbsp; Private review</small>
+<h1></h1>
+<p id="summary"></p>
+<p>Choose the photos you’re happy to make public, check the captions, and pick a cover. Open a picture to see it at full size. Saving creates a local approval file. Nothing is uploaded.</p>
+<details hidden id="issues"><summary>Skipped photos across the library</summary></details>
+</header>
+<section></section>
+</main>
+<footer><nav><output aria-live="polite"></output><button disabled>Save approval</button></nav></footer>
+<template>
+<article>
+<a target="_blank" rel="noopener"><img loading="lazy" alt="View large photo"></a>
+<div>
+<small></small><p></p>
+<input type="text" maxlength="500" placeholder="Optional caption" aria-label="Public caption">
+<label><input type="checkbox">Include</label>
+<label><input type="radio" name="cover">Cover</label>
+<details><summary>Original files</summary></details>
+</div>
+</article>
+</template>
+<script>
+const plan=/* REVIEW_DATA */null;
+const $=s=>document.querySelector(s);
+$('h1').textContent=plan.title;
+$('#summary').textContent=plan.photos.length+' photos · '+plan.counts.gallery_only+' gallery only · '+(plan.counts.bytes/1048576).toFixed(1)+' MB for all sizes';
+for(const issue of plan.issues){
+ const line=document.createElement('p');
+ line.textContent=issue.reason+' · '+issue.files.join(', ');
+ $('#issues').append(line);$('#issues').hidden=false
+}
+function selection(){
+ const photos=[],album=plan.album;
+ let cover='';
+ for(const {row,include,pick,caption} of cards){
+  if(!include.checked)continue;
+  if(pick.checked)cover=row.sha;
+  photos.push({sha:row.sha,title:caption.value.trim(),variants:row.variants,fingerprint:row.fingerprint})
+ }
+ return {album,photos,cover}
+}
+function update(){
+ const {photos,cover}=selection();
+ $('output').textContent=photos.length+' selected'+(cover?' · Cover chosen':' · Choose a cover');
+ $('button').disabled=!cover
+}
+const cards=plan.photos.map(row=>{
+ const card=$('template').content.firstElementChild.cloneNode(true);
+ const [caption,include,pick]=card.querySelectorAll('input');
+ card.querySelector('a').href='objects/'+row.variants.src+'.jpg';
+ card.querySelector('img').src='objects/'+row.variants.thumb+'.jpg';
+ card.querySelector('small').textContent=[row.sha===plan.suggested?'Family cover choice':'',row.day].filter(Boolean).join(' · ');
+ card.querySelector('p').textContent=[row.route,row.at===null?'Gallery only':Math.round(row.at*100)+'% along route',row.how].filter(Boolean).join(' · ');
+ card.querySelector('details').append(row.files.join(', '));
+ caption.value=row.title;
+ include.onchange=()=>{if(!include.checked)pick.checked=false;update()};
+ pick.onchange=()=>{include.checked=true;update()};
+ $('section').append(card);
+ return {row,caption,include,pick}
+});
+update();
+$('button').onclick=()=>{
+ const data=selection();
+ if(!data.cover)return;
+ const link=document.createElement('a');
+ link.download='approval-'+data.album+'.json';
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+};
+</script>
+</html>

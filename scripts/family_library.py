@@ -24,11 +24,14 @@ import xml.etree.ElementTree as ET
 import zipfile
 from zoneinfo import ZoneInfo
 
+if not __package__:
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+
 from strava_sync import feed_html, write
 from processing import cluster, destinations, heatmap, history, project_notes
 from processing.tracks import EXT, UTC, Track, compare, discipline, dist, load_track, when
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[1]
 DEFAULT = HERE.parent / "TravelLibrary"
 VIDEOS = {".mov", ".mp4", ".webm", ".m4v"}
 PICTURES = {".jpg", ".jpeg", ".heic", ".heif", ".png", ".webp", ".avif", ".tif", ".tiff"}
@@ -81,20 +84,53 @@ def init(root):
         dest.mkdir(parents=True,exist_ok=True,mode=0o700)
         if dest.is_symlink():
             raise ValueError("Choose a physical library folder")
+    for person in ("mom","dad"):
+        for source in ("garmin","strava"):
+            for folder in ("Tracks","Exports"):
+                (root/folder/person/source).mkdir(parents=True,exist_ok=True,mode=0o700)
+        (root/"Media"/person).mkdir(exist_ok=True,mode=0o700)
     for name, header in [("Trips.csv",["file","trip","title","region","person","kind","separate"]),
                          ("Captions.csv",["file","caption","track","taken_at","latitude","longitude","at"]),
                          ("Places.csv",cluster.FIELDS),
+                         ("Adventures.csv",["title","from","through","latitude","longitude","radius_km","section","region","destination","map_pin"]),
                          ("Journeys.csv",["trip","from","through","places"])]:
         if not (root/name).exists():
             write_rows(root/name,header,[])
-    for label, mode in [("AddFiles","--pick"), ("Refresh",""), ("ImportWatch","--watch")]:
+    for label, mode in [("AddFiles","--pick"), ("Refresh",""), ("ImportWatch","--watch"),
+                        ("AddPostedPhotos","--posted")]:
         command = root/(label+".command")
         import shlex
         body = ('#!/bin/zsh\nset -e\ncd -- "${0:A:h}"\n' +
-                shlex.quote(sys.executable)+" -B "+shlex.quote(str(HERE/"family_library.py"))+
+                shlex.quote(sys.executable)+" -B "+shlex.quote(str(HERE/"scripts/family_library.py"))+
                 ' --root "$PWD" --open '+mode+'\n')
         write(command,body.encode())
         command.chmod(0o700)
+
+
+def connect_local_data(root):
+    """Create the ignored shortcut and seed a new library from the original watch files."""
+    data = HERE / "data"
+    local = data / "local"
+    if not local.is_symlink() and not local.exists():
+        local.symlink_to(os.path.relpath(root, data), target_is_directory=True)
+    if local.resolve() != root.resolve():
+        raise ValueError("data/local points to a different library. Check the shortcut before importing.")
+    target = root / "Tracks" / "GarminActivities"
+    if target.is_symlink():
+        raise ValueError("Use a physical folder for the original Garmin files.")
+    seed = data / "garmin"
+    if not seed.exists():
+        seed = HERE / "GarminActivities"
+    for source in files(seed):
+        if not EXT.search(source.name):
+            continue
+        dest = target / source.name
+        if dest.exists():
+            if dest.is_symlink() or digest_file(dest) != digest_file(source):
+                raise ValueError("A Garmin original has a conflicting copy. Both were left unchanged.")
+            continue
+        with source.open("rb") as src:
+            write(dest, src.read())
 
 
 def put(root, src):
@@ -117,9 +153,18 @@ def put(root, src):
     return True
 
 
+def provenance(name):
+    """Read the optional person and platform from a relative library path."""
+    parts=[part.casefold() for part in Path(name).parts[:-1]]
+    person=next((p for p in parts if p in ("mom","dad")),"")
+    platform=next((p for p in parts if p in ("garmin","strava","garminactivities")),"")
+    return person,("garmin" if platform=="garminactivities" else platform)
+
+
 def unpack(archive, root, warnings):
     """Read only activity files, media and matching tables, including nested Garmin ZIPs."""
     limits = [0,0]
+    owner,source=provenance(archive.relative_to(root))
     def scan(z, depth=0, mode=""):
         members = z.infolist()
         paths = ["/"+m.filename.lower() for m in members]
@@ -164,7 +209,7 @@ def unpack(archive, root, warnings):
                         scan(child,depth+1)
                     continue
                 category = "Tracks" if is_track or sub.name.lower()=="activities.csv" else "Media"
-                target=root/category/"Imported"/h.hexdigest()[:16]/sub.name
+                target=root/category/"Imported"/owner/(source or mode)/h.hexdigest()[:16]/sub.name
                 if not target.exists():
                     target.parent.mkdir(parents=True,exist_ok=True)
                     with target.open("xb") as out:
@@ -180,27 +225,57 @@ def files(folder):
 
 
 def metadata_tables(root, paths):
-    byfile, media, ids = {}, {}, {}
-    # User tables last so the local edits override archive metadata.
+    """Resolve export names inside their own person's library before joining."""
+    byfile,media,ids={},{},{}
+    index={}
+    for path in paths:
+        category="Tracks" if EXT.search(path.name) else "Media"
+        if root/category not in path.parents:
+            continue
+        relative=path.relative_to(root/category).as_posix()
+        person,source=provenance(relative)
+        index.setdefault((category,path.name),[]).append((person,source,relative))
+
+    def resolve(category,name,scope):
+        if not scope:
+            return name
+        person,source=scope
+        matches=[relative for owner,platform,relative in index.get((category,Path(name).name),[])
+                 if (not person or person==owner) and (not source or source==platform)]
+        if len(matches)==1:
+            return matches[0]
+        # Never silently fall back to a different family member's same-named file.
+        return "" if person or source else Path(name).name
+
+    # The user's tables, containing relative paths or filenames, take precedence.
+    refs={}
     for p in [f for f in paths if f.name.lower() in TABLES]+[root/"Trips.csv",root/"Captions.csv"]:
+        scope=provenance(p.relative_to(root)) if p.parent!=root else None
+        tracks=p.name.lower() in ("activities.csv","trips.csv")
         for row in rows(p.read_bytes()):
-            name = row.get("file") or row.get("filename") or row.get("mediafilename") or row.get("path") or ""
+            name=row.get("file") or row.get("filename") or row.get("mediafilename") or row.get("path")
             if not name:
                 continue
-            if p.parent != root:
-                name = Path(name).name
-            if p.name.lower() in ("activities.csv","trips.csv"):
+            name=resolve("Tracks" if tracks else "Media",name,scope)
+            if not name:
+                continue
+            if tracks:
                 byfile.setdefault(name,{}).update(row)
                 if row.get("activityid"):
-                    ids[row["activityid"]]=name
+                    ids[scope,row["activityid"]]=name
                 for ref in re.split(r"\s*[|;]\s*",row.get("media","")):
-                    if ref:
-                        media.setdefault(Path(ref).name,{}).setdefault("track",name)
+                    match=resolve("Media",ref,scope) if ref else ""
+                    if match:
+                        media.setdefault(match,{}).setdefault("track",name)
             else:
+                if row.get("track") and scope:
+                    row["track"]=resolve("Tracks",row["track"],scope) or "__unresolved_track__"
                 media.setdefault(name,{}).update(row)
-    for item in media.values():
-        if not item.get("track") and item.get("activityid") in ids:
-            item["track"]=ids[item["activityid"]]
+                if row.get("activityid"):
+                    refs[name]=(scope,row["activityid"])
+    for name,ref in refs.items():
+        if ref in ids:
+            media[name].setdefault("track",ids[ref])
     return byfile, media
 
 
@@ -227,7 +302,7 @@ def sidecar(p):
     return values
 
 
-def get_media(root, paths, table, cache, warnings):
+def get_media(root, paths, table, cache, warnings, *, merge_copies=True):
     records, jobs, pending = {}, [], []
     for p in paths:
         if p.suffix.lower() not in MEDIA:
@@ -239,12 +314,12 @@ def get_media(root, paths, table, cache, warnings):
         same=previous.get("identity")==identity
         digest=previous["digest"] if same else digest_file(p)
         target=root/"Catalog/Previews"/(digest+".jpg")
-        meta={**(previous.get("tags",{}) if same else {}), **sidecar(p),**table.get(p.name,{}),**table.get(name,{})}
-        if digest in records:
+        meta={"person":provenance(name)[0],**(previous.get("tags",{}) if same else {}), **sidecar(p),**table.get(p.name,{}),**table.get(name,{})}
+        if merge_copies and digest in records:
             records[digest][-1].update(meta)
             continue
         video=p.suffix.lower() in VIDEOS
-        records[digest]=[name,p,target,video,meta]
+        records[digest if merge_copies else name]=[name,p,target,video,meta]
         if same and (video or target.exists()):
             continue
         jobs.append([str(p),str(target)])
@@ -358,6 +433,9 @@ def coordinates(meta):
 def locate(meta, groups, zone):
     chosen=meta.get("track")
     force=None
+    if not chosen and meta.get("person"):
+        groups=[g for g in groups if any(not t.meta.get("person") or
+                t.meta["person"].casefold()==meta["person"].casefold() for t in g)]
     if chosen:
         selected=[g for g in groups if any(t.file==chosen for t in g)]
         if not selected:
@@ -425,10 +503,13 @@ def albums(groups, photos):
         day=dt.datetime.fromtimestamp(first.start,UTC).date().isoformat() if first.start else ""
         uid=extra.get("cluster") or (hashlib.sha256((title+kind).encode()).hexdigest()[:16] if title else first.id)
         trip=dict(id="family-"+uid,title=title or extra.get("title") or extra.get("activityname") or first.title,
-                  kind=kind,region=extra.get("season") or extra.get("region",""),
+                  kind=kind,region=extra.get("trip_region") or extra.get("region") or cluster.REGIONS.get(title) or extra.get("area") or title or "",
+                  season=extra.get("season",""),
                   date=extra.get("localday") or day,tracks=[],routeNames=[],routeKinds=[],media=[])
         trip["lastDay"]=members[-1][0].meta.get("localday") or trip["date"]
         trip["seasonal"]=bool(extra.get("season"))
+        if extra.get("destination"):
+            trip["destination"]=extra["destination"]
         total=sum(t.length for t,_,_,_ in members)
         offset=0
         for t,names,_,sport in members:
@@ -520,7 +601,8 @@ def library_tracks(root, sources, lookup, zone, warnings):
         if not EXT.search(p.name):
             continue
         name=p.relative_to(root/"Tracks").as_posix()
-        meta={**lookup.get(p.name,{}),**lookup.get(name,{})}
+        person,platform=provenance(name)
+        meta={"person":person,"platform":platform,**lookup.get(p.name,{}),**lookup.get(name,{})}
         try:
             stat=p.stat()
             ident=json.dumps([name,stat.st_mtime_ns,stat.st_size,str(zone),meta,per_track,2],sort_keys=True)
@@ -565,7 +647,26 @@ def cached(path):
     return {}
 
 
-def refresh(root,zone=None,*,prepare_site=False):
+def original_groups(root,track_sources,lookup,zone,warnings,entries=None):
+    """Use identical grouping and GPS eligibility rules for review and publication."""
+    tracks=library_tracks(root,track_sources,lookup,zone,warnings)
+    # A valid indoor recording often has no GPS. Keep it out of the review queue.
+    skipped={name for name,reason in warnings if reason=="no usable GPS path"}
+    warnings[:]=[item for item in warnings if item[0] not in skipped]
+    groups=group_tracks(tracks,warnings)
+    if entries is not None:
+        write_rows(root/"Catalog/Crosswalk.csv",["history_id","title","file","match"],history.match_recordings(entries,groups))
+    valid=[]
+    for g in groups:
+        t=g[0]
+        if (t.recorded_length<30 and t.recorded_count<10 and not any(r.meta.get("trip") for r in g)):
+            warnings.append((t.file,"Very short GPS trace. Assign a trip in Trips.csv to include it."))
+        else:
+            valid.append(g)
+    return valid,skipped
+
+
+def refresh(root,zone=None,*,prepare_site=False,stage="full",journal_tracks=None,reviewed_media=False,index_photos=False):
     warnings=[]
     catalog=root/"Catalog"
     zips=cached(catalog/"archives.json")
@@ -589,21 +690,21 @@ def refresh(root,zone=None,*,prepare_site=False):
     dates=history.time_groups(entries)
     history.save(root,entries,dates,write_rows)
     lookup,table=metadata_tables(root,track_sources+media_sources)
-    tracks=library_tracks(root,track_sources,lookup,zone,warnings)
-    # A valid indoor recording often has no GPS. Keep it out of the review queue.
-    skipped={name for name,reason in warnings if reason=="no usable GPS path"}
-    warnings=[item for item in warnings if item[0] not in skipped]
-    groups=group_tracks(tracks,warnings)
-    write_rows(catalog/"Crosswalk.csv",["history_id","title","file","match"],history.match_recordings(entries,groups))
-    valid=[]
-    for g in groups:
-        t=g[0]
-        if (t.recorded_length<30 and t.recorded_count<10 and not any(r.meta.get("trip") for r in g)):
-            warnings.append((t.file,"Very short GPS trace. Assign a trip in Trips.csv to include it."))
-        else:
-            valid.append(g)
-    groups=valid
-    visits=cluster.propose(groups,list(cluster.places(root)),list(cluster.journeys(root)))
+    groups,skipped=original_groups(root,track_sources,lookup,zone,warnings,entries)
+    if journal_tracks is not None and stage in ("gps","groups"):
+        journal_tracks.extend(journal_inputs(groups,{}))
+    write_rows(catalog/"GPS.csv",["outing","person","source","file","role","start_utc","kilometers"],
+               ((g[0].id,t.meta.get("person",""),t.meta.get("platform",""),t.file,
+                 "primary" if t is g[0] else "shared",
+                 dt.datetime.fromtimestamp(t.start,UTC).isoformat() if t.start else "",
+                 round(t.recorded_length/1000,3)) for g in groups for t in g))
+    if stage=="gps":
+        write_rows(catalog/"GpsReview.csv",["file","reason"],warnings)
+        print(f"Original files · {sum(map(len,groups))} GPS recordings · {len(groups)} outings · {len(skipped)} without GPS")
+        return groups
+    places,plans=list(cluster.places(root)),list(cluster.adventures(root))
+    visits=cluster.propose(groups,places,list(cluster.journeys(root)),plans)
+    pins=destinations.place_pins(visits,plans,places)
     cluster.save_catalog(root,visits,write_rows)
     write_rows(catalog/"SeasonSports.csv",["place","season","year","sport","outings","days"],heatmap.counts(visits))
     membership={t.file:("Mapped" if t is g[0] else "Shared route",g[0].meta["suggestion"],g[0].id)
@@ -617,30 +718,45 @@ def refresh(root,zone=None,*,prepare_site=False):
     summaries=dict(history.annual(entries))
     write_rows(catalog/"Years.csv",["year","gps_outings","summary_entries"],
                ((year,annual[year],summaries.get(year,0)) for year in sorted(set(annual)|set(summaries),reverse=True)))
-    write_rows(catalog/"Recordings.csv",["outing","file","person","start_utc","sport","kilometers","map_source","trip","discipline"],
+    write_rows(catalog/"Recordings.csv",["outing","file","person","start_utc","sport","kilometers","map_source","trip","discipline","local_day","stop"],
                ((g[0].id,t.file,t.meta.get("person",""),dt.datetime.fromtimestamp(t.start,UTC).isoformat() if t.start else "",
                  t.kind,round(t.recorded_length/1000,3),"yes" if t is g[0] else "no",
-                 t.meta.get("trip") or g[0].meta.get("suggestion",""),g[0].discipline) for g in groups for t in g))
+                 t.meta.get("trip") or g[0].meta.get("suggestion",""),g[0].discipline,
+                 g[0].meta.get("localday",""),g[0].meta.get("stop","")) for g in groups for t in g))
+    if stage=="groups":
+        write_rows(catalog/"GpsReview.csv",["file","reason"],warnings)
+        print(f"Original files · {len(groups)} outings · {len(visits)} dated visits · {len(pins)} additional location maps")
+        return visits
     cache=cached(catalog/"media.json")
     photos=get_media(root,media_sources,table,cache,warnings)
     write(catalog/"media.json",json.dumps(cache).encode())
     shots,report={},[]
     for name,p,target,video,meta in photos:
         t,at,how=locate(meta,groups,zone)
-        caption=meta.get("caption") or meta.get("description") or meta.get("comment") or p.stem.replace("_"," ")
+        caption=meta.get("caption") or meta.get("description") or meta.get("comment") or ""
         if not t or at is None:
             warnings.append((name,how+(" · gallery only" if t else " · unassigned")))
         report.append((name,caption,t.file if t else "",how,round(at,6) if at is not None else ""))
         if t:
             source=target if target.is_file() and not video else p
             src=quote(source.relative_to(root).as_posix(), safe="/").replace("~","%7E")
-            shots.setdefault(t,[]).append(dict(src=src,title=caption,video=video,at=at))
+            shot=dict(src=src,caption=caption,title=caption or t.meta.get("title") or
+                      t.meta.get("activityname") or t.discipline,video=video,at=at)
+            location=coordinates(meta)
+            if location:
+                shot["lat"],shot["lon"]=location
+            stamp=when(meta.get("takenat") or meta.get("time") or meta.get("createdat"),zone)
+            if stamp is not None:
+                shot["time"]=round(stamp*1000)
+            shots.setdefault(t,[]).append(shot)
     write_rows(catalog/"PhotoMatches.csv",["file","caption","track","match","at"],report)
     write_rows(catalog/"Review.csv",["file","reason"],warnings)
     trips=albums(groups,shots)
+    if journal_tracks is not None and stage in ("full","photos"):
+        journal_tracks.extend(journal_inputs(groups,shots))
     index=destinations.render(visits,shots,catalog/"Coverage")
     if trips:
-        preview=destinations.family_page(feed_html(trips),index)
+        preview=destinations.family_page(feed_html(trips),index,pins=pins)
     else:
         preview=index.replace("Journal.html#trips","Library.html").replace("Journal.html","Library.html")
     write(root/"Preview.html",preview.encode())
@@ -648,52 +764,102 @@ def refresh(root,zone=None,*,prepare_site=False):
     if prepare_site:
         if not trips:
             raise ValueError("No mapped trips. The public homepage was left unchanged.")
-        # The public snapshot is maps only. Keep the private feed, photos, and original times intact.
-        public_trips = albums(groups,{})
+        # Only explicit, verified selections may cross into the public feed.
+        public_shots = {}
+        if reviewed_media:
+            from scripts.photo_review import reviewed_shots
+            public_shots = reviewed_shots(root,groups,table,zone)
+        public_trips = albums(groups,public_shots)
         for trip in public_trips:
+            if trip["media"]:
+                cover, = [m["poster"] for m in trip["media"] if "poster" in m]
+                trip["cover"] = cover
             for leg in trip["tracks"]:
                 for point in leg:
                     point[3] = None
-        public_index = destinations.render(visits,{},catalog/"Coverage") if shots else index
-        public_page = destinations.family_page(feed_html(public_trips),public_index,public=True)
+        public_index = destinations.render(visits,public_shots,catalog/"Coverage") if shots or public_shots else index
+        public_page = destinations.family_page(feed_html(public_trips),public_index,public=True,pins=pins)
+        if index_photos:
+            from scripts import index_gallery
+            public_page = index_gallery.embed(public_page,public_trips,pins,HERE/"private/photo-plan/verified.json")
         write(HERE/"index.html",public_page.encode())
         print(f"Prepared {HERE/'index.html'} with trip dates and routes. No upload was made.")
     # Separate libraries and test fixtures must not change the family's project notes.
     if root.resolve() == DEFAULT.resolve():
         try:
-            project_notes.update(HERE/"PROJECT.md", catalog)
+            project_notes.update(HERE/"PROJECT.md", catalog, extra_pins=len(pins))
         except (OSError, ValueError, csv.Error) as err:
             print(f"Library rebuilt. Could not update PROJECT.md ({err}).", file=sys.stderr)
-    print(f"{len(source_names)} recordings, {len(skipped)} without a GPS path, {len(groups)} outings, "
+    print(f"Original files · {len(source_names)} recordings, {len(skipped)} without a GPS path, {len(groups)} outings, "
           f"{len(trips)} visit maps, {sum(map(len,shots.values()))} linked media, {len(warnings)} review items.")
     print(root/"Library.html")
     return trips
 
 
-def main():
-    parser=argparse.ArgumentParser(description=__doc__)
+def journal_inputs(groups,shots):
+    """Pass the current import to the private reader without writing any journal data."""
+    for g in groups:
+        t=g[0]
+        if not t.start or len(t.legs)!=1:
+            continue
+        kind=next((item.kind for item in g if item.kind!="Other"),"Other")
+        if t.discipline in ("Downhill","Cross-country","Snowshoe","Snowboarding"):
+            kind=t.discipline
+        name=t.meta.get("title") or t.meta.get("activityname") or t.title
+        if name == EXT.sub("",Path(t.file).name):
+            name=t.discipline
+        yield (kind,preview_leg(t.legs[0]),name,shots.get(t,[]))
+
+
+def main(stage="full"):
+    descriptions={"gps":"Scan both parents’ Garmin and Strava files, then reconcile GPS recordings.",
+                  "groups":"Reconcile the recordings, then apply the editable trip and place rules.",
+                  "photos":"Match local photos and videos to the latest outings and refresh the private site."}
+    parser=argparse.ArgumentParser(description=descriptions.get(stage,__doc__))
     parser.add_argument("--root",type=Path,default=DEFAULT)
-    parser.add_argument("--prepare-site",action="store_true",help="Prepare the public index.html with trip dates and precise routes, excluding media and recording times")
+    parser.add_argument("--originals-only",action="store_true",help="Skip the temporary local journals")
+    if stage=="photos":
+        parser.add_argument("--browse",action="store_true",help="Open the combined local album after matching")
+    parser.set_defaults(prepare_site=False,posted=False,open=False,reviewed_media=False,index_photos=False)
+    if stage=="full":
+        parser.add_argument("--prepare-site",action="store_true",help="Prepare the public index.html with dates and routes, excluding recording times")
+        parser.add_argument("--index-photos",action="store_true",help="Include verified homepage galleries")
+        parser.add_argument("--reviewed-media",action="store_true",help="Include only albums with verified CloudFront receipts")
+        parser.add_argument("--posted",action="store_true",help="Review saved photos and attach them to specific outings locally")
+        parser.add_argument("--open",action="store_true",help="Open the local library after processing")
     parser.add_argument("--watch",action="store_true",help="Copy recent GPS activities from one USB Garmin")
     parser.add_argument("--limit",type=int,default=100,help="GPS recording limit for watch imports")
     parser.add_argument("--pick",action="store_true",help="Choose files in Finder")
-    parser.add_argument("--open",action="store_true",help="Open the local library after processing")
     parser.add_argument("--timezone",help="IANA zone for timestamps with no offset, e.g. Europe/Paris")
     parser.add_argument("inputs",type=Path,nargs="*",help="Files to copy into the library before scanning")
     args=parser.parse_args()
     root=args.root.expanduser().resolve()
+    if args.index_photos and (not args.prepare_site or args.reviewed_media):
+        parser.error("--index-photos requires --prepare-site and a single photo source")
+    if args.reviewed_media and not args.prepare_site:
+        parser.error("--reviewed-media requires --prepare-site")
+    journal_tracks=[] if root==DEFAULT.resolve() and not args.originals_only and (args.prepare_site or stage!="full") else None
     if args.prepare_site and root != DEFAULT.resolve():
         parser.error("Only the default family library can prepare the public site.")
     if root==HERE or HERE in root.parents:
         parser.error("Keep private data outside the website repository.")
     os.umask(0o077)
     root.mkdir(parents=True,mode=0o700,exist_ok=True)
+    if args.posted:
+        if args.prepare_site or args.inputs or args.watch or args.pick:
+            parser.error("Run --posted separately from other imports and publication.")
+        if not (root/"Catalog/Recordings.csv").is_file():
+            parser.error("Run the regular library refresh first.")
+        from processing.posted import serve
+        return serve(root,refresh,write_rows)
     with (root/".lock").open("a") as lock:
         try:
             fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         except BlockingIOError:
             parser.error("An import is already running.")
         init(root)
+        if root==DEFAULT.resolve():
+            connect_local_data(root)
         if args.watch:
             from processing import garmin_watch
             if args.limit < 1:
@@ -717,11 +883,21 @@ def main():
                     print("Existing library folders are already included. Skipping",source.name)
                     continue
                 for item in files(source):
-                    if EXT.search(item.name):
+                    if (EXT.search(item.name) or item.suffix.lower() in MEDIA|SIDECARS|{".zip"}
+                            or item.name.lower() in TABLES):
                         put(root,item)
             elif not put(root,source):
                 print("Unsupported file, skipped:",p.name)
-        refresh(root,ZoneInfo(args.timezone) if args.timezone else None,prepare_site=args.prepare_site)
+        refresh(root,ZoneInfo(args.timezone) if args.timezone else None,prepare_site=args.prepare_site,
+                stage=stage,journal_tracks=journal_tracks,reviewed_media=args.reviewed_media,index_photos=args.index_photos)
+    browse=getattr(args,"browse",False)
+    if journal_tracks is not None:
+        from scripts import adventure_preview
+        if adventure_preview.review(journal_tracks,stage,browse=browse,build_local=stage in ("full","photos")):
+            return
+    if browse:
+        print("Opening the original-file library.",flush=True)
+        subprocess.run(["/usr/bin/open",str(root/"Preview.html")],check=True)
     if args.open:
         subprocess.run(["/usr/bin/open",str(root/"Library.html")],check=True)
 

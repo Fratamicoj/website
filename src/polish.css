@@ -6,7 +6,6 @@
 .dot .loc{line-height:1.25}
 .dot .loc img{flex:none}
 .card .legend h3{margin:6px 0 0}
-.cardImg .outline{max-height:22%}
 #captionBlock .kicker{overflow-wrap:anywhere}
 #captionBlock .kicker i{flex:none}
 .tripHero{height:clamp(370px,30vw,515px);color:var(--ivory)}
@@ -54,7 +53,9 @@
 #light .under{color:#ffb496;text-decoration-color:#ffb4967d}
 #light .close{background:#0a191daa;color:white;border-color:#fff7}
 #light .round{flex:none}#light .round:hover{background:#ffffff22}
-#caption b{font:400 1.74rem/1.25 var(--serif)}
+#caption b{font:400 1.74rem/1.25 var(--serif);white-space:pre-wrap}
+#caption .activityTitle{margin:.32rem 0 .2rem;white-space:pre-wrap}
+.foto .albumLabel{overflow-wrap:anywhere;max-height:100%;overflow:hidden}
 #big img,#big video{background:#091212!important}
 #big img{touch-action:pan-y pinch-zoom}
 #visit,#about,#credits{border-radius:15px}
@@ -138,9 +139,6 @@ footer p{order:3;width:100%}
 #scaleWorld button+button{border-top:none;border-left:1px solid #fff4}
 #trips{padding-top:27px;padding-bottom:38px}
 #trips .sectionTop{gap:8px;margin-bottom:16px}
-.filters{gap:4px clamp(17px,5vw,30px);width:100%}
-#filters .ic{width:18px;height:18px}
-.filters .btn{font-size:.93rem;gap:5px;min-height:38px}
 #cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
 .legend h3{font-size:2.35rem}
 .tripHero{height:328px}
@@ -177,13 +175,132 @@ footer .row{width:100%;justify-content:space-between}
 .folioLine{display:none}.folio #max:before{content:'/ ';color:#fff6}
 .folio{gap:4px}
 #coverType .stat,.heroCopy .stat{font-size:.75rem}
-.filters{gap:4px 16px}
 #fullAtlas{padding:9px 11px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important}}
 
-.cardImg .outline{max-height:none}
 .legPhoto img{display:block}
 #light .line:hover{background:#ffffff1a}
 #light .close:hover{background:#142625}
 .foto:has(video):after{position:absolute;content:"";top:14px;left:14px;height:36px;width:36px;border:1px solid #ffffff8c;border-radius:50%;background:#0a1b1c98 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 3L21 12L6 21Z' fill='white'/%3E%3C/svg%3E") center/17px no-repeat}
+
+/* The destination page keeps dates visible even when several albums share a name. */
+#returnVisits .tripHero{height:auto;min-height:clamp(285px,23vw,415px)}
+#returnVisits .heroCopy{position:relative;min-height:inherit;gap:clamp(28px,2.5vw,54px)}
+#returnVisits .heroCopy>div{max-width:100%}
+#returnVisits h1{display:block;overflow:visible;font-size:clamp(3.15rem,6.8vw,8rem);margin-bottom:0;outline:none}
+#returnVisits .smallcaps{color:#fff6dd;text-shadow:0 1px 4px #001914;font-weight:600}
+#returnVisits .tripHero:after{background:linear-gradient(90deg,#03191abf,transparent 84%),linear-gradient(180deg,#03191a94,transparent 46%,#03191a78)}
+.visitsBack,.visitLink{text-decoration:none}
+.visitsBack{display:inline-flex;align-items:center;gap:8px;align-self:flex-start}
+.visitsBack:hover{text-decoration:underline;text-underline-offset:5px}
+.visitGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:46px 2vw;padding:clamp(26px,3vw,62px) var(--pad) 90px}
+.visitLink{display:block;min-width:0;overflow-wrap:anywhere}
+.visitArt{position:relative;aspect-ratio:1.53;overflow:hidden;border-radius:12px;background:var(--green)}
+.visitArt img{width:100%;height:100%;object-fit:cover;transition:transform .45s}
+.visitArt .outline{position:absolute;inset:12%;width:76%;height:76%;color:var(--ivory)}
+.visitArt span{position:absolute;bottom:14px;right:14px;border-radius:50%;display:grid;place-items:center;width:38px;height:38px;background:var(--ivory);color:var(--ink)}
+.visitLink:is(:hover,:focus-visible) .visitArt span{background:var(--coral)}
+.visitLink:is(:hover,:focus-visible) img{transform:scale(1.04)}
+.visitLink p{margin:19px 0 6px;font-size:.81rem;letter-spacing:.07em;text-transform:uppercase;font-weight:600;color:#46675e}
+.visitLink h2{font-size:clamp(2.2rem,3vw,3.85rem);margin:0 0 9px}
+.visitLink>span{color:#48635c;font-size:.94rem}
+@media(max-width:950px){.visitGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 20px}}
+@media(max-width:610px){.visitGrid{grid-template-columns:minmax(0,1fr)}.visitLink p{margin-top:14px}}
+.collectionPhotos{padding:clamp(32px,5vw,90px) var(--pad)}
+.collectionPhotos h2{margin:0 0 .75em}
+.photoTiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:clamp(10px,1.25vw,24px)}
+.photoTiles .foto{aspect-ratio:4/3;border-radius:9px;overflow:hidden}
+.photoTiles .foto img{width:100%;height:100%;object-fit:cover}
+@media(max-width:600px){.photoTiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}}
+
+/* The years follow the page. The photos never scroll inside a separate pane. */
+.archive{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start}
+#years[hidden]+#cards{grid-column:1/-1}
+#years{
+ --step:clamp(42px,6.2svh,58px);--axis:10px;--hair:#b4c3b8;
+ position:sticky;top:4svh;z-index:3;display:flex;flex-direction:column;
+ width:clamp(104px,8.8vw,148px);max-height:92svh;overflow:auto;scrollbar-width:none;
+ font:400 1.44rem/1 var(--serif);color:#50695f;font-variant-numeric:lining-nums;user-select:none
+}
+#years::-webkit-scrollbar{display:none}
+#years button{
+ position:relative;flex:none;height:var(--step);padding-left:30px;text-align:left;
+ outline-offset:-3px;transition:color .2s,font-size .2s
+}
+#years button:before,#years button:after{content:"";position:absolute;left:var(--axis)}
+#years button:before{width:1px;inset-block:0;background:var(--hair)}
+#years button:first-child:before{top:50%}
+#years button:last-child:before{bottom:50%}
+#years button:after{
+ top:50%;transform:translate(-50%,-50%);width:7px;height:7px;border-radius:50%;
+ background:#92a69b;box-shadow:0 0 0 3px var(--paper);transition:background .2s,box-shadow .2s
+}
+#years button:is(:hover,:focus-visible){color:#a3401d}
+#years button:is(:hover,:focus-visible):after{background:var(--coral)}
+#years button[aria-current]{color:var(--green);font-style:italic;font-size:2.15rem}
+#years button[aria-current]:after{
+ width:10px;height:10px;background:var(--coral);
+ box-shadow:0 0 0 3px var(--paper),0 0 0 4px #e7865d
+}
+@media(min-width:801px){#years:active,#years:active button{cursor:grabbing}}
+#cards.chronology{grid-template-columns:minmax(0,1fr);gap:clamp(34px,3.6vw,64px)}
+.yearGroup{
+ display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(14px,1.32vw,24px);
+ container-type:inline-size;scroll-margin-top:4svh
+}
+.yearGroup .card{grid-column:span 4;height:24cqw}
+.yearGroup .cardImg{width:100%;height:100%;aspect-ratio:auto}
+/* Open with a wide pair when three equal columns would leave a short row. */
+@media(min-width:981px){
+ .yearGroup:not(:has(>:last-child:nth-child(3n)))>.card:first-child{grid-column:span 7;height:30cqw}
+ .yearGroup:not(:has(>:last-child:nth-child(3n)))>.card:nth-child(2){grid-column:span 5;height:30cqw}
+ .yearGroup:has(>:last-child:nth-child(3n+4))>.card:nth-last-child(-n+2){grid-column:span 6;height:29cqw}
+}
+@media(min-width:581px) and (max-width:980px){
+ .yearGroup{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .yearGroup .card{grid-column:auto;height:36cqw}
+ .yearGroup:has(>:last-child:nth-child(odd))>.card:first-child{grid-column:1/-1;height:47cqw}
+}
+@media(max-width:800px){
+ .archive{display:block}
+ #years{
+  --axis:48px;top:0;flex-direction:row;margin:0 calc(-1 * var(--pad));
+  padding:0 var(--pad);width:auto;max-height:none;background:var(--paper);
+  mask-image:linear-gradient(to right,transparent,#000 var(--pad),#000 calc(100% - var(--pad)),transparent);
+  font-size:1.31rem
+ }
+ #years button{flex:1 0 66px;height:68px;text-align:center;padding:0 0 20px}
+ #years button[aria-current]{font-size:1.85rem}
+ #years button:before{width:auto;height:1px;inset:var(--axis) 0 auto}
+ #years button:first-child:before{top:var(--axis);left:50%}
+ #years button:last-child:before{bottom:auto;right:50%}
+ #years button:after{top:var(--axis);left:50%}
+ .yearGroup,.yearGroup .card{scroll-margin-top:72px}
+ #trips:has(.chronology) .sectionTop{margin-bottom:4px}
+}
+/* Each year opens with one full cover. The remaining trips read like a photo index. */
+@media(max-width:580px){
+ #cards.chronology{gap:24px}
+ .yearGroup{grid-template-columns:1fr;gap:0}
+ .yearGroup .card{grid-column:auto;height:auto}
+ .yearGroup .cardImg{height:auto}
+ .yearGroup .card:first-child{margin-bottom:4px}
+ .yearGroup .card:first-child .cardImg{aspect-ratio:1.5}
+ .yearGroup .card:not(:first-child){border-radius:0;padding:14px 0}
+ .yearGroup .card:nth-child(n+3){border-top:1px solid var(--line)}
+ .yearGroup .card:not(:first-child) .cardImg{
+  display:grid;grid-template-columns:30% 1fr;gap:4%;align-items:center;
+  color:var(--ink);background:none
+ }
+ .yearGroup .card:not(:first-child) .cardArt{position:relative;aspect-ratio:1.16;border-radius:7px;overflow:hidden}
+ .yearGroup .card:not(:first-child) .cardImg:after{display:none}
+ #cards .yearGroup .card:not(:first-child) .legend{position:static;min-width:0;text-shadow:none}
+ #cards .yearGroup .card:not(:first-child) .legend h3{font-size:clamp(1.5rem,6.6vw,2rem);margin:0;order:-1;text-wrap:pretty}
+ #cards .yearGroup .card:not(:first-child) .legend :is(span,.record){
+  font:500 .76rem/1.35 DM,sans-serif;letter-spacing:0;margin-top:5px;min-height:0;height:auto;
+  color:#4b675f;opacity:1;transform:none
+ }
+ #cards .yearGroup .card:not(:first-child) .legend .record{font-size:.72rem;font-weight:400;margin-top:3px}
+}
+@media(prefers-reduced-motion:reduce){#years button,#years button:after,#cards img{transition:none}}

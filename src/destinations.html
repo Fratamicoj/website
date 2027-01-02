@@ -65,6 +65,12 @@ footer{margin-top:50px;padding:25px 0 40px;border-top:1px solid var(--rule)}
 @media(max-width:830px){.feature{display:flex;flex-direction:column;align-items:stretch;gap:22px}.feature>div:first-child{display:contents}.feature .eyebrow,.feature h1,.feature .select,.feature .sports,.feature .count{order:1;margin:0}.heatBox{order:2;max-width:570px;width:100%;margin:auto}.visits{order:3}.feature .art{max-width:none}.heatLegend{gap:10px}.feature{gap:15px}}
 @media(max-width:410px){.heatLegend{gap:8px;font-size:11px}.sports button{padding:6px 10px}.heatTop{gap:6px}}
 {{maps_css}}
+.placeIntro{max-width:43ch;font:1.1rem/1.45 DM,sans-serif;margin:-.2em 0 1.5em}
+.wrap.placeStories{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:3vw;padding-top:1em;padding-bottom:4em}
+.placeStories article{border-top:1px solid #a6aea2;padding:1.5rem 0}
+.placeStories small{color:#ffb481;letter-spacing:.18em}
+.placeStories article h2{font:400 clamp(30px,3vw,52px)/1.04 Instrument,serif;margin:.5em 0 .3em}
+.placeStories p{font:1rem/1.6 DM,sans-serif;max-width:46ch}
 </style></head>
 <body><header><nav class="wrap"><a class="brand" href="Journal.html">{{tandem}}<span>Fratamico <i>Adventures</i></span></a><div><a href="Journal.html#trips">Trips</a><a href="Journal.html">World map ↗</a><a href="Library.html">Library</a></div></nav></header>
 <main id="content"></main><div class="wrap"><footer><span>Private preview · GPS tracks from the family library</span><span><a href="Catalog/Visits.csv">Visit list</a> &nbsp; / &nbsp; <a href="Library.html">Review library →</a></span></footer></div>
@@ -82,7 +88,7 @@ sections.filter(s=>s[0].layout==='seasonal').forEach(recurring);
 const trips=sections.filter(s=>s[0].layout==='trip').flat(),paper=document.createElement('section');paper.id='journeys';paper.className='wrap paper';
 paper.innerHTML='<div class="eyebrow">The travel journal</div><div class="row sectionTitle"><h2>Our <i>trips</i></h2><span>'+qty(trips.length,'trip')+' &nbsp; · &nbsp; '+qty(count(trips),'outing')+'</span></div><div class="grid">'+trips.map((v,i)=>{
  const note=v.stops.length>1?v.stops.join(' · '):v.sports.join(' & ');
- return '<a class="journey" href="'+v.url+'"><div class="art"><div class="destinationMap"></div><span class="num">'+String(i+1).padStart(2,'0')+'</span><span class="cta">↗</span></div><div class="eyebrow">'+h(v.when)+' &nbsp; · &nbsp; '+qty(v.outings,'outing')+'</div><h3>'+h(v.name)+'</h3><div class="note">'+h(note)+'</div></a>'
+ return '<a class="journey" href="'+v.url+'"><div class="art"><div class="destinationMap"></div><span class="num">'+String(i+1).padStart(2,'0')+'</span><span class="cta">↗</span></div><div class="eyebrow">'+h([v.region,v.when].filter(Boolean).join(' · '))+' &nbsp; · &nbsp; '+qty(v.outings,'outing')+'</div><h3>'+h(v.name)+'</h3><div class="note">'+h(note)+'</div></a>'
 }).join('')+'</div>';
 root.appendChild(paper);
 if(trips.length){
