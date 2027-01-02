@@ -80,6 +80,15 @@ def family_page(journal, index, *, public=False):
     if public:
         index = index.replace("Private preview · GPS tracks from the family library", "Fratamico Adventures")
         index = index.replace('Import GPS recordings from the <a href="Library.html">library</a> to see destinations.', 'No destinations yet.')
+        # Load the private data only when the family opens the local HTML file.
+        loader = (src/"local.js").read_text()
+        browser = (src/"adventures.js").read_text().replace("/* DEADLINE */0","library.expires")
+        loader = loader.replace("/* LOCAL_BROWSER */",browser).replace(
+            "/* LOCAL_STYLES */''",json.dumps((src/"adventures.css").read_text()))
+        marker = "/* OPTIONAL_LOCAL_JOURNAL */\ncards();navigate(false);"
+        if marker not in journal:
+            raise ValueError("Rebuild the journal template with node build.cjs.")
+        journal = journal.replace(marker,loader,1)
     embedded = json.dumps(index, ensure_ascii=False).replace("<", r"\u003c")
     frame = frame.replace("{{destinations}}", embedded)
     return journal.replace("</body>", frame + "</body>", 1)

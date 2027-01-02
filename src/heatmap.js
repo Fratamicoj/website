@@ -98,7 +98,15 @@ function drawHeat(art,rows,uphill,focus,origin){
 function recurring(vs){
  const node=document.createElement('section');node.className='frequent';node.place=vs[0].name;
  const parts=vs[0].name.split(' '),last=parts.pop(),seasons=[...new Set(vs.map(v=>v.season))];
- node.innerHTML='<div class="wrap feature"><div><div class="eyebrow">Through the seasons &nbsp; / &nbsp; '+qty(count(vs),'outing')+'</div><h1>'+h(parts.join(' '))+' <i>'+h(last)+'</i></h1><div class="select"></div><div class="sports" role="group" aria-label="Activity"></div><div class="count" aria-live="polite"></div><div class="visits"></div></div><div class="heatBox"><div class="heatTop"><span>Days on the trail</span><label><input type="checkbox"> Include uphill sections</label></div><div class="art heroArt"></div>'+TrailMap.controls+'<div class="heatLegend"></div><div class="artcaption"></div></div></div>';
+ node.innerHTML='<div class="wrap feature"><div><div class="eyebrow">'+(vs[0].region?h(vs[0].region)+' &nbsp; · &nbsp; ':'')+'Through the seasons &nbsp; / &nbsp; '+qty(count(vs),'outing')+'</div><h1>'+h(parts.join(' '))+' <i>'+h(last)+'</i></h1><div class="select"></div><div class="sports" role="group" aria-label="Activity"></div><div class="count" aria-live="polite"></div><div class="visits"></div></div><div class="heatBox"><div class="heatTop"><span>Days on the trail</span><label><input type="checkbox"> Include uphill sections</label></div><div class="art heroArt"></div>'+TrailMap.controls+'<div class="heatLegend"></div><div class="artcaption"></div></div></div>';
+ const highlights=vs[0].highlights;
+ if(highlights){
+  const intro=document.createElement('p');intro.className='placeIntro';intro.textContent=highlights.intro;
+  node.querySelector('h1').after(intro);
+  const stories=document.createElement('div');stories.className='wrap placeStories';
+  stories.innerHTML=highlights.stories.map((story,i)=>'<article><small>0'+(i+1)+'</small><h2>'+h(story.title)+'</h2><p>'+h(story.body)+'</p></article>').join('');
+  node.append(stories)
+ }
  const el=s=>node.querySelector(s),field=el('.select'),sports=el('.sports'),art=el('.heroArt'),list=el('.visits');
  const up=el('input'),caption=el('.artcaption');
  let season=seasons.includes('Winter')?'Winter':seasons[0],year='',sport='Downhill';

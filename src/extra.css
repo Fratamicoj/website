@@ -14,7 +14,7 @@
 .paneTop,.paneBottom{padding:15px 18px;font-size:.9rem;gap:5px}
 .paneBottom{font-size:.79rem;color:#4b675b}.paneTop strong{font-size:1.07rem}
 #plot{min-height:0;width:100%;flex:1;touch-action:pan-y}
-#plot .stop{cursor:pointer;outline:none}#plot .stop:focus circle,#plot .stop:hover circle{stroke:#bb751d;stroke-width:4}
+#plot .stop{cursor:pointer;outline:none}#plot .stop:is(:focus,:hover)>rect{stroke:#bb751d;stroke-width:4}
 #plot .ic{width:20px;height:20px}.transport{display:flex;align-items:center;gap:24px;padding:18px 0 14px}
 #run{width:52px;height:52px;flex:none}
 #speed{padding:0;min-height:36px;width:52px;flex:none}

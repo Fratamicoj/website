@@ -1,0 +1,51 @@
+#chapter small{font:700 .72rem/1.5 DM,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#ad5128}
+#cards .cardImg{container-type:inline-size}
+#cards .cardImg:after{background:linear-gradient(180deg,transparent 20%,#06131014 39%,#031211ed 100%)}
+#cards .legend{bottom:7%;text-shadow:0 1px 7px #03121173}
+#cards .legend h3{font-size:clamp(1.85rem,10cqw,4rem);text-wrap:balance}
+#cards .legend>span{letter-spacing:.025em}
+#cards .record,#cards .card:hover .record{opacity:1;height:auto;min-height:1.6em;line-height:1.45;max-width:33ch;transform:none;margin-top:9px}
+@container (max-width:350px){
+ #cards .legend>span,#cards .legend .record{font-size:.76rem;line-height:1.25}
+ #cards .legend h3{font-size:9.4cqw}
+ #cards .legend .record,#cards .card:hover .legend .record{margin-top:5px;min-height:0}
+}
+#chapter{background:#faf8f0;color:#133937;min-height:88vh}
+#chapter h1,#chapter h2{font:400 clamp(2.6rem,4.5vw,5rem)/.99 Instrument,serif;letter-spacing:-.03em;margin:.2em 0}
+#chapter h1{font-size:clamp(3.8rem,9.6vw,10rem);margin:.08em 0 .12em}
+#chapter p{max-width:42ch;line-height:1.6;margin:1em 0}
+#chapter a{font-weight:600;color:inherit;text-decoration:none}
+#chapter a:hover{text-decoration:underline}
+.placeHero{position:relative;isolation:isolate;min-height:60svh;color:#fff8e8;display:flex;align-items:flex-end;padding:calc(95px + 5vw) var(--pad) 4vw;background:#10332e}
+.placeHero img,.placeHero:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.placeHero:after{content:"";background:linear-gradient(100deg,#042427e8,transparent 95%),linear-gradient(0deg,#01232282,transparent 70%,#03222290);z-index:-1}
+#chapter .placeHero small{display:block;color:#ffc693;margin-top:4rem}
+#chapter .placeHero p{font:italic clamp(1.6rem,2.5vw,2.8rem)/1.13 Instrument,serif;margin:.4em 0}
+.chapters,.shelf{padding:4vw var(--pad);max-width:1640px;margin:auto}
+.chapters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(305px,100%),1fr));gap:2vw}
+.chapters article{background:#f0ecdf;display:flex;flex-direction:column}
+.chapters article:first-child:last-child{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));align-items:center}
+.chapters article>div{padding:clamp(20px,2.2vw,44px)}
+.chapters article>img{width:100%;aspect-ratio:1.58;object-fit:cover}
+.chapters article:first-child:last-child>img{height:100%;max-height:460px}
+#chapter .chapters h2{font-size:clamp(2.35rem,3vw,4.5rem);margin-top:.45em}
+#chapter .chapters article a{color:#924125}
+#chapter .chapters article:not(:has(img)){background:#143b36;color:#fff5dc;justify-content:center}
+#chapter .chapters article:not(:has(img)) small{color:#ffb484}
+.choices{display:flex;gap:10px;flex-wrap:wrap;margin:25px 0}
+.choices select{font:500 .96rem DM,sans-serif;background:none;padding:10px 15px;border:1px solid #12373255;border-radius:25px;color:#133937;cursor:pointer}
+#parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:0 2.8vw}
+#parts a{display:flex;align-items:center;gap:18px;padding:20px 0;border-top:1px solid #12373233;font-size:.84rem}
+#parts img{width:26%;aspect-ratio:1.25;object-fit:cover;border-radius:4px}
+#parts strong{display:block;margin:.1em 0;font:400 2rem/1.12 Instrument,serif}
+#parts svg{margin-left:auto}
+#rideStory{display:block;text-align:center;padding:24px var(--pad);font-weight:600;background:#143b36;color:#fff2d5}
+#tripNote{white-space:pre-line;overflow-wrap:anywhere}
+#chapter .wait{padding-top:25vh;text-align:center;font:400 2.2rem/1.2 Instrument,serif}
+#chapter:has(.wait){background:#133937;color:#fff5dc}
+@media(max-width:710px){.chapters,.shelf{padding-block:30px}.chapters{gap:20px}.placeHero{padding-block:110px 40px}#cards .record{font-size:.82rem}.choices select{font-size:.8rem;padding:10px}.choices{gap:6px}}
+.rideGoals{margin-top:1.6rem}
+.rideGoals>div{display:grid;grid-template-columns:3.5rem 1fr 3.7rem;gap:10px;align-items:center;margin-top:.625rem;font-size:.85rem;font-variant-numeric:tabular-nums}
+.rideGoals b{text-align:right;font-weight:600}
+.rideGoals i{display:block;height:6px;background:#ffb484;border-radius:3px}
+.chapters article:has(img) .rideGoals i{background:#ad5128}

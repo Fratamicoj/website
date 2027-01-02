@@ -1,7 +1,7 @@
 
 /*
 TRIP FEED
-For future Strava sync, have your own script write trips.json alongside this
+To load trips automatically, have your script write trips.json alongside this
 file on the web server. Reloading the page picks up changes. For file:// use
 the JSON in the tripFeed element above or choose a trip JSON in Add trip.
 No API credentials belong in this HTML. Download photos next to the site
@@ -61,21 +61,43 @@ function matchMedia(m,points,dist){
 function buildTrip(values,points,items){
  const stats=measure(points);if(!stats.d)throw Error('Choose a route with at least two different GPS points.');
  const kind=values.kind==='Mixed'?'Mixed':describe(values.kind);
- let media=items.map(m=>({...m,...matchMedia(m,points,stats.dist)})).sort((a,b)=>(a.at??2)-(b.at??2));
+ // When the source route is known, another day's closer pass cannot win.
+ const legs=new Map();
+ function locate(m){
+  if(m.at!=null||m.routeIndex==null)return matchMedia(m,points,stats.dist);
+  if(!legs.has(m.routeIndex)){
+   const start=points.findIndex(p=>p[4]===m.routeIndex);
+   if(start<0)return {at:null,how:'Unpinned'};
+   let end=start+1;
+   while(end<points.length&&points[end][4]===m.routeIndex)end++;
+   const segment=points.slice(start,end);
+   legs.set(m.routeIndex,{segment,dist:measure(segment).dist,start,end})
+  }
+  const {segment,dist,start,end}=legs.get(m.routeIndex);
+  const found=matchMedia({...m,at:m.routeAt},segment,dist);
+  if(found.at!=null)found.at=line(stats.dist[start],stats.dist[end-1],found.at);
+  return found
+ }
+ let media=items.map(m=>({...m,...locate(m)})).sort((a,b)=>(a.at??2)-(b.at??2));
  const secs=stats.secs,min=Math.round(secs/60);
  return {...values,kind,points,dist:stats.dist,media,cover:values.cover||media.find(m=>!m.video)?.src||'',miles:stats.d/meters,
  gain:points.some(p=>p[2]!=null)?Math.round((kind==='Skiing'?stats.down:stats.up)*3.28084):null,duration:secs?Math.floor(min/60)+'h '+min%60+'m':''}
 }
 function safeSource(v){
  if(typeof v!=='string'||!v)return '';
+ if(/^https:\/\/d1sv1htalr3poi\.cloudfront\.net\/photos\/v1\/[a-f0-9]{64}\.jpg$/.test(v))return v;
  if(/^data:(?:image\/(?:jpeg|png|avif|webp|gif|heic|heif)|video\/(?:mp4|webm|quicktime));base64,/i.test(v))return v;
  if(/^[a-zA-Z0-9_\-.%/ ]+$/u.test(v)&&!v.startsWith('/')&&!v.includes('..'))return v;
  return ''
 }
+function photoText(m,i){
+ const caption=String(m.caption||''),activityTitle=String(m.activityTitle||'');
+ return {caption,activityTitle,title:caption||String(m.title||activityTitle||'Photo '+(i+1))}
+}
 function fromFeed(raw){
- const media=(raw.media||[]).map((m,i)=>({title:String(m.title||'Photo '+(i+1)),src:safeSource(m.src),routeIndex:Number.isInteger(m.routeIndex)?m.routeIndex:undefined,lat:m.lat,lon:m.lon,time:m.time,at:m.at,video:!!m.video||/\.(mp4|mov|webm)$/i.test(m.src)})).filter(m=>m.src);
+ const media=(raw.media||[]).map((m,i)=>({...photoText(m,i),thumb:safeSource(m.thumb),poster:safeSource(m.poster),src:safeSource(m.src),routeIndex:Number.isInteger(m.routeIndex)?m.routeIndex:undefined,lat:m.lat,lon:m.lon,time:m.time,at:m.at,routeAt:m.routeAt,video:!!m.video||/\.(mp4|mov|webm)$/i.test(m.src)})).filter(m=>m.src);
  const pts=normalize(raw.tracks||[raw.points||[]]);
- return buildTrip({id:String(raw.id||raw.title),title:String(raw.title||'Our trip'),date:String(raw.date||''),region:String(raw.region||''),lastDay:String(raw.lastDay||''),seasonal:!!raw.seasonal,tracksCount:raw.tracks?.length||1,kind:raw.kind,routeKinds:Array.isArray(raw.routeKinds)?raw.routeKinds:[],names:Array.isArray(raw.routeNames)?raw.routeNames.map(String):[],cover:safeSource(raw.cover)},pts,media)
+ return buildTrip({id:String(raw.id||raw.title),title:String(raw.title||'Our trip'),date:String(raw.date||''),region:String(raw.region||''),lastDay:String(raw.lastDay||''),seasonal:!!raw.seasonal,season:String(raw.season||""),destination:String(raw.destination||'').trim(),tracksCount:raw.tracks?.length||1,kind:raw.kind,routeKinds:Array.isArray(raw.routeKinds)?raw.routeKinds:[],names:Array.isArray(raw.routeNames)?raw.routeNames.map(String):[],cover:safeSource(raw.cover)},pts,media)
 }
 async function readTracks(file){
  let xml;

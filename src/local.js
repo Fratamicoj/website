@@ -1,0 +1,84 @@
+// A local file can load ordinary scripts and images from its own folder.
+// A hosted copy never looks for the development library.
+async function useLocalAlbums(){
+ const galleries=JSON.parse($('photoFeed')?.textContent||'[]');
+ const hasPhotos=!!galleries.cards;
+ const webPhoto=key=>typeof key==='string'&&/^[0-9a-f]{64}$/.test(key)
+  ?safeSource(galleries.base+key+'.jpg'):'';
+ if(galleries.about)aboutSources=galleries.about.map(webPhoto);
+ else if(location.protocol==='file:')aboutSources=['sydney','cliffs','lakeside'].map(name=>'data/about/'+name+'.jpg');
+ function hosted(){
+  if(!hasPhotos)return;
+  for(const t of tripIndex()){
+   const gallery=galleries.cards[t.id];
+   if(!gallery)continue;
+   t.cover=webPhoto(gallery.cover);
+   t.albumPhotos=gallery.pictures.map((m,i)=>({
+    ...photoText(m,i),thumb:webPhoto(m.thumb),src:webPhoto(m.src),lat:m.lat,lon:m.lon,at:null
+   }))
+  }
+ }
+ if(location.protocol!=='file:'){hosted();return}
+ function read(src,kind,signal){
+  return new Promise((resolve,reject)=>{
+   const el=document.createElement('script');
+   function release(){
+    signal?.removeEventListener('abort',abort);el.remove();el.onload=el.onerror=null
+   }
+   function abort(){release();reject(new Error('Album closed'))}
+   el.onload=()=>{release();resolve(el[kind])};
+   el.onerror=()=>{release();reject(new Error('Local file unavailable'))};
+   signal?.addEventListener('abort',abort,{once:true});
+   el.src=src;document.head.append(el)
+  })
+ }
+ const library=await read('data/development/library.js','library').catch(()=>null);
+ if(!library?.feed?.length||!(library.expires>Date.now())){hosted();return}
+ const links=hasPhotos?await read('data/development/photo-links.js','photos').catch(()=>null):null;
+ const assets=links?.checksum===galleries.checksum?links?.images:null;
+ const sizes=src=>assets?.[src?.split('/').pop().split('.')[0]];
+ function cover(entry){
+  if(entry?.cover)entry.cover=webPhoto(sizes(entry.cover)?.cover)||entry.cover
+ }
+ for(const t of library.feed){
+  cover(t);
+  for(const part of [...t.summary.parts,...t.summary.stories,t.summary.ride])cover(part)
+ }
+ const raw=library.feed;
+ const full=raw.map(fromFeed);
+ const previous=location.hash.startsWith('#trip/')&&data.find(t=>t.id===location.hash.slice(6));
+ const match=previous&&full.find(t=>t.title===previous.title&&(!previous.destination||
+   t.date.slice(0,7)===previous.date.slice(0,7)));
+ if(match){
+  const prefix=raw[full.indexOf(match)].summary.section==='place'?'place':'album';
+  location.replace('#'+prefix+'/'+match.id)
+ }
+ globalThis.readLocalAlbum=async(id,signal)=>{
+  const src=library.albums[id];
+  if(Date.now()>=library.expires||!/^data\/development\/albums\/[a-f0-9]{64}\.js$/.test(src))
+   throw new Error('Album unavailable');
+  const entry=await read(src,'album',signal);
+  for(const m of entry.media){
+   if(m.video)continue;
+   const versions=sizes(m.src);
+   if(versions){
+    if(entry.cover===m.src)m.poster=webPhoto(versions.cover);
+    m.thumb=webPhoto(versions.thumb);
+    m.src=webPhoto(versions.src)||m.src
+   }
+  }
+  cover(entry);
+  return entry
+ };
+ data=full;
+ $('tripFeed').textContent=JSON.stringify(raw);
+ $('routeFile').hidden=true;
+ const style=document.createElement('style');
+ style.textContent=/* LOCAL_STYLES */'';
+ document.head.append(style);
+ /* LOCAL_BROWSER */
+}
+useLocalAlbums().finally(()=>{
+ cards();
+ navigate(location.hash==='#trips');
+});

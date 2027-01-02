@@ -1,5 +1,5 @@
-const activities=['Hiking','Biking','Skiing'];
 const $all=s=>[...document.querySelectorAll(s)];
+let aboutSources=[];
 const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';');
 const makeStats=t=>[[t.kind,t.kind],['route',t.miles.toFixed(1)+' mi'],['mountain',t.gain==null?'':t.gain.toLocaleString('en-US')+' ft'+(t.kind==='Skiing'?' ↓':' gain')],['time',t.duration]].filter(a=>a[1]).map(([i,v])=>'<span class="stat">'+icon(i)+esc(v)+'</span>').join('');
 const shortDate=t=>t.date?new Date(t.date.slice(0,10)+'T12:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'}):'';

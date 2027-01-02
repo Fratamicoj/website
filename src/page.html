@@ -8,7 +8,6 @@
 <title>Fratamico Adventures • Our travel journal</title>
 <!--
 FRATAMICO ADVENTURES | Personal trip journal. Everything works without a server.
-For the Strava sync script, see "TRIP FEED" near the end of this file.
 Change the name and introduction here. No framework or build step needed.
 -->
 <style>
@@ -53,10 +52,6 @@ h1{overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webki
 .stat+.stat:before{content:"";width:1px;height:1em;background:currentColor;opacity:.43;margin:0 10px 0 18px}
 #trips{padding:clamp(42px,4vw,80px) var(--pad) 65px}
 .sectionTop{margin-bottom:30px;align-items:center}
-.filters{display:flex;flex-wrap:wrap;gap:10px}.filters button{min-height:42px;font-size:.93rem;gap:8px;border:1px solid #d5d9cf;padding:0 19px;font-weight:500}
-.filters .ic{width:19px;height:19px}
-.filters button:hover{border-color:var(--ink)}
-.filters button[aria-pressed=true]{color:white;background:var(--green);border-color:var(--green)}
 #cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 24px}
 .card{text-align:left;display:block;min-width:0}
 .cardImg{background:#d4dfd5;aspect-ratio:1.56;position:relative;overflow:hidden;border-radius:15px}
@@ -74,7 +69,20 @@ footer .btn{min-height:43px}
 dialog{background:var(--paper);color:var(--ink);border:0;border-radius:22px;padding:0;max-width:calc(100% - 32px);max-height:92svh;overscroll-behavior:contain;width:640px;box-shadow:0 20px 100px #011d2440}
 dialog::backdrop{background:#081718ba;backdrop-filter:blur(7px)}
 .close{position:absolute;z-index:6;right:18px;top:18px;width:40px;height:40px;border:1px solid #dcded8;background:#fff;color:var(--ink)}
-#about img{width:100%;height:245px;object-fit:cover}
+#about{width:680px}
+#about img{width:100%;height:100%;min-width:0;min-height:0;object-fit:cover}
+#about #aboutPic{height:245px}
+#aboutPhotos{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:repeat(2,minmax(0,1fr));gap:4px;width:100%;aspect-ratio:2.25}
+#aboutPhotos img:first-child{grid-row:1/-1;object-position:41% 50%}
+#aboutPhotos img:nth-child(2){object-position:60% 97%}
+#aboutPhotos img:last-child{object-position:65% 80%}
+#about .close{top:10px;right:10px}
+#about .padded{padding:clamp(22px,3.5vw,34px)}
+#about .padded h2{font-size:clamp(2.35rem,5vw,3.1rem)}
+@media(max-width:520px){
+ #aboutPhotos{grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1.72fr) minmax(0,1fr);aspect-ratio:1.1;gap:3px}
+ #aboutPhotos img:first-child{grid-column:1/-1;grid-row:1}
+}
 .padded{padding:clamp(22px,3vw,42px)}
 .padded p{margin-top:15px;line-height:1.65}
 .padded h2{font-size:2.5rem}
@@ -82,7 +90,7 @@ dialog::backdrop{background:#081718ba;backdrop-filter:blur(7px)}
 #about .btn{margin-top:21px}
 
 @media(max-width:940px){
-:root{--pad:5vw}#cards{grid-template-columns:repeat(2,minmax(0,1fr))}.links{gap:24px}.stat+.stat:before{margin:0 4px 0 12px} .filters button{padding:0 15px}
+:root{--pad:5vw}#cards{grid-template-columns:repeat(2,minmax(0,1fr))}.links{gap:24px}.stat+.stat:before{margin:0 4px 0 12px}
 }
 @media(max-width:740px){
 nav{height:76px}.brand{font-size:1.47rem;gap:9px}#menu{display:flex;width:40px;height:40px;border:0;background:#122f3345}
@@ -90,12 +98,12 @@ nav{height:76px}.brand{font-size:1.47rem;gap:9px}#menu{display:flex;width:40px;h
 .links.open{display:flex;flex-direction:column}.links>a,.links>button{text-align:left}
 .stat{font-size:.85rem;gap:5px}.stat+.stat:before{margin:0 4px 0 9px}.stat .ic{width:17px;height:17px}
 .sectionTop{align-items:flex-start;flex-direction:column;gap:19px;margin-bottom:22px}
-#trips{padding-top:32px;padding-bottom:35px}.filters{gap:6px}.filters button{font-size:.84rem;gap:5px;min-height:39px;padding:0 13px}.filters .ic{width:16px;height:16px}#cards{gap:30px 16px}.card h3{margin-top:13px}.meta{font-size:.85rem}
+#trips{padding-top:32px;padding-bottom:35px}#cards{gap:30px 16px}.card h3{margin-top:13px}.meta{font-size:.85rem}
 footer{flex-wrap:wrap}footer p{order:3}
 }
 @media(max-width:580px){#cards{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:390px){.filters button{padding:0 10px}.stat{font-size:.79rem}.stat+.stat:before{margin:0 2px 0 7px}.stat{gap:4px}}
-@media(max-width:350px){.filters button{padding:0 8px}.stat:last-child{display:none}}
+@media(max-width:390px){.stat{font-size:.79rem}.stat+.stat:before{margin:0 2px 0 7px}.stat{gap:4px}}
+@media(max-width:350px){.stat:last-child{display:none}}
 @media(prefers-reduced-motion:reduce){*,html{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 /* MORESTYLES */
 /* ATLASSTYLE */
@@ -107,8 +115,8 @@ footer{flex-wrap:wrap}footer p{order:3}
 <nav class="row" aria-label="Main">
 <a href="#home" class="brand">{{tandem}}<span>Fratamico <i>Adventures</i></span></a>
 <div class="row links" id="links">
-<a class="active" id="goMap" href="#home">World map</a><a id="goTrips" href="#trips">Trips</a><button id="bio">About us</button>
-<button class="round" id="searchNav" aria-label="Search trips"><svg class="ic" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button></div>
+<a class="active" id="goMap" href="#home">World map</a><a id="goTrips" href="#trips">Adventures</a><button id="bio">About us</button>
+<button class="round" id="searchNav" aria-label="Search adventures"><svg class="ic" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button></div>
 <button id="menu" class="round" aria-controls="links" aria-label="Open navigation" aria-expanded="false"><i data-icon="menu"></i></button>
 </nav>
 </header>
@@ -117,7 +125,7 @@ footer{flex-wrap:wrap}footer p{order:3}
 <div class="cinema"><img id="still" fetchpriority="high" alt=""></div>
 <div id="captionBlock"><div id="coverType" aria-live="polite" aria-atomic="true"></div>
 <div class="cue">
-<button id="enterTrip" class="btn"><i data-icon="map"></i>Explore trip</button>
+<button id="enterTrip" class="btn"><i data-icon="map"></i>See adventure</button>
 <button id="playFeature" class="btn"><span><i data-icon="play"></i></span> Replay</button>
 </div></div>
 <div id="mapBox">
@@ -134,20 +142,27 @@ footer{flex-wrap:wrap}footer p{order:3}
 <button id="fullAtlas" aria-expanded="false"><i data-icon="expand"></i> Expand map</button>
 </div>
 </section>
-<main id="trips"><div class="row sectionTop"><h1>Our <i>trips</i></h1><div class="filters" role="group" aria-label="Filter trips by activity" id="filters"></div></div>
-<div id="searchbar" hidden><input type="search" hidden id="find" aria-label="Search trips" placeholder="Search by place, trip, or year"><button id="clearSearch" class="round" aria-label="Close search"><i data-icon="close"></i></button></div>
-<div id="cards"></div><div id="previewCredit" class="mapCredit"></div></main>
+<main id="trips"><div class="sectionTop"><h1>Our <i>adventures</i></h1></div>
+<div id="searchbar" hidden><input type="search" hidden id="find" aria-label="Search adventures" placeholder="Search by place, trip, or year"><button id="clearSearch" class="round" aria-label="Close search"><i data-icon="close"></i></button></div>
+<div class="archive">
+<div id="years" role="navigation" aria-label="Adventures by year" hidden></div>
+<div id="cards"></div>
+</div></main>
 </div>
 
+<main id="placeMap" hidden></main>
+<main id="returnVisits" hidden></main>
 <main id="detail" hidden>
 <div class="tripHero"><img id="tripImage" alt=""><div class="heroCopy">
-<a class="crumb" href="#trips"><i data-icon="prev"></i> All trips</a>
+<a class="crumb" href="#trips"><i data-icon="prev"></i> All adventures</a>
 <div><div id="tripMeta" class="smallcaps"></div><h1 id="tripName"></h1><div class="stats" id="tripStats"></div></div></div><button id="albumShortcut" aria-label="Jump to photos"></button>
 </div>
 <div class="tripContent">
-<div class="row sectionTop routeTop"><h2 id="routeHeading">Our routes</h2><div class="row miniButtons"><button class="btn line" id="editLocal">Edit trip</button><button id="replay" class="btn primary"><i data-icon="play"></i><span id="replayLabel">Replay trip</span></button></div></div>
+<div class="row sectionTop routeTop"><h2 id="routeHeading">Where we <i>went</i></h2><div class="row miniButtons"><button class="btn line" id="editLocal">Edit trip</button><button id="replay" class="btn primary"><i data-icon="play"></i><span id="replayLabel">Replay trip</span></button></div></div>
 <div class="itinerary">
 <div id="mapColumn"><div id="mapPanel"><div id="geoLayer"></div>
+<div id="routePhotos" class="photoPins"></div>
+<button type="button" id="toggleRoutePhotos" class="photoSwitch" role="switch" aria-checked="false" aria-label="Photos on map" aria-controls="routePhotos" hidden><i data-icon="photos"></i>Photos<span></span></button>
 <div class="mapControls"><button id="routePlus" aria-label="Zoom in"><i data-icon="plus"></i></button><button id="routeMinus" aria-label="Zoom out"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="fit" aria-label="Fit all routes"><i data-icon="expand"></i></button></div>
 <div class="north">N<svg viewBox="0 0 18 23" width="16" height="19"><path d="M9 1 17 22 9 17 1 22Z" fill="#20473f"/><path d="M9 3 15 19 9 15Z" fill="#fff"/></svg></div>
 <div id="scale"></div></div><div id="localMapTools"></div></div>
@@ -161,9 +176,19 @@ footer{flex-wrap:wrap}footer p{order:3}
 </main>
 <footer class="row"><a class="brand" id="homeLink" href="#home"></a><p id="demo">Sample trips with real routes and AI-generated photos. <button class="under" id="sources">Sample sources</button></p><div class="row"><button class="btn line" id="add"><i data-icon="plus"></i>Add trip</button></div></footer>
 <dialog id="credits"><button class="close round" aria-label="Close"><i data-icon="close"></i></button><section class="padded"><h2>Sample sources</h2><div id="creditBody"></div></section></dialog>
-<dialog id="about" aria-label="About us"><button class="round close" aria-label="Close"><i data-icon="close"></i></button><img id="aboutPic" alt="Trip cover"><section class="padded"><h2>About us</h2><p>We’re happiest on a trail, on two wheels, or on skis. One of us has pedaled across the United States. When we ride together, sometimes we share a tandem.</p><p>This is our family photo album. Choose a place on the map to see the routes we took, the views we stopped for, and, inevitably, the snacks.</p><button class="btn primary" id="browse">Browse trips</button><p class="note" id="aboutDemo">This preview pairs published routes with illustrative photos.</p></section></dialog>
+<dialog id="about" aria-label="About us">
+<button class="round close" aria-label="Close"><i data-icon="close"></i></button>
+<div id="aboutPhotos" hidden>
+<img alt="John and Susan with their tandem in front of Sydney Harbour Bridge">
+<img alt="Riding their tandem past red cliffs">
+<img alt="John and Susan smiling as they ride beside the water">
+</div>
+<img id="aboutPic" alt="" hidden>
+<section class="padded"><h2>John <i>&amp;</i> Susan</h2><p>One of us rode a bike across the United States. When we ride together, we sometimes share a tandem. We’re both mountain hosts at Mammoth, and we volunteer with the National Park Service.</p><p>Some of these adventures took us halfway around the world. Others started on a familiar trail close to home. Pick a dot to come along.</p><button class="btn primary" id="browse">Browse adventures</button><p class="note" id="aboutDemo">This preview pairs published routes with illustrative photos.</p></section></dialog>
 <!-- DIALOGS -->
 <script id="tripFeed" type="application/json">[]</script>
+<script id="photoFeed" type="application/json">[]</script>
+<script id="mapFeed" type="application/json">[]</script>
 <script>
 "use strict";
 const pristine="<!doctype html>\n"+document.documentElement.outerHTML;

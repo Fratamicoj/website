@@ -1,12 +1,12 @@
 # Fratamico Adventures · Family travel journal
 
-**Open [index.html](index.html) at the top of the website repository.** The dotted world map opens with the most recent trip highlighted. The trip’s photo appears when available. Otherwise the cover shows an outline of its routes. Click a pin or use the arrows to preview another trip. Choose **Explore trip** to see its routes or **Explore seasons** for a recurring destination.
+**Open [index.html](index.html) at the top of the website repository.** The dotted world map opens with the most recent trip highlighted. The trip’s photo appears when available. Otherwise the cover shows an outline of its routes. Click a pin or use the arrows to preview another trip. Choose **See adventure** to see its routes or **See adventures** for a recurring destination.
 
-This journal is for Mom and Dad’s hiking, biking, and skiing trips. Start with a place, choose a visit, and explore the recorded routes. A photo can open at the point where they took it, and the whole trip should also have a gallery with captions and videos.
+This journal is for John and Susan’s hiking, biking, and skiing trips. Start with a place, choose a visit, and explore the recorded routes. A photo can open at the point where they took it, and the whole trip should also have a gallery with captions and videos.
 
 ## Where things stand
 
-The last project review was December 31, 2026. The project lives in [Fratamicoj/website](https://github.com/Fratamicoj/website). On the Mac, `website/` and `TravelLibrary/` are siblings. The links into the library work locally.
+The last project review was January 1, 2027. The project lives in [Fratamicoj/website](https://github.com/Fratamicoj/website). On the Mac, `website/` and `TravelLibrary/` are siblings. The links into the library work locally.
 
 | Open | What it shows |
 | --- | --- |
@@ -24,6 +24,10 @@ Map credits sit at the lower right below each local map. The two links credit Op
 The family chose to publish the real trips and maps. An ordinary refresh updates the local preview and this summary. The [publication step](README.md#updating-the-site) prepares the repository homepage with precise map geometry and trip dates, omitting exact recording times and local media. The [Pages workflow](.github/workflows/pages.yml) deploys only that file after a push to `main`. The original 200 FIT files from commit `896818b` remain in the public repository. The local library has its own verified copies.
 
 The activity filters share [one icon set](src/icons.js) with the seasonal maps. All uses a grid, Mixed uses crossing arrows, Downhill shows a crouched skier, Cross-country shows a skier striding on flat terrain, and Snowshoe shows a bound snowshoe. Hiking and Biking use a hiker and a bicycle.
+
+The January 1 website update keeps the 27 public visits, including their links, dates, activity titles, and coordinates. The public page has maps only. Photos and additional locations are reserved for a separate release.
+
+**Where we *went*** heads every route list. Scroll over a map or use **+** and **−** to zoom beyond the trip bounds. **Fit all routes** returns to the full trip. The routes are forest green. Hover over the number, line, or list entry to bring the whole route forward in bold coral. Keyboard focus works the same way. A selected route stays highlighted when the pointer leaves.
 
 ## Current library
 
@@ -98,7 +102,7 @@ The activity filters share [one icon set](src/icons.js) with the seasonal maps. 
 
 ## Next work
 
-1. Confirm live basemap delivery on a networked browser. Local checks covered vector tile decoding, map alignment, offline ski features, credit links, overlapping world map pins, and navigation. Review the January 16, 2026 outing with the family. Both recordings indicate cross-country while one filename suggests snowshoe. If necessary set `kind` to `Snowshoe` for both rows in `Trips.csv`, then refresh. Check a few uphill sections against the original visit maps.
+1. Check the Pages run and the live site over HTTPS. Try **See adventure**, hover over overlapping routes, zoom out, and return with **Fit all routes**. Confirm live basemap delivery on a networked browser. Local checks covered vector tile decoding, map alignment, offline ski features, credit links, overlapping world map pins, and navigation. Review the January 16, 2026 outing with the family. Both recordings indicate cross-country while one filename suggests snowshoe. If necessary set `kind` to `Snowshoe` for both rows in `Trips.csv`, then refresh. Check a few uphill sections against the original visit maps.
 2. Add the remaining activity history and the first set of family photos, captions, and videos. Check a shared outing, a repeat route, and a trip across New Year.
 3. Verify the tandem in the live header, footer, destinations, and browser tab after deployment. Choose which photos to publish and revisit visibility of the original recordings.
 

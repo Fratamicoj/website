@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const html = fs.readFileSync(process.argv[2] || path.join(__dirname, '..', 'index.html'), 'utf8');
 const readFeed = (page, id) => {
   const marker = '<script id="' + id + '" type="application/json">';
   assert.ok(page.includes(marker), 'Missing ' + id);
@@ -11,6 +11,12 @@ const readFeed = (page, id) => {
 const visits = readFeed(html, 'tripFeed');
 assert.ok(visits.length, 'The family homepage must contain mapped visits.');
 assert.ok(!html.includes('Private preview') && !html.includes('file:///'));
+assert.deepEqual(readFeed(html, 'photoFeed'), [], 'Maps-only releases exclude family photos.');
+assert.deepEqual(readFeed(html, 'mapFeed'), [], 'No new map pins are part of this release.');
+assert.ok(html.includes('Where we <i>went</i>'));
+assert.ok(html.includes('Fit all routes'));
+assert.ok(html.includes('See adventure') && html.includes('See adventures'));
+assert.doesNotMatch(html, /Open album|>Stories<|\b(?:Mom|Dad)\b|\/Users\//i);
 const ids = new Set();
 for (const visit of visits) {
   assert.match(visit.id, /^family-visit-[a-z0-9-]+$/);
