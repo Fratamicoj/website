@@ -11,7 +11,8 @@ const readFeed = (page, id) => {
 const visits = readFeed(html, 'tripFeed');
 const images = readFeed(html,'photoFeed');
 // Site labels are ours. Authored captions and activity titles are verbatim.
-const chrome=html.replace(/<script id="photoFeed" type="application\/json">[\s\S]*?<\/script>/,'');
+// Packed map coordinates can contain incidental word matches in base64.
+const chrome=html.replace(/"grid":"[A-Za-z0-9+/=]+"/g,'').replace(/<script id="photoFeed" type="application\/json">[\s\S]*?<\/script>/,'');
 assert.doesNotMatch(chrome,/strava/i);
 assert.ok(chrome.includes('Where we <i>went</i>') && chrome.includes('Fit all routes'));
 assert.ok(chrome.includes('See adventure') && chrome.includes('See adventures'));

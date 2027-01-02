@@ -101,3 +101,52 @@ console.log('Heatmap day counts, uphill toggle, and journal navigation passed.')
  assert.deepEqual(displayed,['Downhill','Downhill']);
  console.log('The map timeline updates seasons, years, activities, and visit previews.');
 }
+
+// Exercise the public map with the same seasonal data as the prepared homepage.
+{
+ const page=fs.readFileSync('index.html','utf8');
+ const feed=id=>page.split('id="'+id+'" type="application/json">')[1]?.split('</script>')[0];
+ if(feed('routeHeat')){
+  const maps=JSON.parse(feed('routeHeat'));
+  const js=source('adventures.js');
+  const make=new Function('$','TrailMap','ResizeObserver',`
+   const icon=()=>'',esc=String,fmt=String,geo={},devicePixelRatio=2;
+   ${js.slice(js.indexOf('let heatFeed'),js.indexOf('function showPlace('))}
+   return returnMap`);
+  for(const place of JSON.parse(feed('albumFeed')).feed.filter(t=>t.summary.section==='place')){
+   const outings={'All activities':place.summary.routes};
+   for(const p of place.summary.parts)outings[p.sport]=(outings[p.sport]||0)+p.routes;
+   assert.deepEqual(Object.fromEntries(Object.entries(maps[place.title]).map(([s,d])=>[s,d.outings])),outings);
+   for(const width of [350,850]){
+    let dots=0,locationAt;
+    const buttons=Object.keys(outings).map(()=>({setAttribute(){}})),tools=[{},{},{}];
+    const ctx={scale(){dots=0},beginPath(){},moveTo(){},lineTo(){},stroke(){dots++},arc(x,y,r){assert.ok(Number.isFinite(x+y+r));dots++},fill(){}};
+    const canvas={getContext:()=>ctx,setAttribute(){},getBoundingClientRect:()=>({left:11,top:17})};
+    const frame={clientWidth:width,clientHeight:340,querySelector:s=>s==='canvas'?canvas:{style:{}},querySelectorAll:()=>tools};
+    const label={};
+    const host={querySelector:s=>s==='.heatFrame'?frame:label,querySelectorAll:()=>buttons};
+    const api={update(){},viewport(w,h,project,inverse){
+     locationAt=inverse;
+     const [x,y]=project(inverse(30,40));
+     assert.ok(Math.abs(x-30)+Math.abs(y-40)<.001)
+    }};
+    make(id=>id==='routeHeat'?{textContent:feed(id)}:host,api,class{observe(){}})(place);
+    assert.match(label.textContent,/^All activities · /);
+    const anchor=locationAt(80,120),span=locationAt(180,120)[1]-anchor[1];
+    canvas.ondblclick({clientX:91,clientY:137,preventDefault(){}});
+    locationAt(80,120).forEach((v,i)=>assert.ok(Math.abs(v-anchor[i])<1e-9));
+    assert.ok(Math.abs((locationAt(180,120)[1]-anchor[1])*1.48-span)<1e-9);
+    for(const button of buttons){
+     button.onclick();assert.ok(dots>0);
+     const start=dots;
+     const entry=maps[place.title][label.textContent.split(' · ')[0]];
+     assert.equal(start,Buffer.from(entry.grid,'base64').length/(entry.lines?10:6));
+     if(['Running','Snowshoe'].includes(label.textContent.split(' · ')[0]))assert.ok(entry.lines);
+     tools.forEach(b=>b.onclick());
+     assert.equal(dots,start)
+    }
+   }
+  }
+  console.log('Public heatmap outing totals, sport changes, zoom, and fit passed.');
+ }
+}

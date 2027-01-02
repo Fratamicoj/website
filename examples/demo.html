@@ -206,16 +206,16 @@ select{appearance:none;background:white url("data:image/svg+xml,%3Csvg xmlns='ht
 .routeTop,.albumTop{margin:35px 0 21px}
 .routeTop h2,.albumTop h2{font-size:clamp(2rem,3vw,3.4rem)}
 .itinerary{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(322px,1fr);gap:clamp(22px,3vw,56px);align-items:start}
-#mapPanel{height:clamp(465px,40vw,670px);overflow:hidden;border-radius:16px;isolation:isolate;position:relative;background:#e9efe5;box-shadow:0 0 0 1px #1e413314 inset;cursor:grab}
+:is(#mapPanel,.heatFrame){height:clamp(465px,40vw,670px);overflow:hidden;border-radius:16px;isolation:isolate;position:relative;background:#e9efe5;box-shadow:0 0 0 1px #1e413314 inset;cursor:grab}
 #mapPanel:active{cursor:grabbing}
 #geoLayer{touch-action:none;user-select:none}
 #geoLayer,#geoLayer>svg{position:absolute;inset:0;width:100%;height:100%}
 #geoLayer>svg{overflow:hidden}
-#mapPanel .mapControls{left:16px;top:16px;right:auto;bottom:auto}
-#mapPanel .mapControls button{width:36px;height:35px}
-#mapPanel .mapControls button:disabled{opacity:.4;cursor:default;background:transparent}
+:is(#mapPanel,.heatFrame) .mapControls{left:16px;top:16px;right:auto;bottom:auto}
+:is(#mapPanel,.heatFrame) .mapControls button{width:36px;height:35px}
+:is(#mapPanel,.heatFrame) .mapControls button:disabled{opacity:.4;cursor:default;background:transparent}
 .north{position:absolute;top:14px;right:16px;font-size:.75rem;font-weight:650;color:var(--green);display:grid;justify-items:center;text-shadow:0 1px 2px white;pointer-events:none}
-#scale{border:2px solid #234639;border-top:0;position:absolute;left:17px;bottom:17px;text-align:center;font-size:.75rem;font-weight:600;pointer-events:none;text-shadow:0 1px 2px #fff;white-space:nowrap}
+:is(#scale,.heatScale){border:2px solid #234639;border-top:0;position:absolute;left:17px;bottom:17px;text-align:center;font-size:.75rem;font-weight:600;pointer-events:none;text-shadow:0 1px 2px #fff;white-space:nowrap}
 .routeHit,.tagHit{cursor:pointer;outline:none}
 .trace,.tag,.leader,.leg{--c:var(--route-ink)}
 .trace,.tag,.leader{color:var(--c)}
@@ -283,7 +283,7 @@ select{appearance:none;background:white url("data:image/svg+xml,%3Csvg xmlns='ht
 .leg{gap:10px}.leg strong{font-size:.96rem}.leg small{font-size:.84rem}.leg img{width:54px;height:50px}
 }
 @media(max-width:780px){
-.itinerary{grid-template-columns:100%;gap:17px}#mapPanel{height:clamp(370px,68vw,500px)}.leg img{width:68px}
+.itinerary{grid-template-columns:100%;gap:17px}:is(#mapPanel,.heatFrame){height:clamp(370px,68vw,500px)}.leg img{width:68px}
 .leg{padding:11px 9px}.leg strong{font-size:1rem}.leg small{margin:3px 0 0}
 #highlight{margin-top:14px}#album{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 }
@@ -294,7 +294,7 @@ select{appearance:none;background:white url("data:image/svg+xml,%3Csvg xmlns='ht
 .miniButtons{gap:6px}.miniButtons .btn{font-size:.85rem;min-height:40px;padding:0 14px;gap:6px}
 .routeTop h2,.albumTop h2{font-size:1.86rem}
 .foto .albumLabel{padding:32px 9px 9px;font-size:.81rem}.foto{aspect-ratio:1.1}
-#mapPanel .mapControls{left:9px;top:10px}#mapPanel .mapControls button{width:31px;height:31px}
+:is(#mapPanel,.heatFrame) .mapControls{left:9px;top:10px}:is(#mapPanel,.heatFrame) .mapControls button{width:31px;height:31px}
 .endLinks .btn{font-size:.87rem;padding:0 16px;min-height:42px}
 #highlight .strip button{max-width:unset}
 .photoSwitch{right:10px;bottom:10px}

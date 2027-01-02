@@ -126,3 +126,26 @@
 #chapter .wait{padding-top:25vh;text-align:center;font:400 2.2rem/1.2 Instrument,serif}
 #chapter:has(.wait){background:#133937;color:#fff5dc}
 @media(max-width:710px){.chapters,.shelf{padding-block:30px}.chapters{gap:20px}.placeHero{padding-block:110px 40px}#cards .record{font-size:.82rem}}
+
+#returnMap:not([hidden]){display:grid;grid-template-columns:1fr 2.3fr;align-items:center;gap:4vw;padding-bottom:0}
+#returnMap i{color:#48695e}
+#chapter .heatIntro p{color:#486259;margin:.7em 0 1.3em}
+.heatSports{display:flex;flex-wrap:wrap;gap:7px}
+.heatSports button{display:flex;align-items:center;justify-content:center;gap:6px;color:#133937;font:550 14px DM,sans-serif;background:#faf8f0;border:1px solid #153d3838;min-height:40px;padding:0 13px;border-radius:24px}
+.heatSports .ic{width:19px;height:19px}
+.heatSports button:is(:hover,[aria-pressed=true]){background:#133937;color:#faf8f0}
+.heatFigure{min-width:0}
+.heatFrame>svg,.heatFrame canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.heatFrame canvas{cursor:grab;touch-action:none;pointer-events:auto}
+.heatFrame canvas:active{cursor:grabbing}
+.heatFrame output{position:absolute;transform:translate(-50%,-120%);background:#133937;color:white;padding:5px 10px;border-radius:6px;font-size:13px;pointer-events:none}
+.heatKey,.heatKey span{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:14px}
+.heatKey{margin-top:12px}
+.heatKey b{width:20px;height:10px;border-radius:2px;margin-left:4px}
+#chapter #returnMap .mapState{font:inherit;letter-spacing:normal;text-transform:none;color:inherit}
+@media(max-width:960px){
+ #returnMap:not([hidden]){grid-template-columns:1fr;padding-block:28px 16px}
+ #chapter .heatIntro p{max-width:none;margin:.5em 0 1em}
+ .heatSports button{font-size:13px;padding:0 10px}
+ .heatKey span{font-size:13px;gap:6px}
+}

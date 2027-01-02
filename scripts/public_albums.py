@@ -92,4 +92,7 @@ def attach(page, checksum, folder):
             raise ValueError("A prepared album changed")
     marker = '<script id="photoFeed" type="application/json">'
     payload = review.encode(index).decode().replace("<",r"\u003c")
+    from scripts.route_heat import coverage
+    heat = review.encode(coverage(index, folder)).decode().replace("<", r"\u003c")
+    page = page.replace(marker, '<script id="routeHeat" type="application/json">'+heat+'</script>'+marker, 1)
     return page.replace(marker,'<script id="albumFeed" type="application/json">'+payload+'</script>'+marker,1)
