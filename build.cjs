@@ -12,7 +12,7 @@ const fonts = typeFace('Instrument','display','normal','400')
   + typeFace('DM','sans','normal','100 900')
   + '\n/* '+fontLicense('fonts/ilicense.txt')+'\n'+fontLicense('fonts/slicense.txt')+' */';
 const styles = [fonts, read('editorial.css'), read('polish.css'), read('maps.css')].join('\n');
-const scripts = ['home','light','view','import','atlas','places','vector','maps','detail','downloads','edit']
+const scripts = ['home','backToTop','light','view','import','atlas','places','vector','maps','detail','downloads','edit']
   .map(name => read(name+'.js').replace('/* MOUNTAIN */{}',()=>read('mammoth.json').trim()).replace('/* GEODATA */{}', () => read('routeData.json'))).join('\n');
 const files = fs.readdirSync(path.join(__dirname, 'src/media')).filter(n => /\.(mp4|webp)$/.test(n)).sort();
 const assets = Object.fromEntries(files.map(file => [

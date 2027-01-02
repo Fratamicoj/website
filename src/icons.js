@@ -20,6 +20,7 @@ route:'<circle cx="5.5" cy="18" r="3"/><circle cx="18.5" cy="5.5" r="3"/><path d
 mountain:'<path d="M1 19 10 4l5 8 3-4 5 11H1Zm6-10 3 3 2.5-3m0 7 2.5-4"/>',
 time:'<circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/>',
 prev:'<path d="m15 6-6 6 6 6"/>',next:'<path d="m9 6 6 6-6 6"/>',
+up:'<path d="M12 20V4m-7 7 7-7 7 7"/>',
 close:'<path d="m6 6 12 12M6 18 18 6"/>',plus:'<path d="M12 4v16M4 12h16"/>',menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',
 expand:'<path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/>',
 camera:'<rect x="2" y="6" width="20" height="15" rx="3"/><circle cx="12" cy="13.5" r="4"/><path d="m7 6 2-3h6l2 3"/>'

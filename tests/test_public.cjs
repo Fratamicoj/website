@@ -172,7 +172,36 @@ for (const name of names) {
   assert.ok(Object.hasOwn(glyph, name) && glyph[name].length > 0);
   assert.ok(html.includes(glyph[name]) && frame.includes(glyph[name]), 'Outdated icon for ' + name);
 }
+const backToTop = fs.readFileSync(path.join(__dirname,'..','src','backToTop.js'),'utf8').trim();
 for (const page of [html, frame]) {
+  assert.ok(page.includes(backToTop), 'Rebuild both the journal and its destination map.');
   for (const match of page.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(match[1]);
+}
+// Scrolling to the header must leave the current adventure and history alone.
+for (const [height,reduce] of [[844,false],[720,true]]) {
+  const events={}, button={setAttribute(key,value){this[key]=value}};
+  const brand={focus(options){this.focused=options.preventScroll}};
+  const header={append(el){assert.equal(el,button)},querySelector:s=>s==='.brand'?brand:null};
+  const doc={querySelector:s=>s==='header'?header:null,createElement:()=>button};
+  const win={scrollY:0,innerHeight:height,addEventListener(key,fn){events[key]=fn},
+    matchMedia:()=>({matches:reduce}),scrollTo(options){this.scrolled=options}};
+  new Function('document','window','icon',backToTop)(doc,win,icon);
+  assert.equal(button['aria-label'],'Back to top');
+  assert.equal(button.hidden,true);
+  win.scrollY=height;
+  events.scroll();
+  assert.equal(button.hidden,false);
+  win.innerHeight+=100;
+  events.resize();
+  assert.equal(button.hidden,true);
+  win.scrollY=height*3;
+  events.scroll();
+  assert.equal(button.hidden,false);
+  button.onclick();
+  assert.ok(brand.focused);
+  assert.deepEqual(win.scrolled,{top:0,behavior:reduce?'instant':'smooth'});
+  win.scrollY=0;
+  events.scroll();
+  assert.equal(button.hidden,true);
 }
 console.log('Public homepage verified with ' + visits.length + ' visits and seven distinct activity icons.');

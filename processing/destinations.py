@@ -92,6 +92,7 @@ def render(visits,shots,cache_dir=None):
     maps+="\nconst resortRuns="+json.dumps(runs,separators=(",",":")).replace("<",r"\u003c")+";"
     page=page.replace("{{maps}}",maps).replace("{{maps_css}}",(src/"maps.css").read_text())
     page=page.replace("{{icons}}",(src/"icons.js").read_text(encoding="utf-8"))
+    page=page.replace("{{back_to_top}}",(src/"backToTop.js").read_text(encoding="utf-8"))
     page=page.replace("{{heatcode}}",(src/"heatmap.js").read_text(encoding="utf-8"))
     return page.replace("{{cell}}",str(heatmap.CELL)).replace("{{data}}",data)
 

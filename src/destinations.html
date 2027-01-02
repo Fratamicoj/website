@@ -101,6 +101,7 @@ const qty=(n,noun)=>n+' '+noun+(n===1?'':'s');
 const count=vs=>vs.reduce((s,v)=>s+v.outings,0);
 const visit=(v,i)=>'<a class="visit" data-index="'+i+'" href="'+v.url+'">'+h(v.when)+'<span>'+qty(v.outings,'outing')+' &nbsp; ↗</span></a>';
 {{icons}}
+{{back_to_top}}
 {{maps}}
 {{heatcode}}
 sections.filter(s=>s[0].layout==='seasonal').forEach(recurring);

@@ -38,6 +38,20 @@
 #home .brand{font-size:clamp(1.64rem,2.46vw,2.85rem)}
 .brand .logo{width:1.8em;height:auto;flex:none}
 nav .brand i{color:#fcedd3}
+#backToTop{
+ position:fixed;z-index:20;right:max(14px,2.7vw - 22px,env(safe-area-inset-right));
+ bottom:calc(clamp(16px,2.5vw,30px) + env(safe-area-inset-bottom));
+ width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;
+ background:#fffdf5f5;color:#173c37;border:1px solid #173c3730;box-shadow:0 2px 12px #0d1c1c26
+}
+#backToTop .ic{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#backToTop[hidden],body:has(dialog[open]) #backToTop{display:none}
+@media(hover:hover){#backToTop:hover{background:#173c37;color:#fffdf5}}
+@media(prefers-reduced-motion:no-preference){
+ #backToTop{animation:arrowIn .18s ease-out;transition:background .18s,color .18s}
+ @keyframes arrowIn{from{opacity:0;transform:translateY(4px)}}
+}
+@media(max-width:600px){footer{padding-bottom:calc(76px + env(safe-area-inset-bottom))}}
 @media(max-width:1000px){
  #atlas[data-scene=family] .cue{gap:14px}
  #atlas[data-scene=family] #enterTrip{padding:0 15px;min-height:44px;font-size:.9rem}

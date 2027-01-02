@@ -1016,6 +1016,20 @@ footer .row{width:100%;justify-content:space-between}
 #home .brand{font-size:clamp(1.64rem,2.46vw,2.85rem)}
 .brand .logo{width:1.8em;height:auto;flex:none}
 nav .brand i{color:#fcedd3}
+#backToTop{
+ position:fixed;z-index:20;right:max(14px,2.7vw - 22px,env(safe-area-inset-right));
+ bottom:calc(clamp(16px,2.5vw,30px) + env(safe-area-inset-bottom));
+ width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;
+ background:#fffdf5f5;color:#173c37;border:1px solid #173c3730;box-shadow:0 2px 12px #0d1c1c26
+}
+#backToTop .ic{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#backToTop[hidden],body:has(dialog[open]) #backToTop{display:none}
+@media(hover:hover){#backToTop:hover{background:#173c37;color:#fffdf5}}
+@media(prefers-reduced-motion:no-preference){
+ #backToTop{animation:arrowIn .18s ease-out;transition:background .18s,color .18s}
+ @keyframes arrowIn{from{opacity:0;transform:translateY(4px)}}
+}
+@media(max-width:600px){footer{padding-bottom:calc(76px + env(safe-area-inset-bottom))}}
 @media(max-width:1000px){
  #atlas[data-scene=family] .cue{gap:14px}
  #atlas[data-scene=family] #enterTrip{padding:0 15px;min-height:44px;font-size:.9rem}
@@ -1265,6 +1279,7 @@ route:'<circle cx="5.5" cy="18" r="3"/><circle cx="18.5" cy="5.5" r="3"/><path d
 mountain:'<path d="M1 19 10 4l5 8 3-4 5 11H1Zm6-10 3 3 2.5-3m0 7 2.5-4"/>',
 time:'<circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/>',
 prev:'<path d="m15 6-6 6 6 6"/>',next:'<path d="m9 6 6 6-6 6"/>',
+up:'<path d="M12 20V4m-7 7 7-7 7 7"/>',
 close:'<path d="m6 6 12 12M6 18 18 6"/>',plus:'<path d="M12 4v16M4 12h16"/>',menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',
 expand:'<path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/>',
 camera:'<rect x="2" y="6" width="20" height="15" rx="3"/><circle cx="12" cy="13.5" r="4"/><path d="m7 6 2-3h6l2 3"/>'
@@ -1294,6 +1309,31 @@ function fallbackCover(t){
  const tones=t.kind==='Skiing'?['#233c58','#97b9d1']:t.kind==='Cycling'?['#29443e','#90aa8a']:['#354b40','#9caa82'];
  return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600"><defs><linearGradient id="a" x2="1" y2="1"><stop stop-color="'+tones[0]+'"/><stop offset="1" stop-color="'+tones[1]+'"/></linearGradient></defs><rect width="1200" height="600" fill="url(#a)"/>'+Array.from({length:35},(_,i)=>'<path d="M0 '+(50+i*25)+' Q200 '+(320+16*i)+' 500 '+(100+i*17)+' T1200 '+(i*19-20)+'" stroke="#ffffff28" stroke-width="1.4" fill="none"/>').join('')+'</svg>')
 }
+
+// Each view scrolls in its own document, including the seasonal map.
+function addBackToTop(){
+ const header=document.querySelector('header');
+ const button=document.createElement('button');
+ button.id='backToTop';
+ button.type='button';
+ button.title='Back to top';
+ button.setAttribute('aria-label',button.title);
+ button.innerHTML=icon('up');
+ function update(){
+  const hide=window.scrollY<window.innerHeight;
+  if(button.hidden!==hide)button.hidden=hide
+ }
+ button.onclick=()=>{
+  header.querySelector('.brand').focus({preventScroll:true});
+  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({top:0,behavior:reduce?'instant':'smooth'})
+ };
+ update();
+ header.append(button);
+ window.addEventListener('scroll',update,{passive:true});
+ window.addEventListener('resize',update)
+}
+addBackToTop();
 
 function hasMapPoint(m){
  return m.at!=null||(m.how==='Multiple passes'&&valid([m.lat,m.lon]))
