@@ -12,7 +12,11 @@ globalThis.journalReview=(()=>{
  $('detail').before(panel);
  const fmt=n=>n.toLocaleString('en-US');
  const stamp=t=>place(t)?adventureYears(t):shortDate(t);
- const storyLabel={mission:'Days walking near the park',bay:'Ride days mentioning the bay loop',hosting:'Days mentioning hosting',patrol:'Ride days mentioning patrol',mitoc:'Ride days mentioning the challenge'};
+ function storyLabel({key,days}){
+  const day=days===1?'day':'days',ride=days===1?'ride':'rides';
+  const labels={bay:`${ride} around the bay`,mission:`${day} walking near the park`,hosting:`${day} as mountain hosts`,patrol:`patrol ${ride}`,mitoc:`challenge ${ride}`};
+  return `${days}${days>1 && ['bay','hosting','patrol','mitoc'].includes(key)?'+':''} ${labels[key]||day}`
+ }
  const counts=s=>[human(s.days,'day'),s.photos?human(s.photos,'photo'):'',s.videos?human(s.videos,'clip'):''].filter(Boolean).join(' · ');
  const explore=t=>{location.hash=t.returns?visitsHash(t):adventureHash(t.id)};
  function scene(t){
@@ -22,12 +26,6 @@ globalThis.journalReview=(()=>{
   $('enterTrip').innerHTML=icon('map')+(place(t)?'See adventures':'See adventure');
   $('playFeature').textContent=place(t)?'Browse seasons':'Replay';
   $('playFeature').onclick=()=>{location.hash=place(t)?seasonHash(t):'replay/'+albumName(t.id)}
- }
- function targets(s){
-  if(!s.targets?.length)return '';
-  const max=Math.max(...s.targets.map(row=>row[1]));
-  return '<div class="rideGoals"><small>Club targets · 2020</small>'+s.targets.map(([day,km])=>
-   `<div><span>${esc(day)}</span><span><i style="width:${100*km/max}%"></i></span><b>${esc(km)} km</b></div>`).join('')+'</div>'
  }
  // Pair seasons by starting year. Keep winter's full label on the page.
  function seasonSpreads(parts){
@@ -149,7 +147,13 @@ globalThis.journalReview=(()=>{
 
  function showPlace(t,seasons,origin){
   const s=t.summary;
-  const stories=s.stories.map((c,i)=>`<article>${c.cover?`<img src="${esc(c.cover)}" alt="">`:''}<div><small>${String(i+1).padStart(2,'0')}</small><h2>${esc(c.title)}</h2><p>${esc(c.body)}</p>${targets(c)}${c.id?`<a href="${adventureHash(c.id)}">${c.days} ${esc((storyLabel[c.key]||'Days').toLowerCase().replace('days',c.days===1?'day':'days'))} →</a>`:''}</div></article>`).join('');
+  const stories=s.stories.map((c,i)=>{
+   const link=c.id?`<a href="${adventureHash(c.id)}">${esc(storyLabel(c))} →</a>`:'';
+   if(c.milestones)return cyclingStory(c,esc,link);
+   return `<article>${c.cover?`<img src="${esc(c.cover)}" alt="">`:''}<div>
+    <small>${String(i+1).padStart(2,'0')}</small><h2>${esc(c.title)}</h2><p>${esc(c.body)}</p>${link}
+   </div></article>`
+  }).join('');
   panel.innerHTML=`<div class="placeHero"><img src="${esc(heroSrc(t))}" alt=""><div><a href="${galleryHash()}">← All adventures</a>
    <small class="recurring">${recurringLabel(t)}</small><h1>${esc(t.title)}</h1>
    <div class="placeRegion">${esc(t.region)} · ${esc(stamp(t))}</div><p>${esc(s.intro)}</p></div></div><section class="chapters">${stories}</section><section class="shelf seasonShelf">

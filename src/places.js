@@ -84,7 +84,7 @@ function showPlaceMap(t){
   <p class="smallcaps">${esc([recurringLabel(t)||'Adventure',shortDate(t)].filter(Boolean).join(' · '))}</p>
   <h1 tabindex="-1">${esc(t.title)}</h1><p class="areaRegion">${esc(t.region)}</p>
   ${story.intro?'<p class="areaIntro">'+esc(story.intro)+'</p>':''}
-  ${(story.stories||[]).map(c=>'<h2>'+esc(c.title)+'</h2><p class="areaIntro">'+esc(c.body)+'</p>').join('')}
+  ${(story.stories||[]).filter(c=>!c.milestones).map(c=>'<h2>'+esc(c.title)+'</h2><p class="areaIntro">'+esc(c.body)+'</p>').join('')}
   <a class="mapOut" href="${esc(maps)}" target="_blank" rel="noopener noreferrer">Google Maps ↗</a>
   </div><div class="areaFrame"><div class="areaViewport">
   <img alt="" src="${esc(heroSrc(t))}"><svg role="img" aria-label="${esc(t.title)} area map"><g class="geoBase"></g><g class="geoNames"></g><g class="areaPin"></g></svg>
@@ -92,6 +92,7 @@ function showPlaceMap(t){
   <button type="button" id="toggleAreaPhotos" class="photoSwitch" role="switch" aria-checked="false" aria-label="Photos on map" aria-controls="areaPhotos" hidden>${icon('photos')}Photos<span></span></button>
   <div class="mapControls"><button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button><button aria-label="Recenter map">${icon('map')}</button></div></div>
   ${TrailMap.controls}</div></section>
+  ${(story.stories||[]).filter(c=>c.milestones).map(c=>cyclingStory(c,esc)).join('')}
   ${tripHighlights(t)}
   <section class="areaNext"><h2>More <i>adventures</i></h2><div>${others.map((v,i)=>`<button type="button" data-near="${i}"><span>${esc([v.region,shortDate(v)].filter(Boolean).join(' · '))}</span><strong>${esc(v.title)}</strong>${icon('next')}</button>`).join('')}</div></section>`;
  panel.hidden=false;
@@ -137,7 +138,7 @@ function showPhotoCollection(t){
   <a class="visitsBack" href="${group?visitsHash(group):galleryHash()}">${icon('prev')}${group?esc(group.title):'All adventures'}</a>
   <div><div class="smallcaps">${esc([recurringLabel(t),t.region].filter(Boolean).join(' · '))}</div><h1 tabindex="-1">${esc(t.title)}</h1>
   <button class="btn line" id="openPhotoMap">${icon('map')}${t.visits?'View maps':'View map'}</button></div>
- </div></div>${tripHighlights(t)}
+ </div></div>${t.featuredStory?cyclingStory(t.featuredStory,esc):''}${tripHighlights(t)}
  <section class="collectionPhotos"><h2>Trip <i>photos</i></h2><div class="photoTiles">
  ${media.map((m,i)=>`<button class="foto" data-image="${i}" aria-label="Open photo ${i+1} · ${esc(m.title)}">${visual(m)}<span class="albumLabel">${esc(m.title)} ${icon('expand')}</span></button>`).join('')}
  </div></section>`;

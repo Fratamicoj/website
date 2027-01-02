@@ -29,7 +29,7 @@
 .chapters article>div{padding:clamp(20px,2.2vw,44px)}
 .chapters article>img{width:100%;aspect-ratio:1.58;object-fit:cover}
 .chapters article:first-child:last-child>img{height:100%;max-height:460px}
-#chapter .chapters h2{font-size:clamp(2.35rem,3vw,4.5rem);margin-top:.45em}
+#chapter .chapters article h2{font-size:clamp(2.35rem,3vw,4.5rem);margin-top:.45em}
 #chapter .chapters article a{color:#924125}
 #chapter .chapters article:not(:has(img)){background:#143b36;color:#fff5dc;justify-content:center}
 #chapter .chapters article:not(:has(img)) small{color:#ffb484}
@@ -126,8 +126,3 @@
 #chapter .wait{padding-top:25vh;text-align:center;font:400 2.2rem/1.2 Instrument,serif}
 #chapter:has(.wait){background:#133937;color:#fff5dc}
 @media(max-width:710px){.chapters,.shelf{padding-block:30px}.chapters{gap:20px}.placeHero{padding-block:110px 40px}#cards .record{font-size:.82rem}}
-.rideGoals{margin-top:1.6rem}
-.rideGoals>div{display:grid;grid-template-columns:3.5rem 1fr 3.7rem;gap:10px;align-items:center;margin-top:.625rem;font-size:.85rem;font-variant-numeric:tabular-nums}
-.rideGoals b{text-align:right;font-weight:600}
-.rideGoals i{display:block;height:6px;background:#ffb484;border-radius:3px}
-.chapters article:has(img) .rideGoals i{background:#ad5128}

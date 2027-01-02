@@ -93,6 +93,8 @@ def render(visits,shots,cache_dir=None):
     maps=(src/"vector.js").read_text()+"\n"+(src/"maps.js").read_text().replace("/* MOUNTAIN */{}",mountain)
     maps+="\nconst resortRuns="+json.dumps(runs,separators=(",",":")).replace("<",r"\u003c")+";"
     page=page.replace("{{maps}}",maps).replace("{{maps_css}}",(src/"maps.css").read_text())
+    page=page.replace("{{cycling_css}}",(src/"cycling.css").read_text())
+    page=page.replace("{{cycling}}",(src/"cycling.js").read_text())
     page=page.replace("{{icons}}",(src/"icons.js").read_text(encoding="utf-8"))
     page=page.replace("{{back_to_top}}",(src/"backToTop.js").read_text(encoding="utf-8"))
     page=page.replace("{{heatcode}}",(src/"heatmap.js").read_text(encoding="utf-8"))
@@ -122,6 +124,11 @@ def family_page(journal, index, *, public=False, pins=()):
         index = index.replace('Import GPS recordings from the <a href="Library.html">library</a> to see destinations.', 'No destinations yet.')
         # Load the private data only when the family opens the local HTML file.
         loader = (src/"local.js").read_text()
+        # Photo collections and cached local albums can open without the seasonal map.
+        stories = json.loads((src.parent/"data/stories.json").read_bytes())
+        features = {place: card for place, entry in stories.items()
+                    for card in entry.get("stories", []) if card.get("milestones")}
+        loader = loader.replace("/* FEATURES */{}", json.dumps(features).replace("<", r"\u003c"))
         browser = (src/"adventures.js").read_text().replace("/* DEADLINE */0","library.expires")
         loader = loader.replace("/* LOCAL_BROWSER */",browser).replace(
             "/* LOCAL_STYLES */''",json.dumps((src/"adventures.css").read_text()))

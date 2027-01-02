@@ -114,7 +114,7 @@ async function checkGrid(){
  const navigate=detail.slice(detail.indexOf('function routeLinks('),detail.indexOf('function openTrip('))+
   detail.slice(detail.indexOf('function visitDate('),detail.indexOf("window.addEventListener('hashchange'"));
  const viewer=source('light').slice(source('light').indexOf('function photo('));
- const functions=[code,source('places'),source('home'),selectors,cards,viewer,local,navigate].join('\n');
+ const functions=[code,source('cycling'),source('places'),source('home'),selectors,cards,viewer,local,navigate].join('\n');
  const location={protocol:'https:',hash:''};
  const history={replaceState(state,_,hash){this.state=structuredClone(state);location.hash=hash},
   pushState(state,_,hash){this.replaceState(state,_,hash)}};
@@ -215,6 +215,11 @@ async function checkGrid(){
   if(t.summary.section==='place'){
    module.open(i);
    assert.match($('chapter').innerHTML,/<small class="recurring">Recurring adventure<\/small><h1>/);
+   if(t.title==='San Diego'){
+    assert.match($('chapter').innerHTML,/class="rideChart"/);
+    assert.match($('chapter').innerHTML,/John won with a 150-mile ride/);
+    assert.doesNotMatch($('chapter').innerHTML,/rideGoals/);
+   }
    const markup=$('parts').innerHTML,parts=t.summary.parts;
    const years=[...new Set(parts.map(p=>p.year.slice(0,4)))].sort().reverse();
    assert.deepEqual($('seasonYears').children.map(a=>a.textContent),years);

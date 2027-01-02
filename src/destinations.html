@@ -90,6 +90,7 @@ footer{margin-top:50px;padding:25px 0 40px;border-top:1px solid var(--rule)}
 .placeStories small{color:#ffb481;letter-spacing:.18em}
 .placeStories article h2{font:400 clamp(30px,3vw,52px)/1.04 Instrument,serif;margin:.5em 0 .3em}
 .placeStories p{font:1rem/1.6 DM,sans-serif;max-width:46ch}
+{{cycling_css}}
 </style></head>
 <body><header><nav class="wrap"><a class="brand" href="Journal.html">{{tandem}}<span>Fratamico <i>Adventures</i></span></a><div><a href="Journal.html#adventures">Adventures</a><a href="Journal.html">World map ↗</a><a href="Library.html">Library</a></div></nav></header>
 <main id="content"></main><div class="wrap"><footer><span>Private preview · GPS tracks from the family library</span><span><a href="Catalog/Visits.csv">Visit list</a> &nbsp; / &nbsp; <a href="Library.html">Review library →</a></span></footer></div>
@@ -103,6 +104,7 @@ const visit=(v,i)=>'<a class="visit" data-index="'+i+'" href="'+v.url+'">'+h(v.w
 {{icons}}
 {{back_to_top}}
 {{maps}}
+{{cycling}}
 {{heatcode}}
 sections.filter(s=>s[0].layout==='seasonal').forEach(recurring);
 const trips=sections.filter(s=>s[0].layout==='trip').flat(),paper=document.createElement('section');paper.id='journeys';paper.className='wrap paper';

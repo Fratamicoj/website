@@ -1123,6 +1123,94 @@ nav .brand i{color:#fcedd3}
  #cards .legend h3{font-size:clamp(1.45rem,5vw,2.45rem)}
 }
 
+/* The feature spans both columns, with the two shorter stories below. */
+.chapters:has(.cyclingStory),.wrap.placeStories:has(.cyclingStory){grid-template-columns:repeat(2,minmax(0,1fr))}
+#returnVisits>.cyclingStory,#placeMap>.cyclingStory{margin:clamp(30px,4vw,60px) var(--pad) 0;max-width:1500px}
+.rideCopy a{display:inline-block;margin-top:1em;color:#924125}
+.cyclingStory{
+ --peach:#ff996c;--mint:#cbe0ce;--forest:#103a36;
+ grid-column:1/-1;min-width:0;display:grid;grid-template-columns:2fr 3fr;align-items:center;
+ padding:clamp(24px,3.6vw,62px);gap:clamp(32px,5vw,90px);
+ background:#f1eddf;color:var(--forest);font:1rem/1.55 DM,sans-serif;
+}
+.cyclingStory .rideDates,.rideChart figcaption{
+ font:700 .73rem/1.45 DM,sans-serif;text-transform:uppercase;letter-spacing:.14em
+}
+.rideDates{display:flex;align-items:center;gap:12px;color:#904327}
+.rideDates:before{content:"";height:2px;width:26px;background:#e4764c}
+:is(.chapters,.placeStories) .rideDates:before{content:"01";color:var(--forest);width:auto;height:auto;background:none;border-right:1px solid #9d9278;padding-right:12px}
+#chapter .rideCopy h2,.rideCopy h2{
+ font:400 clamp(2.45rem,4.15vw,4.5rem)/1.04 Instrument,serif;
+ letter-spacing:-.035em;margin:.25em 0 .38em;text-wrap:balance
+}
+#chapter .rideCopy p,.rideCopy p{font:1rem/1.58 DM,sans-serif;max-width:46ch;margin:0}
+.rideCopy blockquote,.rideLetter blockquote{font:italic 400 clamp(1.65rem,2.15vw,2.3rem)/1.13 Instrument,serif;letter-spacing:-.012em}
+.rideCopy blockquote{margin:.83em 0;padding-left:.64em;border-left:2px solid #ed8054;text-wrap:pretty}
+.rideCopy cite{display:block;margin-top:10px;font:500 .81rem/1.4 DM,sans-serif;color:#51675d;letter-spacing:0}
+#chapter .rideCopy .rideResult,.rideCopy .rideResult{margin-top:.75em;font-weight:700}
+.rideResult:before{
+ content:"";display:inline-block;width:1.12em;height:.75em;border-left:2px solid;vertical-align:baseline;margin-right:.55em;
+ background:conic-gradient(currentColor 25%,transparent 0 50%,currentColor 0 75%,transparent 0) 0 0/.375em .375em
+}
+.rideChart{
+ container-type:inline-size;min-width:0;margin:0;padding:clamp(20px,2.5vw,44px);
+ background:var(--forest);color:#fff9ea
+}
+.rideChart figcaption,.rideChart summary{display:grid;grid-template-columns:6.2rem 1fr auto auto;gap:10px;align-items:center}
+.rideChart figcaption{padding:0 0 13px;color:var(--mint);letter-spacing:.1em}
+.rideChart figcaption span:last-child{grid-column:3/5}
+.rideChart details{margin:0;padding:0;border:0;border-top:1px solid #cbe0ce40}
+.rideChart summary{
+ cursor:pointer;list-style:none;min-height:57px;padding:10px 0;
+ color:inherit;font:600 1rem/1.2 DM,sans-serif;font-variant-numeric:tabular-nums
+}
+.rideChart summary::-webkit-details-marker{display:none}
+.rideChart summary:focus-visible{outline:2px solid var(--peach);outline-offset:3px}
+.rideChart summary:hover,.rideChart details[open] summary{color:var(--peach)}
+.rideChart summary:after{
+ content:"";width:7px;height:7px;transform:rotate(45deg);border:solid currentColor;border-width:0 1.5px 1.5px 0;
+ margin:0 4px 4px 6px
+}
+.rideChart details[open] summary:after{transform:rotate(225deg);margin-bottom:-4px}
+.rideChart summary span{margin:0;color:inherit;font:inherit}
+.rideChart summary em{display:block;color:var(--mint);font:400 .8rem/1.25 DM,sans-serif;margin-top:3px}
+.rideChart summary strong{font:400 2.12rem/1 Instrument,serif;min-width:1em;text-align:right}
+.rideKey{display:flex;align-items:center;gap:6px;color:var(--peach)}
+.rideChart .peloton{display:grid;grid-template-columns:repeat(17,1fr);gap:3px 1px;max-width:510px}
+.peloton i,.rideKey i{
+ display:block;width:100%;aspect-ratio:1;background:var(--mint);
+ --cyclist:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 26'%3E%3Cg fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='6.5' cy='19' r='5'/%3E%3Ccircle cx='21.5' cy='19' r='5'/%3E%3Cpath stroke-linecap='round' stroke-width='2.7' d='m6.5 19 3-9h3l3-4 4.5 5-6 4v6'/%3E%3Cpath stroke-width='4.5' stroke-linecap='round' d='m15 6 5 5'/%3E%3C/g%3E%3Ccircle cx='11' cy='3.8' r='2.7'/%3E%3C/svg%3E");
+ -webkit-mask:var(--cyclist) center/contain no-repeat;mask:var(--cyclist) center/contain no-repeat
+}
+.rideKey i{width:22px}
+.peloton i:first-child,.rideKey i{background:var(--peach)}
+.rideLetter{padding:0 0 20px;color:var(--mint);font:.9rem/1.5 DM,sans-serif;text-wrap:pretty}
+.rideLetter blockquote{color:#fff9ea;margin:.4em 0 0;font-size:clamp(1.55rem,1.87vw,2rem)}
+.rideChart details:last-child .rideLetter{padding-bottom:0}
+@container (max-width:480px){
+ .rideChart .peloton{grid-template-columns:repeat(12,1fr)}
+ .rideChart figcaption,.rideChart summary{grid-template-columns:5rem 1fr auto auto;gap:6px}
+}
+@container (max-width:360px){
+ .rideChart .peloton{grid-template-columns:repeat(9,1fr)}
+ .rideChart figcaption,.rideChart summary{grid-template-columns:4.3rem 1fr auto auto;gap:4px}
+ .rideChart figcaption{font-size:.65rem;letter-spacing:.05em}
+ .rideChart summary{font-size:.88rem}
+ .rideChart summary strong{font-size:1.8rem}
+}
+@media(max-width:980px){
+ .cyclingStory{grid-template-columns:1fr;gap:1.6rem}
+ #chapter .rideCopy p,.rideCopy p,.rideCopy blockquote{max-width:none}
+}
+@media(max-width:720px){
+ .chapters:has(.cyclingStory),.wrap.placeStories:has(.cyclingStory){grid-template-columns:1fr}
+}
+@media(max-width:600px){
+ .cyclingStory{padding:0;gap:0}
+ .rideCopy{padding:24px 20px}
+ .rideChart{padding:18px 15px 22px}
+}
+
 </style>
 </head>
 <body>
@@ -2436,6 +2524,38 @@ function sampleCredits(){
 $('sources').onclick=sampleCredits;
 
 
+// One symbol per rider, at the milestones John reported in his emails.
+function cyclingStory(story, text, albumLink=''){
+ const {title, dates, body, rules, quote, result, milestones}=story;
+ const rows=milestones.map(({label,distance,riders,note='',quote},i)=>{
+  if(!Number.isSafeInteger(riders)||riders<1)return '';
+  const finish=i===milestones.length-1;
+  const count=riders===1?'1 rider':riders+' riders';
+  return `<details${finish?' open':''}>
+   <summary aria-label="${text(label)}, ${text(distance)}, ${count} left">
+    <span>${text(label)}<em>${text(distance)}</em></span>
+    <span class="peloton" aria-hidden="true">${'<i></i>'.repeat(riders)}</span>
+    <strong>${riders}</strong>
+   </summary>
+   <div class="rideLetter">${text(note)}<blockquote>“${text(quote)}”</blockquote></div>
+  </details>`
+ }).join('');
+ return `<section class="cyclingStory" aria-label="${text(title)}">
+  <div class="rideCopy">
+   <div class="rideDates">${text(dates)}</div>
+   <h2>${text(title)}</h2>
+   <p>${text(body)}</p>
+   <blockquote>“${text(quote)}”<cite>John</cite></blockquote>
+   <p>${text(rules)}</p>
+   <p class="rideResult">${text(result)}</p>${albumLink}
+  </div>
+  <figure class="rideChart">
+   <figcaption><span>Milestone</span><span class="rideKey"><i></i> John</span><span>Riders left</span></figcaption>
+   ${rows}
+  </figure>
+ </section>`
+}
+
 // Use only provider embed URLs. Never put a pasted iframe or arbitrary URL in the page.
 function highlightSource({youtube,powerpoint}){
  if(typeof youtube==='string'&&/^[\w-]{11}$/.test(youtube)&&!powerpoint){
@@ -2522,7 +2642,7 @@ function showPlaceMap(t){
   <p class="smallcaps">${esc([recurringLabel(t)||'Adventure',shortDate(t)].filter(Boolean).join(' · '))}</p>
   <h1 tabindex="-1">${esc(t.title)}</h1><p class="areaRegion">${esc(t.region)}</p>
   ${story.intro?'<p class="areaIntro">'+esc(story.intro)+'</p>':''}
-  ${(story.stories||[]).map(c=>'<h2>'+esc(c.title)+'</h2><p class="areaIntro">'+esc(c.body)+'</p>').join('')}
+  ${(story.stories||[]).filter(c=>!c.milestones).map(c=>'<h2>'+esc(c.title)+'</h2><p class="areaIntro">'+esc(c.body)+'</p>').join('')}
   <a class="mapOut" href="${esc(maps)}" target="_blank" rel="noopener noreferrer">Google Maps ↗</a>
   </div><div class="areaFrame"><div class="areaViewport">
   <img alt="" src="${esc(heroSrc(t))}"><svg role="img" aria-label="${esc(t.title)} area map"><g class="geoBase"></g><g class="geoNames"></g><g class="areaPin"></g></svg>
@@ -2530,6 +2650,7 @@ function showPlaceMap(t){
   <button type="button" id="toggleAreaPhotos" class="photoSwitch" role="switch" aria-checked="false" aria-label="Photos on map" aria-controls="areaPhotos" hidden>${icon('photos')}Photos<span></span></button>
   <div class="mapControls"><button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button><button aria-label="Recenter map">${icon('map')}</button></div></div>
   ${TrailMap.controls}</div></section>
+  ${(story.stories||[]).filter(c=>c.milestones).map(c=>cyclingStory(c,esc)).join('')}
   ${tripHighlights(t)}
   <section class="areaNext"><h2>More <i>adventures</i></h2><div>${others.map((v,i)=>`<button type="button" data-near="${i}"><span>${esc([v.region,shortDate(v)].filter(Boolean).join(' · '))}</span><strong>${esc(v.title)}</strong>${icon('next')}</button>`).join('')}</div></section>`;
  panel.hidden=false;
@@ -2575,7 +2696,7 @@ function showPhotoCollection(t){
   <a class="visitsBack" href="${group?visitsHash(group):galleryHash()}">${icon('prev')}${group?esc(group.title):'All adventures'}</a>
   <div><div class="smallcaps">${esc([recurringLabel(t),t.region].filter(Boolean).join(' · '))}</div><h1 tabindex="-1">${esc(t.title)}</h1>
   <button class="btn line" id="openPhotoMap">${icon('map')}${t.visits?'View maps':'View map'}</button></div>
- </div></div>${tripHighlights(t)}
+ </div></div>${t.featuredStory?cyclingStory(t.featuredStory,esc):''}${tripHighlights(t)}
  <section class="collectionPhotos"><h2>Trip <i>photos</i></h2><div class="photoTiles">
  ${media.map((m,i)=>`<button class="foto" data-image="${i}" aria-label="Open photo ${i+1} · ${esc(m.title)}">${visual(m)}<span class="albumLabel">${esc(m.title)} ${icon('expand')}</span></button>`).join('')}
  </div></section>`;

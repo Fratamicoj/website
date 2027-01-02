@@ -2,6 +2,7 @@
 // Public pages never request private album data.
 async function useLocalAlbums(){
  const preview=/* MAC_PREVIEW */false;
+ const featuredStories=/* FEATURES */{};
  const galleries=JSON.parse($('photoFeed')?.textContent||'[]');
  const hasPhotos=!!galleries.cards;
  const webPhoto=key=>typeof key==='string'&&/^[0-9a-f]{64}$/.test(key)
@@ -14,6 +15,7 @@ async function useLocalAlbums(){
    for(const t of group.returns||[group]){
     const gallery=galleries.cards[t.id];
     if(!gallery)continue;
+    t.featuredStory=featuredStories[t.title];
     t.cover=webPhoto(gallery.cover);
     t.albumPhotos=gallery.pictures.map((m,i)=>({
      ...photoText(m,i),thumb:webPhoto(m.thumb),src:webPhoto(m.src),lat:m.lat,lon:m.lon,at:null
@@ -46,6 +48,9 @@ async function useLocalAlbums(){
  }
  for(const t of library.feed){
   cover(t);
+  const feature=featuredStories[t.title];
+  const cached=feature&&t.summary.stories.find(s=>s.key===feature.key);
+  if(cached?.targets&&!cached.milestones)Object.assign(cached,feature);
   for(const part of [...t.summary.parts,...t.summary.stories,t.summary.ride])cover(part)
  }
  const raw=library.feed;

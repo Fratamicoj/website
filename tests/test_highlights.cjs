@@ -15,7 +15,7 @@ const location=new URL('https://fratamicoadventures.com/');
 const places=read('src/places.js').trim();
 assert.ok(page.includes(places),'Rebuild the public page with the updated renderers.');
 const api=new Function('$','location','document','window',[
- read('src/home.js'),places,
+ read('src/home.js'),read('src/cycling.js'),places,
  'let wide=false,trip,selected,focusPhoto,filterPhotos,current,mapPhotoChoice;',
  'const tripIndex=()=>[],groupTrip=t=>t,TrailMap={controls:""},pan=()=>{},heroSrc=()=>"";',
  'const fromGallery=()=>true,chapterIndex=()=>0,icon=()=>"",visual=()=>"",galleryHash=()=>"#trips";',
@@ -29,6 +29,39 @@ for(const row of rows){
  if(row.youtube)assert.ok(!read('examples/demo.html').includes(row.youtube));
 }
 $('highlightFeed').textContent=JSON.stringify(rows);
+// The same story is reachable with a seasonal map, a pin, or a photo gallery.
+const frame=JSON.parse(page.split('frame.srcdoc=')[1].split(';\n})();')[0]);
+const sections=JSON.parse(frame.split('<script id="feed" type="application/json">')[1].split('</script>')[0]);
+const sanDiego=sections.find(group=>group[0].name==='San Diego')?.[0].highlights
+ ||cards.find(t=>t.title==='San Diego')?.story;
+const challenge=sanDiego.stories.find(c=>c.key==='mitoc');
+const features=JSON.parse(page.match(/const featuredStories=(\{.+\});/)[1]);
+assert.deepEqual(features['San Diego'],challenge);
+assert.deepEqual(challenge,JSON.parse(read('data/stories.json'))['San Diego'].stories.find(c=>c.key==='mitoc'));
+for(const html of [frame,page]){
+ assert.ok(html.includes(read('src/cycling.js').trim())&&html.includes(read('src/cycling.css').trim()));
+}
+assert.doesNotMatch(JSON.stringify(challenge),/@|https?:|<[^>]+>/i);
+const localCard={title:'San Diego',pin:[0,0],story:sanDiego};
+api.showPlaceMap(localCard);
+api.showPhotoCollection({...localCard,featuredStory:features['San Diego'],albumPhotos:[]});
+for(const output of [$('placeMap').innerHTML,$('returnVisits').innerHTML]){
+ assert.equal((output.match(/<h2>Last Human Cycling<\/h2>/g)||[]).length,1);
+ const marks=[...output.matchAll(/<details( open)?>([\s\S]*?)<\/details>/g)];
+ const expected=['20 km, 12 mi, 34 riders left','100 km, 62 mi, 11 riders left',
+  '100 mi, 161 km, 5 riders left','230 km, 143 mi, 2 riders left','Finish, 150 mi, 1 rider left'];
+ assert.equal(marks.length,expected.length);
+ marks.forEach(([,open,row],i)=>{
+  const count=[34,11,5,2,1][i];
+  assert.equal(!!open,i===4);
+  assert.ok(row.includes('<summary aria-label="'+expected[i]+'">'));
+  assert.ok(row.includes('<strong>'+count+'</strong>'));
+  assert.equal(row.match(/<i><\/i>/g).length,count);
+ });
+ assert.match(output,/John won with a 150-mile ride/);
+ assert.match(output,/I was the last survivor, at just over 240 km/);
+ assert.match(output,/Band-Aids/);
+}
 const render=api.tripHighlights,video=render(africa);
 const film=rows.find(row=>row.trip===africa.title&&row.title==='Gorilla Rwanda 2024');
 assert.ok(video.includes('https://www.youtube-nocookie.com/embed/'+film.youtube+'?playsinline=1'));
@@ -71,4 +104,4 @@ for(const powerpoint of ['javascript:alert(1)','https://onedrive.live.com.bad.ex
  assert.equal(api.highlightSource({powerpoint}),null);
 }
 assert.equal(api.highlightSource({youtube:'" onload="x'}),null);
-console.log('Checked square inline video, Mac playback URLs, album placement, return visits, and PowerPoint embeds.');
+console.log('Checked the cycling chart, square inline video, Mac playback URLs, album placement, return visits, and PowerPoint embeds.');

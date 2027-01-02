@@ -104,7 +104,8 @@ function recurring(vs){
   const intro=document.createElement('p');intro.className='placeIntro';intro.textContent=highlights.intro;
   node.querySelector('h1').after(intro);
   const stories=document.createElement('div');stories.className='wrap placeStories';
-  stories.innerHTML=highlights.stories.map((story,i)=>'<article><small>0'+(i+1)+'</small><h2>'+h(story.title)+'</h2><p>'+h(story.body)+'</p></article>').join('');
+  stories.innerHTML=highlights.stories.map((story,i)=>story.milestones?cyclingStory(story,h):
+   '<article><small>0'+(i+1)+'</small><h2>'+h(story.title)+'</h2><p>'+h(story.body)+'</p></article>').join('');
   node.append(stories)
  }
  const el=s=>node.querySelector(s),field=el('.mapSeasons'),timeline=el('.mapYears'),sports=el('.sports'),art=el('.heroArt'),list=el('.visits');

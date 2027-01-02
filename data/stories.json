@@ -8,8 +8,41 @@
   "San Diego": {
     "intro": "Between the bay and Mission Trails, there’s a lot of ground we love close to home.",
     "stories": [
-      {"key":"mitoc","title":"Last Human Cycling","body":"In 2020, John joined MITOC’s weekly cycling challenge. Each week he had to ride a little farther in a single outing to stay in. By week eight he was graphing how many riders were left.",
-       "targets":[["Apr 12",25],["May 10",45],["Jun 14",90],["Jul 19",140]]},
+      {
+        "key": "mitoc",
+        "title": "Last Human Cycling",
+        "dates": "April – September 2020",
+        "body": "When COVID put his volunteer patrols at Mission Trails on hold, John joined the MIT Outing Club’s cycling challenge.",
+        "quote": "At first blush, the challenge seemed crazy — a test of perseverance against younger, better conditioned riders.",
+        "rules": "To stay in, riders had to cover 20 km in a single ride and post it by Sunday. The target grew by 5 km a week, then 10. John rode solo or with Susan on their tandem.",
+        "result": "John won with a 150-mile ride.",
+        "milestones": [
+          {
+            "label": "20 km", "distance": "12 mi", "riders": 34,
+            "note": "John figured that by the time the rides hit 200 km, winter would give him an edge in sunny San Diego. Then the organizer doubled the weekly increase.",
+            "quote": "My finely honed strategies for victory had vaporized!"
+          },
+          {
+            "label": "100 km", "distance": "62 mi", "riders": 11,
+            "note": "Eleven riders made it to the first metric century. On Sundays, John kept checking to see who else had finished in time.",
+            "quote": "While I have not met any of the riders personally, I am starting to feel a kinship with them."
+          },
+          {
+            "label": "100 mi", "distance": "161 km", "riders": 5,
+            "note": "The week before the first 100-miler, John had two flats, one spare tube, and dried-out glue. He patched the tube with Band-Aids, kept pumping, and caught the last ferry home.",
+            "quote": "It wasn’t a real pleasant ride, but I felt like I earned a MacGyver badge for the effort!"
+          },
+          {
+            "label": "230 km", "distance": "143 mi", "riders": 2,
+            "note": "With one rival left, John went out on Monday and rode past the week’s target.",
+            "quote": "I did 150 miles just to let the other cyclist know I still had plenty of energy to keep going!"
+          },
+          {
+            "label": "Finish", "distance": "150 mi", "riders": 1,
+            "quote": "I was the last survivor, at just over 240 km."
+          }
+        ]
+      },
       {"key":"mission","title":"Giving back at Mission Trails","body":"We’ve walked these trails many times. Susan also spends time here as a volunteer at Mission Trails Regional Park."},
       {"key":"bay","title":"Around San Diego Bay","body":"One ride we keep coming back to takes us down the Silver Strand and around the bay. On a windy day, the ride back can feel a lot longer."}
     ]
