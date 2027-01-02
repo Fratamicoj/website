@@ -482,10 +482,12 @@ function routeLinks(routes,base){
 function scrollToRoutes(){
  $('routeHeading').scrollIntoView({block:'start',behavior:'instant'})
 }
-function openTrip(t,base=mapHash(t)){
+function openTrip(t,base=mapHash(t),editorialOwner=t){
  mapPhotoChoice=null;
  $('showBoth').checked=true;
  trip=groupTrip(t);$('landing').hidden=true;$('detail').hidden=false;
+ const intro=$('editorialTripIntro');
+ if(intro){intro.textContent=typeof editorialIntro==='function'?editorialIntro(editorialOwner):'';intro.hidden=!intro.textContent}
  $('albumHighlights').innerHTML=tripHighlights(t);
  $('tripImage').src=heroSrc(t);$('tripName').textContent=t.title;$('tripName').style.fontSize=t.title.length>20?'clamp(2.35rem,5vw,4.8rem)':t.title.length>11?'clamp(2.8rem,6.8vw,7.8rem)':'';
  $('tripMeta').innerHTML=lead(t);

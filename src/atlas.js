@@ -432,14 +432,23 @@ function cards(){
    group.setAttribute('role','group');
    group.setAttribute('aria-label',year||'Undated adventures');
    trips.forEach(t=>addCard(group,t,year));
-   grid.append(group);
+   // The annual letter is editorial context inside the matching gallery year,
+   // not a second gallery. Keep the card-only grid intact for its layout rules.
+   const review=typeof annualReviewMarkup==='function'?annualReviewMarkup(year,year==='2026'):'';
+   let anchor=group;
+   if(review){
+    anchor=document.createElement('section');anchor.className='yearSection';
+    const copy=document.createElement('div');copy.className='yearReviewWrap';copy.innerHTML=review;
+    anchor.append(copy,group)
+   }
+   grid.append(anchor);
    if(!year)continue;
    const mark=document.createElement('a');
    mark.textContent=year;
    mark.setAttribute('aria-label',year+' · '+human(trips.length,'adventure'));
    linkYear(mark,'#adventures/'+year,()=>{
     $('goMap').classList.remove('active');$('goTrips').classList.add('active');
-    group.scrollIntoView({behavior:'instant',block:'start'});
+    anchor.scrollIntoView({behavior:'instant',block:'start'});
     group.firstElementChild.focus({preventScroll:true});
     selectYear(mark)
    });
@@ -448,6 +457,7 @@ function cards(){
   rail.firstElementChild.setAttribute('aria-current','location');
   rail.onpointerdown=dragYears
  }
+ if(typeof renderRemainingYearReviews==='function')renderRemainingYearReviews(timeline?dates:[],!!term);
  grid.setAttribute('data-count',visible.length);
  function addCard(row,t,year){
   groupTrip(t);

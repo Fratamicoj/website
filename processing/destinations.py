@@ -120,6 +120,13 @@ def family_page(journal, index, *, public=False, pins=()):
             raise ValueError("Rebuild the journal template with node build.cjs.")
         payload = json.dumps(highlights, allow_nan=False, separators=(",", ":")).replace("<", r"\u003c")
         journal = journal.replace(slot, slot.replace("[]", payload), 1)
+        # Add only the reviewed editorial feed; never touch media or activity data.
+        editorial = json.loads((src.parent / "data/editorial-stories.json").read_text(encoding="utf-8"))
+        slot = '<script id="editorialFeed" type="application/json">{}</script>'
+        if journal.count(slot) != 1:
+            raise ValueError("Rebuild the journal template with node build.cjs.")
+        payload = json.dumps(editorial, ensure_ascii=False, allow_nan=False, separators=(",", ":")).replace("<", r"\u003c")
+        journal = journal.replace(slot, slot.replace("{}", payload), 1)
         index = index.replace("Private preview · GPS tracks from the family library", "Fratamico Adventures")
         index = index.replace('Import GPS recordings from the <a href="Library.html">library</a> to see destinations.', 'No destinations yet.')
         # Load the private data only when the family opens the local HTML file.

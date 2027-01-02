@@ -158,7 +158,7 @@ globalThis.journalReview=(()=>{
   }).join('');
   panel.innerHTML=`<div class="placeHero"><img src="${esc(heroSrc(t))}" alt=""><div><a href="${galleryHash()}">← All adventures</a>
    <small class="recurring">${recurringLabel(t)}</small><h1>${esc(t.title)}</h1>
-   <div class="placeRegion">${esc(t.region)} · ${esc(stamp(t))}</div><p>${esc(s.intro)}</p></div></div><section class="chapters">${stories}</section><section class="shelf seasonShelf">
+   <div class="placeRegion">${esc(t.region)} · ${esc(stamp(t))}</div><p>${esc((typeof editorialIntro==='function'&&editorialIntro(t))||s.intro)}</p></div></div><section class="chapters">${stories}</section><section class="shelf seasonShelf">
    <div class="seasonTitle"><h2>Through the <i>seasons</i></h2><div id="seasonNames" role="group" aria-label="Season"></div></div>
    <div class="seasonLine"><div id="seasonSports" role="group" aria-label="Activity"></div><span id="seasonCount" role="status"></span></div>
    <div class="archive"><div id="seasonYears" class="yearScale" role="navigation" aria-label="Seasons by starting year" hidden></div><div id="parts"></div></div>
@@ -190,7 +190,7 @@ globalThis.journalReview=(()=>{
    t.cover=t.cover||owner.cover;
    const ride=owner.summary.ride;
    panel.hidden=true;
-   openTrip(t,'#where_we_went/'+albumName(id));
+   openTrip(t,'#where_we_went/'+albumName(id),id===owner.id?owner:t);
    const back=document.querySelector('.crumb');
    $('another').hidden=true;
    back.href=place(owner)||ride&&id===ride.id?adventureHash(owner.id):galleryHash();
@@ -205,7 +205,7 @@ globalThis.journalReview=(()=>{
     back.textContent='← '+collection.title
    }
    $('rideStory')?.remove();
-   if(owner.summary.intro&&!place(owner)&&id===owner.id&&!ride){
+   if(owner.summary.intro&&!place(owner)&&id===owner.id&&!ride&&!(typeof editorialIntro==='function'&&editorialIntro(owner))){
     const intro=document.createElement('p');intro.id='rideStory';intro.textContent=owner.summary.intro;
     $('detail').querySelector('.tripHero').after(intro)
    }

@@ -2,7 +2,7 @@
 function highlightSource({youtube,powerpoint}){
  if(typeof youtube==='string'&&/^[\w-]{11}$/.test(youtube)&&!powerpoint){
   // YouTube rejects a file: parent with error 153. Only create the player on the web.
-  if(!/^https?:$/.test(location.protocol))return {needsPreview:true};
+  if(!/^https?:$/.test(location.protocol))return {needsPreview:true,href:'https://www.youtube.com/watch?v='+youtube};
   return {src:'https://www.youtube-nocookie.com/embed/'+youtube+
    '?playsinline=1&origin='+encodeURIComponent(location.origin)}
  }
@@ -22,9 +22,13 @@ function tripHighlights(t){
  // Public map pins and local albums have different IDs. Use the trip's start month
  // to keep return visits separate, even if the local album numbers change.
  const rows=JSON.parse($('highlightFeed')?.textContent||'[]');
+ const seen=new Set();
  const items=rows.filter(row=>row.trip===t.title&&row.month===t.date?.slice(0,7)).map(row=>{
+  const key=row.youtube?'youtube:'+row.youtube:'powerpoint:'+row.powerpoint;
+  if(seen.has(key))return '';
   const source=highlightSource(row);
   if(!source||!row.title)return '';
+  seen.add(key);
   const title=esc(row.title),video=!!row.youtube;
   const square=video&&row.shape==='square';
   const player=source.needsPreview?
@@ -35,11 +39,11 @@ function tripHighlights(t){
    <figcaption>
    <span class="smallcaps"><i class="dash"></i>${video?'Video':'Slideshow'}</span>
    <h3>${title}</h3>
-   ${source.needsPreview?'<p>To watch with the photos, double-click <strong>PreviewHighlights.command</strong> in the website folder. Keep the Terminal window open while you watch.</p>':''}
+   ${source.needsPreview?`<a href="${esc(source.href)}" target="_blank" rel="noopener noreferrer">Watch video ↗</a>`:''}
    ${video?'':`<a href="${esc(source.href)}" target="_blank" rel="noopener noreferrer">Open in PowerPoint ↗</a>`}
   </figcaption></figure>`
- }).join('');
- return items?`<section class="tripHighlights" aria-label="Trip highlights"><h2>Trip <i>highlights</i></h2>${items}</section>`:''
+ }).filter(Boolean);
+ return items.length?`<section class="tripHighlights" aria-label="Trip highlights"><h2>Trip <i>highlights</i></h2><div class="${items.length>1?'filmGrid':'singleFilm'}">${items.join('')}</div></section>`:''
 }
 
 // A trip can have a named place long before its original GPS files arrive.
@@ -77,7 +81,8 @@ function showPlaceMap(t){
  const place=p=>[p.lat,p.lon];
  const others=tripIndex().filter(v=>v!==t&&!v.returns?.includes(t)).map(groupTrip)
   .sort((a,b)=>distance(place(a),place(t))-distance(place(b),place(t))).slice(0,4);
- const story=t.story||{};
+ const story={...(t.story||{})};
+ if(typeof editorialIntro==='function')story.intro=editorialIntro(t)||story.intro;
  const maps='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(t.title==='City to Shore'?'Ocean City, New Jersey':t.pin.join(','));
  panel.innerHTML=`<section class="areaHero"><div class="areaCopy">
   <a class="visitsBack" href="${group?visitsHash(group):fromGallery(t)?galleryHash():'#home'}">${icon('prev')} ${group?esc(group.title):fromGallery(t)?'All adventures':'World map'}</a>
@@ -144,7 +149,7 @@ function showPhotoCollection(t){
   <a class="visitsBack" href="${group?visitsHash(group):galleryHash()}">${icon('prev')}${group?esc(group.title):'All adventures'}</a>
   <div><div class="smallcaps">${esc([recurringLabel(t),t.region].filter(Boolean).join(' · '))}</div><h1 tabindex="-1">${esc(t.title)}</h1>
   <button class="btn line" id="openPhotoMap">${icon('map')}${t.visits?'View maps':'View map'}</button></div>
- </div></div>${t.featuredStory?cyclingStory(t.featuredStory,esc):''}${tripHighlights(t)}
+ </div></div>${typeof editorialIntroBlock==='function'?editorialIntroBlock(t):''}${t.featuredStory?cyclingStory(t.featuredStory,esc):''}${tripHighlights(t)}
  <section class="collectionPhotos"><div class="row collectionTitle"><h2>Trip <i>${filter?'gallery':videos?'videos':'photos'}</i></h2>${filter}</div><div id="collectionTiles" class="photoTiles">
  ${media.map((m,i)=>`<button class="foto" data-image="${i}" aria-label="Open ${m.video?'video':'photo'} ${i+1} · ${esc(m.title)}">${visual(m)}${m.video?'<span class="videoBadge">'+icon('play')+'</span>':''}<span class="albumLabel">${esc(m.title)} ${m.video?'':icon('expand')}</span></button>`).join('')}
  </div></section>`;

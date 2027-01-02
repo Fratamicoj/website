@@ -1,0 +1,41 @@
+/* Editorial notes belong with the single, chronological adventure gallery. */
+.editorialIntro{max-width:calc(76ch + var(--pad) + var(--pad));margin:2rem 0 0;padding:0 var(--pad);text-align:left;font-size:clamp(1.05rem,1.4vw,1.22rem);line-height:1.7}
+.editorialIntro[hidden],#remainingYearReviews[hidden]{display:none}
+.yearSection{min-width:0}
+.yearReviewWrap{margin:0 0 clamp(16px,2.4vw,30px)}
+.yearReview{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--paper);color:var(--green)}
+.yearReview>summary{cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:1.2rem;padding:clamp(12px,1.8vw,22px) 2.1rem clamp(12px,1.8vw,22px) 0;position:relative;list-style:none}
+.yearReview>summary::-webkit-details-marker{display:none}
+.yearReview>summary:after{content:"";position:absolute;right:.35rem;top:50%;width:.6rem;height:.6rem;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-65%) rotate(45deg)}
+.yearReview[open]>summary:after{transform:translateY(-25%) rotate(225deg)}
+.yearReviewTitle{font:400 clamp(1.9rem,3.8vw,3.4rem)/1.05 Instrument,var(--serif);letter-spacing:-.025em}
+.yearReviewHeadline{font-size:clamp(.88rem,1.2vw,1rem);text-align:right;font-weight:500;line-height:1.4}
+.yearReviewBody{padding:0 0 1.2rem}
+.yearReviewIntro{max-width:64ch;margin:0 0 .9rem;line-height:1.6;font-size:.96rem}
+.yearHighlightList{margin:0;padding:0 0 0 1.2rem;max-width:90ch}
+.yearHighlightList li{padding:.28rem 0 .35rem .16rem;font-size:clamp(.95rem,1.2vw,1.04rem);line-height:1.6}
+.yearHighlightList li::marker{color:#a3401d}
+.yearHighlightList strong{font-weight:650}
+.yearHighlightList a,.annualFilms a{color:var(--green);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.yearHighlightList a{white-space:nowrap}
+.annualFilms a{display:inline-flex;align-items:center;gap:.24rem}
+.annualFilms a svg{width:1rem;height:1rem}
+.annualFilms{display:flex;flex-wrap:wrap;gap:1rem;margin:.55rem 0 0}
+#remainingYearReviews{margin:clamp(22px,3vw,44px) 0 0}
+.letterArchive>summary{cursor:pointer;font:400 1.65rem Instrument,var(--serif);color:var(--green);padding:.5rem 0}
+.letterArchive>.yearReview{margin:.5rem 0}
+@media(max-width:800px){.yearSection{scroll-margin-top:72px}}
+@media(max-width:600px){
+ .yearReview>summary{grid-template-columns:1fr;gap:.25rem}
+ .yearReviewHeadline{text-align:left}
+}
+
+/* Curated films retain their own aspect ratio; multiple films form a responsive grid. */
+.tripHighlights iframe,.tripHighlights .localFilm{min-height:0}
+.tripHighlights .filmGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,36px);align-items:start}
+.tripHighlights .filmGrid figure{display:block;margin:0;min-width:0}
+.tripHighlights .filmGrid figure+figure{margin:0}
+.tripHighlights .filmGrid figcaption{padding:.75rem 0 0}
+.tripHighlights .filmGrid h3{font-size:clamp(1.4rem,2vw,2.1rem);margin:.35rem 0 .55rem}
+.tripHighlights .filmGrid .smallcaps{font-size:.7rem}
+@media(max-width:650px){.tripHighlights .filmGrid{grid-template-columns:minmax(0,1fr)}}

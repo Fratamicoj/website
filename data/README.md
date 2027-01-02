@@ -23,6 +23,8 @@ Keep each export’s modification time and use distinct ZIP names. When the same
 | File | Purpose |
 | --- | --- |
 | [stories.json](stories.json) | Introductions and stories suitable for the website, including volunteering and hosting |
+| [editorial-stories.json](editorial-stories.json) | Reviewed annual-letter introductions and year highlights; exact title/date matching, independent of media |
+| [adventure-stories.md](adventure-stories.md) | Reusable Markdown companion and source register |
 | `local/Adventures.csv` | Names, regions, inclusive dates, areas, short stops, highlights, return visits, and regional map pins |
 | `local/Places.csv` | Recurring places, time zones, seasons, and visit boundaries |
 | `local/Journeys.csv` | Date ranges that join several places in one trip |

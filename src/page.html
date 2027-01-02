@@ -147,7 +147,7 @@ footer{flex-wrap:wrap}footer p{order:3}
 <div class="archive">
 <div id="years" class="yearScale" role="navigation" aria-label="Adventures by year" hidden></div>
 <div id="cards"></div>
-</div></main>
+</div><section id="remainingYearReviews" aria-label="Earlier year reviews" hidden></section></main>
 </div>
 
 <main id="placeMap" hidden></main>
@@ -157,6 +157,7 @@ footer{flex-wrap:wrap}footer p{order:3}
 <a class="crumb" href="#adventures"><i data-icon="prev"></i> All adventures</a>
 <div><div id="tripMeta" class="smallcaps"></div><h1 id="tripName"></h1><div class="stats" id="tripStats"></div></div></div><button id="albumShortcut" aria-label="Jump to gallery"></button>
 </div>
+<p class="editorialIntro" id="editorialTripIntro" hidden></p>
 <div class="tripContent">
 <div class="row sectionTop routeTop"><h2 id="routeHeading">Where we <i>went</i></h2><div class="row miniButtons"><button class="btn line" id="editLocal">Edit trip</button><button id="replay" class="btn primary"><i data-icon="play"></i><span id="replayLabel">Replay trip</span></button></div></div>
 <div class="itinerary">
@@ -198,6 +199,7 @@ footer{flex-wrap:wrap}footer p{order:3}
 <script id="tripFeed" type="application/json">[]</script>
 <script id="photoFeed" type="application/json">[]</script>
 <script id="highlightFeed" type="application/json">[]</script>
+<script id="editorialFeed" type="application/json">{}</script>
 <script id="mapFeed" type="application/json">[]</script>
 <script>
 "use strict";
