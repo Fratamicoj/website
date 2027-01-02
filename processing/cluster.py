@@ -16,6 +16,8 @@ from .tracks import dist, UTC
 
 FIELDS = ("place","latitude","longitude","radius_km","timezone","layout","winter_from","summer_from","gap_days")
 LAYOUTS = {"trip","seasonal","local","archive"}
+REGIONS = {"Mammoth Lakes":"California", "San Diego":"California",
+           "Washington DC":"D.C. · Maryland · Virginia"}
 
 
 def key(text):
@@ -113,7 +115,57 @@ def journeys(root):
             yield (row["trip"].strip(),start,end,locations)
 
 
-def visits(groups,rules,itineraries=()):
+def adventures(root):
+    """An optional, ordered list of date AND area rules for named adventures."""
+    path = root / "Adventures.csv"
+    if not path.exists():
+        return
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        for n, row in enumerate(csv.DictReader(stream), 2):
+            if not any(row.values()):
+                continue
+            try:
+                name = row["title"].strip()
+                begin, end = (dt.date.fromisoformat(row[k].strip()) for k in ("from", "through"))
+                center = float(row["latitude"]), float(row["longitude"])
+                radius = float(row["radius_km"])
+                section = row["section"].strip()
+                pin = (row.get("map_pin") or "").strip()
+                if pin:
+                    lat,lon = map(float,pin.split())
+                    if not (-90 <= lat <= 90 and -180 <= lon <= 180 and (row.get("region") or "").strip()):
+                        raise ValueError("A map pin needs latitude, longitude and region")
+                    pin = (round(lat,1),round(lon,1))
+                if not (name and begin <= end and abs(center[0]) <= 90 and abs(center[1]) <= 180
+                        and 0 < radius <= 20040 and section in ("feature","trip","note")):
+                    raise ValueError("Check title, dates, coordinates, radius and section")
+                yield dict(title=name, begin=begin, end=end, center=center, radius=radius*1000,
+                           section=section, region=(row.get("region") or "").strip(),
+                           destination=(row.get("destination") or "").strip(),pin=pin or None)
+            except (KeyError, ValueError, TypeError, AttributeError) as e:
+                raise ValueError(f"Adventures.csv row {n} is invalid. {e}") from e
+
+
+def adventure(day, point, plans):
+    return next((p for p in plans if p["begin"] <= day <= p["end"]
+                 and dist(point,p["center"]) <= p["radius"]), None)
+
+
+def album_key(plan):
+    """A destination links visits for the map. Keep each dated album intact."""
+    if plan.get("destination"):
+        return (plan["title"],plan["begin"].isoformat(),plan["destination"])
+    return plan["title"]
+
+
+def named_id(name, start="", destination=""):
+    identity = "named:"+name
+    if destination:
+        identity += "\0"+start+"\0"+destination
+    return "visit-"+key(identity)
+
+
+def visits(groups,rules,itineraries=(),plans=()):
     """Explicit trip names win. Group by location and dates across sports."""
     named=defaultdict(list)
     buckets=[]
@@ -124,9 +176,19 @@ def visits(groups,rules,itineraries=()):
         day=date_of(t,rule)
         t.meta["localday"]=day.isoformat() if day else ""
         explicit=next((r.meta["trip"] for r in group if r.meta.get("trip")),None)
+        t.meta.pop("destination",None)
+        t.meta.pop("visit_from",None)
+        t.meta.pop("trip_region",None)
         if rule:
             t.meta["stop"]=rule["name"]
             t.meta["center"]=rule["center"]
+        if not explicit and day and plans and (not rule or rule["layout"]!="seasonal"):
+            plan=adventure(day,t.at_fraction(.5),plans)
+            if plan:
+                explicit=album_key(plan)
+                t.meta["trip_region"]=plan["region"]
+                if plan.get("destination"):
+                    t.meta.update(destination=plan["destination"],visit_from=plan["begin"].isoformat())
         if not explicit and day and rule:
             explicit=next((n for n,start,end,locations in itineraries
                            if start<=day<=end and rule["name"].casefold() in locations),None)
@@ -159,14 +221,14 @@ def visits(groups,rules,itineraries=()):
                 active.append(bucket)
         bucket.append((t,rule,day))
     for name,items in named.items():
-        yield name,items
+        yield name[0] if isinstance(name,tuple) else name,items
     for items in buckets:
         yield None,items
 
 
-def propose(groups,rules,itineraries=()):
+def propose(groups,rules,itineraries=(),plans=()):
     result=[]
-    for fixed,items in visits(groups,rules,itineraries):
+    for fixed,items in visits(groups,rules,itineraries,plans):
         tracks=[r[0] for r in items]
         t=tracks[0]
         rule=items[0][1] if all(r[1]==items[0][1] for r in items) else None
@@ -187,7 +249,8 @@ def propose(groups,rules,itineraries=()):
         if layout=="seasonal" and dates:
             tag,year=season(min(dates),rule)
         # Explicit trip names are stable even if earlier recordings arrive.
-        uid="visit-"+key("named:"+fixed if fixed else "gps:"+t.digest)
+        uid=(named_id(fixed,t.meta.get("visit_from",""),t.meta.get("destination",""))
+             if fixed else "visit-"+key("gps:"+t.digest))
         if not dates and not fixed:
             layout="archive"
         kinds=Counter(a.kind for a in tracks)

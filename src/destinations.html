@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml;base64,{{favicon}}">
 <title>Our destinations · Fratamico Adventures</title>
 <style>
 @font-face{font-family:Instrument;src:url(data:font/woff;base64,{{display}})}
@@ -14,7 +15,7 @@ button{background:none;border:0}a:focus-visible,button:focus-visible,select:focu
 .wrap{width:min(90%,1300px);margin:auto}header,.frequent{color:var(--paper);background:var(--deep)}
 nav,nav div,.row,footer{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}nav{min-height:86px;border-bottom:1px solid #ffffff30}
 nav a,footer{font-size:14px}nav a:hover,footer a:hover{text-decoration:underline}
-.brand{font:italic 33px Instrument,serif;letter-spacing:-.9px;display:flex;gap:13px;align-items:center}
+.brand{font:400 33px/1 Instrument,serif;letter-spacing:-.035em;display:flex;gap:13px;align-items:center;white-space:nowrap}
 .frequent{background:radial-gradient(ellipse at 77% 54%,#205752 0,transparent 47%),var(--deep)}
 .feature{display:grid;grid-template-columns: minmax(330px,.87fr) minmax(0,1.13fr);gap:6%;align-items:center;padding:52px 0 62px}
 .eyebrow{font-weight:700;font-size:11px;letter-spacing:2.15px;text-transform:uppercase;color:#b45026}
@@ -64,8 +65,14 @@ footer{margin-top:50px;padding:25px 0 40px;border-top:1px solid var(--rule)}
 @media(max-width:830px){.feature{display:flex;flex-direction:column;align-items:stretch;gap:22px}.feature>div:first-child{display:contents}.feature .eyebrow,.feature h1,.feature .select,.feature .sports,.feature .count{order:1;margin:0}.heatBox{order:2;max-width:570px;width:100%;margin:auto}.visits{order:3}.feature .art{max-width:none}.heatLegend{gap:10px}.feature{gap:15px}}
 @media(max-width:410px){.heatLegend{gap:8px;font-size:11px}.sports button{padding:6px 10px}.heatTop{gap:6px}}
 {{maps_css}}
+.placeIntro{max-width:43ch;font:1.1rem/1.45 DM,sans-serif;margin:-.2em 0 1.5em}
+.wrap.placeStories{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:3vw;padding-top:1em;padding-bottom:4em}
+.placeStories article{border-top:1px solid #a6aea2;padding:1.5rem 0}
+.placeStories small{color:#ffb481;letter-spacing:.18em}
+.placeStories article h2{font:400 clamp(30px,3vw,52px)/1.04 Instrument,serif;margin:.5em 0 .3em}
+.placeStories p{font:1rem/1.6 DM,sans-serif;max-width:46ch}
 </style></head>
-<body><header><nav class="wrap"><a class="brand" href="Journal.html"><svg width="43" height="30" viewBox="0 0 46 30" fill="none" stroke="#ffae7a" stroke-linejoin="round" stroke-width="2"><path d="M1 26 15 6 29 26H1M19 20 30 2 45 26H25M24 12l6-1 4-3"/></svg>Fratamico <i>Adventures</i></a><div><a href="Journal.html#trips">Trips</a><a href="Journal.html">World map ↗</a><a href="Library.html">Library</a></div></nav></header>
+<body><header><nav class="wrap"><a class="brand" href="Journal.html">{{tandem}}<span>Fratamico <i>Adventures</i></span></a><div><a href="Journal.html#trips">Trips</a><a href="Journal.html">World map ↗</a><a href="Library.html">Library</a></div></nav></header>
 <main id="content"></main><div class="wrap"><footer><span>Private preview · GPS tracks from the family library</span><span><a href="Catalog/Visits.csv">Visit list</a> &nbsp; / &nbsp; <a href="Library.html">Review library →</a></span></footer></div>
 <script id="feed" type="application/json">{{data}}</script>
 <script>
@@ -81,7 +88,7 @@ sections.filter(s=>s[0].layout==='seasonal').forEach(recurring);
 const trips=sections.filter(s=>s[0].layout==='trip').flat(),paper=document.createElement('section');paper.id='journeys';paper.className='wrap paper';
 paper.innerHTML='<div class="eyebrow">The travel journal</div><div class="row sectionTitle"><h2>Our <i>trips</i></h2><span>'+qty(trips.length,'trip')+' &nbsp; · &nbsp; '+qty(count(trips),'outing')+'</span></div><div class="grid">'+trips.map((v,i)=>{
  const note=v.stops.length>1?v.stops.join(' · '):v.sports.join(' & ');
- return '<a class="journey" href="'+v.url+'"><div class="art"><div class="destinationMap"></div><span class="num">'+String(i+1).padStart(2,'0')+'</span><span class="cta">↗</span></div><div class="eyebrow">'+h(v.when)+' &nbsp; · &nbsp; '+qty(v.outings,'outing')+'</div><h3>'+h(v.name)+'</h3><div class="note">'+h(note)+'</div></a>'
+ return '<a class="journey" href="'+v.url+'"><div class="art"><div class="destinationMap"></div><span class="num">'+String(i+1).padStart(2,'0')+'</span><span class="cta">↗</span></div><div class="eyebrow">'+h([v.region,v.when].filter(Boolean).join(' · '))+' &nbsp; · &nbsp; '+qty(v.outings,'outing')+'</div><h3>'+h(v.name)+'</h3><div class="note">'+h(note)+'</div></a>'
 }).join('')+'</div>';
 root.appendChild(paper);
 if(trips.length){

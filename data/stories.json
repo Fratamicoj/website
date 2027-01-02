@@ -1,0 +1,30 @@
+{
+  "City to Shore": {
+    "intro":"Two days on the bikes, from Cherry Hill to Ocean City and back. We rode together in Bike MS to raise funds for the National Multiple Sclerosis Society."
+  },
+  "Across America": {
+    "intro":"John crossed the United States by bike, riding west from Virginia to California."
+  },
+  "San Diego": {
+    "intro": "Between the bay and Mission Trails, there’s a lot of ground we love close to home.",
+    "stories": [
+      {"key":"mitoc","title":"Last Human Cycling","body":"In 2020, John joined MITOC’s weekly cycling challenge. Each week he had to ride a little farther in a single outing to stay in. By week eight he was graphing how many riders were left.",
+       "targets":[["Apr 12",25],["May 10",45],["Jun 14",90],["Jul 19",140]]},
+      {"key":"mission","title":"Giving back at Mission Trails","body":"We’ve walked these trails many times. Susan also spends time here as a volunteer at Mission Trails Regional Park."},
+      {"key":"bay","title":"Around San Diego Bay","body":"One ride we keep coming back to takes us down the Silver Strand and around the bay. On a windy day, the ride back can feel a lot longer."}
+    ]
+  },
+  "Mammoth Lakes": {
+    "intro":"The mountain looks different when you’re the one welcoming people to it.",
+    "stories":[
+      {"key":"hosting","title":"Mountain hosts","body":"We’re both hosts at Mammoth Mountain now. After years of finding our own way around the mountain, we get to help other people find theirs."},
+      {"key":"parks","title":"In the parks","body":"We volunteer with the National Park Service, too. Some days on the trails are about taking care of the places we keep coming back to."}
+    ]
+  },
+  "Washington DC": {
+    "intro":"For a while, one of Susan’s regular rides came with a job.",
+    "stories":[
+      {"key":"patrol","title":"On patrol on the W&OD","body":"Susan served on trail patrol on the Washington & Old Dominion Trail in Northern Virginia. On those rides she was looking out for other trail users, too."}
+    ]
+  }
+}

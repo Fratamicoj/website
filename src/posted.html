@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Posted photos · Fratamico Adventures</title>
+<style>
+*{box-sizing:border-box}
+:root{color:#173b34;background:#f7f6ef;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;accent-color:#086150}
+body{margin:0 auto;padding:0 5vw 60px;max-width:1280px}
+header,footer,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #cbd3c9;justify-content:space-between;padding:19px 0}
+header b{font:italic bold 22px Georgia,serif}
+small{font-size:13px;color:#48675e}
+h1{font:normal clamp(40px,6vw,68px)/1 Georgia,serif;letter-spacing:-.04em;margin:34px 0 14px}
+h2{font-size:16px;margin:0}
+p{max-width:780px;margin:8px 0 18px;color:#46645b}
+button,input,select,.button{font:inherit;color:inherit}
+input,select{min-width:0;padding:12px;border:1px solid #bac9bf;background:white;border-radius:8px}
+button,.button{border-radius:30px;border:1px solid #a0b5aa;background:#fff;padding:10px 18px;font-weight:600;cursor:pointer;font-size:14px}
+.primary{background:#0d5144;color:white;border-color:#0d5144}
+button:enabled:hover,.button:hover{background:#e8efe4;color:#0b453b}
+button:disabled{opacity:.48;cursor:default}
+#drop{padding:22px;background:#e5ede2;border:1px dashed #8ca798;border-radius:15px;margin:18px 0}
+#drop.over{outline:3px solid #408072}
+#drop p{margin:0;max-width:100%;font-size:14px}
+#filter{flex:1 0 200px}
+#route{flex:3 1 450px;width:100%}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(215px,100%),1fr));gap:15px;margin:14px 0}
+article{padding:7px;background:white;border:2px solid transparent;border-radius:14px}
+article:has(:checked){border-color:#136652}
+article label{display:block;cursor:pointer;position:relative}
+article input[type=checkbox]{position:absolute;top:6px;left:6px;width:21px;height:21px}
+article input[type=text]{width:100%;font-size:14px;padding:9px}
+img{display:block;width:100%;height:174px;object-fit:contain;background:#efefe8;border-radius:8px}
+article small{display:block;margin:6px 3px;font-variant-numeric:tabular-nums}
+#summary{margin-right:auto}
+footer{position:sticky;bottom:0;background:#f7f6ef;padding:15px 0;border-top:1px solid #cbd3c9}
+#status{flex:1 1 270px;font-size:14px}
+[hidden]{display:none!important}
+</style>
+<header><b>Fratamico Adventures</b><small>Private library &nbsp; / &nbsp; On this Mac</small></header>
+<main>
+<h1>Posted photos</h1>
+<p>Load a folder once. Check the photos from one outing and choose its route. The rest stay here for the next outing, even when the saved photos have lost their GPS coordinates.</p>
+<div class="row">
+<input type="search" id="filter" aria-label="Find an outing" placeholder="Place, date, or sport">
+<select id="route" aria-label="Choose an outing"></select>
+</div>
+<section id="drop" class="row">
+<label class="button primary" for="folder" tabindex="0">Choose Chrome folder</label>
+<input hidden type="file" webkitdirectory multiple id="folder">
+<label class="button" tabindex="0" for="files">Choose photos</label>
+<input hidden type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif" id="files">
+<span>or drop photos here or paste with ⌘V</span>
+<p>For a profile saved in Chrome as <b>Webpage, Complete</b>, choose the accompanying <b>_files</b> folder. Check the image dimensions below. Chrome may save only thumbnails or miss photos.</p>
+</section>
+<div class="row">
+<h2 id="summary">No photos yet</h2>
+<button id="all" disabled>Select all</button>
+<button id="none" disabled>Deselect all</button>
+<button id="clear" disabled>Clear tray</button>
+</div>
+<div id="grid"></div>
+</main>
+<footer>
+<div id="status" role="status">Changes stay in your local preview.</div>
+<button id="preview">Open preview</button>
+<button id="save" class="primary" disabled>Add selected</button>
+</footer>
+<script>
+'use strict';
+const routes = /*OUTINGS*/[];
+const $ = id => document.getElementById(id);
+const tray = new Map();
+let busy = false;
+function filter() {
+  const words = $('filter').value.trim().toLowerCase().split(/\s+/);
+  const matches = routes.filter(([,label]) => words.every(w => label.toLowerCase().includes(w)));
+  $('route').replaceChildren(new Option(matches.length ? 'Choose an outing ('+matches.length+')' : 'No matching outings',''));
+  for (const [id,label] of matches) $('route').add(new Option(label,id));
+  sync();
+}
+function selected() {return [...tray.values()].filter(item => item.check.checked)}
+function sync() {
+  const count = selected().length;
+  $('save').disabled = !count || !$('route').value || busy;
+  $('save').textContent = count ? 'Add '+count+' to gallery' : 'Add selected';
+  $('summary').textContent = tray.size ? count+' of '+tray.size+' selected' : 'No photos yet';
+  for (const id of ['all','none','clear']) $(id).disabled = !tray.size || busy;
+  for (const id of ['route','filter','folder','files','preview']) $(id).disabled = busy;
+  $('grid').inert = busy;
+}
+$('filter').oninput = filter;
+$('route').onchange = sync;
+function remove(item) {
+  URL.revokeObjectURL(item.url);
+  item.card.remove();
+  tray.delete(item.key);
+}
+$('clear').onclick = () => {tray.forEach(remove); sync(); $('status').textContent='Tray cleared. Saved photos stay in the library.'};
+for (const id of ['all','none']) $(id).onclick = () => {
+  tray.forEach(item => item.check.checked = id==='all'); sync();
+};
+function format(bytes) {
+  const head = [...bytes].map(c => c.toString(16).padStart(2,'0')).join('');
+  if (head.startsWith('ffd8ff')) return 'image/jpeg';
+  if (head.startsWith('89504e470d0a1a0a')) return 'image/png';
+  if (head.startsWith('52494646') && head.slice(16,24)==='57454250') return 'image/webp';
+  if (['6674797061766966','6674797061766973'].includes(head.slice(8,24))) return 'image/avif';
+}
+async function stage(files, folder=false) {
+  if (busy) return;
+  busy=true; sync();
+  const before=tray.size;
+  $('status').textContent='Checking saved images on this Mac…';
+  try {
+    for (const file of files) {
+      if (!file.size || file.size > 64*1024*1024) continue;
+      const type = format(new Uint8Array(await file.slice(0,12).arrayBuffer()));
+      if (!type) continue;
+      const key = [...new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()))].join('.');
+      if (tray.has(key)) continue;
+      const blob = file.slice(0,file.size,type), url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.src=url; img.alt=file.name;
+      try {await img.decode()} catch {URL.revokeObjectURL(url);continue}
+      const w=img.naturalWidth,h=img.naturalHeight;
+      if (folder && Math.max(w,h)<100) {URL.revokeObjectURL(url);continue}
+      const card=document.createElement('article'), label=document.createElement('label');
+      const check=document.createElement('input'), caption=document.createElement('input');
+      const size=document.createElement('small');
+      check.type='checkbox'; check.checked=!folder; check.onchange=sync;
+      check.setAttribute('aria-label','Add '+file.name);
+      size.textContent=w+' × '+h+(Math.max(w,h)<800?' · small image':'');
+      caption.type='text'; caption.placeholder='Add a caption'; caption.maxLength=1000;
+      caption.setAttribute('aria-label','Caption for '+file.name);
+      label.append(img,check,size); card.append(label,caption); $('grid').append(card);
+      tray.set(key,{key,blob,url,card,check,caption});
+    }
+    const n=tray.size-before;
+    $('status').textContent=n ? n+' new image'+(n===1?'':'s')+'. '+(folder?'Check the photos you want. Skip maps and profile pictures.':'Review the selection before adding.') :
+      'No new photos found. Try copying an opened photo and pasting it here.';
+  } catch (e) { $('status').textContent='Could not read these images. Try choosing individual photos.' }
+  finally {busy=false;sync()}
+}
+for (const id of ['folder','files']) {
+  $(id).onchange=e => {stage([...e.target.files],id==='folder'); e.target.value=''};
+  document.querySelector('label[for='+id+']').onkeydown=e=>{
+    if (['Enter',' '].includes(e.key)) {e.preventDefault();$(id).click()}
+  };
+}
+document.ondragover=e=>{e.preventDefault();$('drop').classList.add('over')};
+document.ondragleave=()=> $('drop').classList.remove('over');
+document.ondrop=e=>{e.preventDefault();document.ondragleave();stage([...e.dataTransfer.files])};
+document.onpaste=e=>{
+  if (e.clipboardData.files.length) {e.preventDefault();stage([...e.clipboardData.files])}
+};
+function encode(blob) {
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result.split(',')[1]);
+    reader.onerror=()=>reject(new Error('Choose the photo again.'));
+    reader.readAsDataURL(blob);
+  });
+}
+async function post(endpoint, body) {
+  const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const data=await response.json();
+  if (!response.ok) throw new Error(data.error);
+  return data;
+}
+$('preview').onclick=()=>post('preview',{}).catch(()=>{$('status').textContent='Open Preview.html in TravelLibrary.'});
+$('save').onclick=async()=>{
+  const batch=selected(), outing=$('route').value;
+  if (!batch.length || !outing || busy) return;
+  if (batch.length>200 || batch.reduce((n,f)=>n+f.blob.size,0)>70*1024*1024) {
+    $('status').textContent='Choose up to 200 photos and 70 MB per batch.';return;
+  }
+  busy=true;sync();$('status').textContent='Adding photos and refreshing your private preview…';
+  try {
+    const photos=[];
+    for (const item of batch) photos.push({data:await encode(item.blob),caption:item.caption.value});
+    const result=await post('save',{outing,photos});
+    batch.forEach(remove);
+    $('status').textContent=result.added+' added to the library. '+(result.skipped?result.skipped+' already saved. ':'')+'Your preview is ready.';
+    $('route').value='';
+  } catch(e) {
+    $('status').textContent=e instanceof TypeError?'Reopen AddPostedPhotos.command and try again.':e.message;
+  } finally {busy=false;sync()}
+};
+filter();
+</script>
+</html>

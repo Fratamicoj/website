@@ -4,7 +4,7 @@ const allowBasemaps=true;
 const TrailMap=(()=>{
  const mountain=/* MOUNTAIN */{};
  const credits='<span class="mapByline"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a></span>';
- const controls='<div class="mapCredit"><span class="mapActions"><button type="button" class="mapRetry" hidden>Retry</button><small class="mapState" aria-live="polite"></small><button type="button" class="baseToggle">Hide map</button></span>'+credits+'</div>';
+ const controls='<div class="mapCredit"><span class="mapActions"><button type="button" class="mapRetry" hidden>Retry</button><small class="mapState" aria-live="polite"></small></span>'+credits+'</div>';
  const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
  const lat=y=>Math.atan(Math.sinh(Math.PI*(1-2*y)))*180/Math.PI;
  const merc=a=>(1-Math.asinh(Math.tan(Math.max(-85.05112878,Math.min(85.05112878,a))*Math.PI/180))/Math.PI)/2;
@@ -157,20 +157,17 @@ const TrailMap=(()=>{
  function update(host,v,runs,preview=false){
   if(!host)return;
   const under=host.querySelector('.geoBase'),over=host.querySelector('.geoNames');
-  const toggle=host.querySelector('.baseToggle'),status=host.querySelector('.mapState'),retry=host.querySelector('.mapRetry');
-  if(!under||!over||(!preview&&(!toggle||!status||!retry)))return;
+  const status=host.querySelector('.mapState'),retry=host.querySelector('.mapRetry');
+  if(!under||!over||(!preview&&(!status||!retry)))return;
   let state=states.get(host);
-  if(!state){state={uid:++serial,enabled:true};states.set(host,state)}
+  if(!state){state={uid:++serial};states.set(host,state)}
   clearTimeout(state.timer);state.observer?.disconnect();
   state.view=v;
-  const current=()=>state.view===v&&state.enabled&&host.isConnected!==false;
+  const current=()=>state.view===v&&host.isConnected!==false;
   if(!preview){
-   toggle.onclick=()=>{state.enabled=!state.enabled;update(host,v,runs)};
-   toggle.textContent=state.enabled?'Hide map':'Show map';
    retry.onclick=()=>update(host,v,runs);
    retry.hidden=true;status.textContent='';
   }
-  if(!state.enabled){under.innerHTML=over.innerHTML='';return}
   const paint=()=>{
    const drawing=render(v,cache,runs,state.uid);
    under.innerHTML=drawing.base;over.innerHTML=drawing.labels;
@@ -186,7 +183,7 @@ const TrailMap=(()=>{
    const ski=paint(),ok=fetched.every(Boolean);
    if(preview)return;
    retry.hidden=ok;
-   status.textContent=ok?'':fetched.some(Boolean)?'Partial map':ski?'Offline ski map':'Routes only'
+   status.textContent=ok?'':fetched.some(Boolean)?'Partial map':ski?'Offline ski map':host.classList?.contains('areaFrame')?'Regional overview':'Routes only'
   },180)};
   if(typeof IntersectionObserver==='undefined'){start();return}
   const observer=state.observer=new IntersectionObserver(entries=>{

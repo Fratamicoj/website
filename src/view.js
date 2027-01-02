@@ -45,7 +45,7 @@ function viewer(t,autoplay=false){
  halt();
  const points=t.points,dist=t.dist||measure(points).dist,{xy,project,inverse}=replayProjection(points);
  const route=$('visit'),h=points.map(p=>p[2]).filter(Number.isFinite),lo=h.reduce((m,n)=>Math.min(m,n),Infinity),hi=h.reduce((m,n)=>Math.max(m,n),-Infinity);
- const all=[...(t.cover&&!t.media.some(m=>m.src===t.cover)?[{title:t.title,src:t.cover,at:0,cover:true}]:[]),...t.media.filter(m=>m.at!=null)].sort((a,b)=>a.at-b.at);
+ const all=[...(t.cover&&!t.media.some(m=>m.src===t.cover||m.poster===t.cover)?[{title:t.title,src:t.cover,at:0,cover:true}]:[]),...t.media.filter(m=>m.at!=null)].sort((a,b)=>a.at-b.at);
  let path='',profile='',last=-2;
  const stride=Math.ceil(points.length/4500);
  for(let i=0;i<points.length;i++){
@@ -68,12 +68,12 @@ function viewer(t,autoplay=false){
  const stops=all.map((m,i)=>{const [x,y]=byDistance(xy,dist,m.at);return `<g class="stop" data-i="${i}" tabindex="0" role="button" aria-label="${esc(m.title)}" transform="translate(${x} ${y})"><circle r="13" fill="white" stroke="#285744" stroke-width="2.3"/><g transform="translate(-8,-8)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#204739" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">${glyph[m.video?'play':'camera']}</svg></g></g>`}).join('');
  $('plot').innerHTML=`<g class="geoBase" pointer-events="none"></g><g stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="${path}" stroke="white" stroke-width="9"/><path d="${path}" stroke="#86a193" stroke-width="5"/><path id="travel" d="${path}" stroke="#164e39" stroke-width="5" pathLength="1" stroke-dasharray="0 1"/></g><g class="geoNames" pointer-events="none"></g>${stops}<g id="cursor" pointer-events="none"><circle r="16" fill="#ec9a22" opacity=".28"/><circle r="9" fill="#fcaf34" stroke="white" stroke-width="3"/></g>`;
  $('elev').innerHTML=`<defs><clipPath id="clip"><rect id="done" width="0" height="80"/></clipPath></defs><path d="${profile}L1000 68H0Z" fill="#e2e8df"/><path d="${profile}L1000 68H0Z" fill="#f4cd75" clip-path="url(#clip)"/><path d="${profile}" fill="none" stroke="#658676" stroke-width="1.6" vector-effect="non-scaling-stroke"/>${all.map(m=>`<path d="M${m.at*1000} 53v14" stroke="#1c493a" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join('')}<path id="needle" d="M0 0V70" stroke="#ae651b" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
- $('moments').innerHTML=all.map((m,i)=>`<button class="shot" aria-label="${esc(m.title)} at ${fmtMile(t,m.at)}">${m.video?`<video preload="metadata" muted playsinline src="${esc(m.src)}#t=0.1"></video>`:`<img loading="lazy" alt="" src="${esc(m.src)}">`}<span>${m.video?'▶ ':''}${m.cover?'Start':fmtMile(t,m.at)}</span></button>`).join('');
+ $('moments').innerHTML=all.map((m,i)=>`<button class="shot" aria-label="${esc(m.title)} at ${fmtMile(t,m.at)}">${m.video?`<video preload="metadata" muted playsinline src="${esc(m.src)}#t=0.1"></video>`:`<img loading="lazy" alt="" src="${esc(m.thumb||m.src)}">`}<span>${m.video?'▶ ':''}${m.cover?'Start':fmtMile(t,m.at)}</span></button>`).join('');
  const thumbs=$all('.shot');
  t.media.forEach((m,i)=>{
   if(m.at!=null)return;
   const g=document.createElement('button');g.className='shot';g.setAttribute('aria-label',m.title+' in gallery');
-  g.innerHTML=(m.video?'<video muted playsinline preload="metadata" src="'+esc(m.src)+'"></video>':'<img loading="lazy" alt="" src="'+esc(m.src)+'">')+'<span>Gallery</span>';
+  g.innerHTML=(m.video?'<video muted playsinline preload="metadata" src="'+esc(m.src)+'"></video>':'<img loading="lazy" alt="" src="'+esc(m.thumb||m.src)+'">')+'<span>Gallery</span>';
   g.onclick=()=>{pause();photo(t,i)};$('moments').append(g)
  });let at=0,speed=1,request=0,playing=false,shown=-1,until=0,previous=0;
  function show(i){

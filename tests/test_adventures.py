@@ -1,0 +1,253 @@
+"""Local fixtures only. No athlete accounts, network, or family data."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import patch
+from dataclasses import replace
+import datetime as dt
+import csv
+import gzip
+import json
+
+from scripts import adventure_preview as preview
+from processing import adventures as a, cluster
+from scripts import family_library, local_site
+
+
+class AdventureTests(TestCase):
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        family_library.init(self.root)
+        self.people = [(p,self.root/p) for p in ("mom","dad")]
+        for _,folder in self.people:
+            folder.mkdir()
+        self.plans = self.root/"Adventures.csv"
+        self.plans.write_text(self.plans.read_text()+
+            "Island,2024-07-18,2024-07-25,42,9,90,feature,West\n"
+            "Mainland,2024-07-18,2024-07-25,44,7,90,trip,East\n")
+
+    def save(self,who,index,day=22,lat=42,reverse=False,sport="Ride"):
+        f = self.people[who][1]/(str(index)+".route")
+        pts = [[lat,9,None,None],[lat+.01,9.01,None,None],[lat+.015,9.02,None,None]]
+        if reverse:
+            pts.reverse()
+        entry = dict(sport=sport,loaded=1,name="Local",description="Note",date=f"2024-07-{day}")
+        shot = dict(caption="Lunch",src="data:image/jpeg;base64,YWJj",lat=lat,lon=9)
+        trip = dict(tracks=[pts],routeNames=["Local"],media=[shot])
+        f.write_bytes(gzip.compress(json.dumps(dict(entries=[entry],trips=[trip]),
+                                               separators=(",",":")).encode()))
+        return f
+
+    def test_ordered_rules_and_regrouping(self):
+        plans = list(cluster.adventures(self.root))
+        day = dt.date(2024,7,18)
+        self.assertEqual(cluster.adventure(day,(42,9),plans)["title"],"Island")
+        self.assertEqual(cluster.adventure(day,(44,7),plans)["title"],"Mainland")
+        self.assertIsNone(cluster.adventure(day,(44,15),plans))
+        self.assertIsNone(cluster.adventure(day-dt.timedelta(days=1),(42,9),plans))
+        self.save(0,1)
+        self.save(1,2,23)
+        self.assertEqual(len(a.catalog(self.root,self.people)[0]),1)
+        self.plans.write_text(self.plans.read_text().replace("Island,2024-07-18","Renamed,2024-07-23")+
+                             "First day,2024-07-22,2024-07-22,42,9,90,trip,West\n")
+        self.assertEqual([c["title"] for c in a.catalog(self.root,self.people)[0]],["Renamed","First day"])
+
+    def test_both_albums_one_route(self):
+        first = self.save(0,1)
+        second = self.save(1,2,lat=42.00001)
+        originals = first.read_bytes(),second.read_bytes()
+        self.save(1,3,day=23)
+        self.save(1,4,sport="VirtualRide")
+        (first.parent/"bad.route").write_bytes(b"invalid")
+        feed,albums,rows,warnings = a.catalog(self.root,self.people)
+        self.assertEqual(warnings["excluded"],1)
+        self.assertEqual(warnings["unreadable"],1)
+        self.assertEqual(feed[0]["summary"]["routes"],2)
+        self.assertEqual(feed[0]["summary"]["photos"],3)
+        trip = preview.album(albums[feed[0]["id"]])
+        self.assertEqual([m["routeIndex"] for m in trip["media"]],[0,0,1])
+        self.assertTrue(all(m["title"]=="Lunch" and m["src"].startswith("media/") for m in trip["media"]))
+        self.assertEqual(preview.resource(rows[0],None),("image/jpeg",b"abc"))
+        self.assertEqual(originals,(first.read_bytes(),second.read_bytes()))
+
+    def test_local_site_uses_separate_album_data_and_one_copy_per_photo(self):
+        first = self.save(0,1)
+        other = self.save(1,2,lat=42.00001)
+        originals = first.read_bytes(),other.read_bytes()
+        self.save(1,3,day=23)
+        feed,albums,rows,_ = a.catalog(self.root,self.people)
+        site = self.root/"development"
+        def read(file,kind):
+            script = file.read_text()
+            self.assertTrue(script.startswith("document.currentScript."+kind+"="))
+            self.assertNotIn("base64",script)
+            return json.loads(script.split("=",1)[1].rstrip(";\n"))
+        with patch.object(local_site,"cover_scores",side_effect=lambda _,src:{s:1 for s in src}):
+            local_site.build(feed,albums,rows,4102444800,lambda:True,site)
+            manifest = read(site/"library.js","library")
+            self.assertEqual(manifest["expires"],4102444800000)
+            card = manifest["feed"][0]
+            self.assertEqual(card["summary"]["routes"],2)
+            with (site/"adventure-summary.csv").open(encoding="utf-8-sig",newline="") as f:
+                [summary] = csv.DictReader(f)
+            self.assertEqual((summary["Adventure"],summary["Routes"],summary["Photos"]),("Island","2","3"))
+            self.assertNotIn("media",card)
+            self.assertEqual(len(list((site/"media").glob("*.jpg"))),1)
+            name = manifest["albums"][card["id"]].removeprefix(local_site.PREFIX)
+            trip = read(site/name,"album")
+            self.assertEqual([m["routeIndex"] for m in trip["media"]],[0,0,1])
+            self.assertEqual(trip["cover"],card["cover"])
+            self.assertTrue(all(m["title"]=="Lunch" and m["src"]==card["cover"] for m in trip["media"]))
+            self.assertEqual((site/card["cover"].removeprefix(local_site.PREFIX)).read_bytes(),b"abc")
+            with self.assertRaises(ValueError):
+                local_site.build(feed,albums,rows,4102444800,lambda:False,site)
+            self.assertEqual(read(site/"library.js","library"),manifest)
+            self.assertEqual((first.read_bytes(),other.read_bytes()),originals)
+
+    def test_shared_route_retains_both_original_posts(self):
+        self.save(0,1)
+        self.save(1,2)
+        feed,albums,rows,_ = a.catalog(self.root,self.people)
+        first,second=rows
+        first.name,second.name="Strava lost the first mile","A ride with friends"
+        first.note,second.note="Trail\nStravated","Sunshine"
+        item=preview.album(albums[feed[0]["id"]],read=lambda r:dict(
+            tracks=[r.points],media=[dict(caption="Dad's bike" if r is first else "",
+                title=r.name,lat=42,lon=9,time=12345,source="provider notice")]))
+        self.assertEqual(item["notes"],["Trail\nStravated\n\nSunshine"])
+        self.assertEqual(item["routeNames"],["Jul 22 · "+first.name+" / "+second.name])
+        self.assertEqual([m["activityTitle"] for m in item["media"]],[first.name,second.name])
+        self.assertEqual([m["caption"] for m in item["media"]],["Dad's bike",""])
+        self.assertEqual([m["title"] for m in item["media"]],["Dad's bike",second.name])
+        self.assertTrue(all("source" not in m and m["time"]==12345 for m in item["media"]))
+
+    def test_saved_cover_survives_backfill_only_for_a_recurring_place(self):
+        self.save(0,1)
+        feed,albums,rows,_ = a.catalog(self.root,self.people)
+        scores={"chosen.jpg":1,"other.jpg":2}
+        def choose():
+            local_site.covers(feed,albums,{rows[0].number:list(scores)},scores,{"Island / 2025-01-01":"chosen"})
+            return feed[0]["cover"]
+        self.assertEqual(choose(),"other.jpg")
+        feed[0]["summary"]["section"]="place"
+        self.assertEqual(choose(),"chosen.jpg")
+
+    def test_destination_keeps_same_title_visits_separate(self):
+        self.save(0,1,day=22)
+        self.save(1,2,day=28)
+        self.plans.write_text(self.plans.read_text().replace("feature,West","feature,West,Coast")+
+                              "Island,2024-07-28,2024-07-29,42,9,90,note,West,Coast\n")
+        feed,albums,_,_ = a.catalog(self.root,self.people)
+        self.assertEqual([t["destination"] for t in feed],["Coast","Coast"])
+        self.assertEqual([t["summary"]["section"] for t in feed],["note","feature"])
+        self.assertEqual(len(albums),2)
+        # Before the optional destination field, a shared title meant one album.
+        self.plans.write_text(self.plans.read_text().replace(",Coast","").replace(",destination",""))
+        self.assertEqual(len(a.catalog(self.root,self.people)[0]),1)
+
+    def test_long_ride_with_an_offset_start(self):
+        for who,offset in enumerate([0,.004]):
+            f=self.save(who,who)
+            value=json.loads(gzip.decompress(f.read_bytes()))
+            value["trips"][0]["tracks"]=[[[42+offset,9],[42.5,9],[43,9]]]
+            f.write_bytes(gzip.compress(json.dumps(value,separators=(",",":")).encode()))
+        feed,_,rows,_ = a.catalog(self.root,self.people)
+        self.assertFalse(a.same_ride(*rows))
+        self.assertEqual(feed[0]["summary"]["routes"],1)
+        self.assertEqual(feed[0]["summary"]["photos"],2)
+        self.assertFalse(a.follows(rows[0].points,[[42,9],[42.5,9.1],[43,9]],True))
+        self.save(1,3)
+        self.assertEqual(a.catalog(self.root,self.people)[0][0]["summary"]["routes"],3)
+
+    def test_repeats_and_ambiguity(self):
+        self.save(0,1)
+        self.save(1,2,reverse=True)
+        self.assertEqual(a.catalog(self.root,self.people)[0][0]["summary"]["routes"],2)
+        self.save(1,2)
+        self.save(1,3)
+        self.assertEqual(a.catalog(self.root,self.people)[0][0]["summary"]["routes"],3)
+
+    def test_watch_requires_a_unique_match(self):
+        self.save(0,1,sport="Workout")
+        r = a.catalog(self.root,self.people)[2][0]
+        watch = replace(r,source="watch",kind="Snowshoe",watch=[[42,9],[42.015,9.02]])
+        self.assertEqual(a.attach_watch([[r]],[watch,watch]),(0,2))
+        self.assertIsNone(r.watch)
+        self.assertEqual(a.attach_watch([[r]],[watch]),(1,0))
+        self.assertEqual(r.kind,"Snowshoe")
+        self.assertEqual(r.watch,watch.watch)
+
+    def test_local_photos_on_shared_and_new_outings(self):
+        self.save(0,1)
+        self.save(1,2)
+        root=self.root.resolve()
+        source=root/"Media"/"family photo.jpg"
+        source.write_bytes(b"sample")
+        def original(day,lat=42):
+            start=dt.datetime(2024,7,day,12,tzinfo=dt.timezone.utc).timestamp()*1000
+            leg=[[lat,9,None,start],[lat+.01,9.01,None,start+60000],[lat+.015,9.02,None,start+120000]]
+            return ("Biking",leg,"Test ride",[dict(src="Media/family%20photo.jpg",at=.4,title="Lunch")])
+        feed,albums,rows,stats=a.catalog(root,self.people,[original(22),original(23),original(22,43)])
+        self.assertEqual((stats["watch_used"],stats["watch_added"],stats["watch_review"]),(1,1,1))
+        self.assertEqual(feed[0]["summary"]["routes"],2)
+        self.assertEqual(feed[0]["summary"]["photos"],4)
+        result=preview.album(albums[feed[0]["id"]])
+        self.assertEqual([m["routeIndex"] for m in result["media"]],[0,0,0,1])
+        self.assertEqual(result["media"][-1]["routeAt"],.4)
+        self.assertNotIn("family%20photo",json.dumps(result))
+        self.assertEqual(preview.resource(rows[-1],None),("image/jpeg",source))
+        unsafe=replace(rows[-1],local_media=({"src":"Media/../Adventures.csv"},))
+        with self.assertRaises(ValueError):
+            preview.resource(unsafe,0)
+
+    def test_places_precede_trips_and_a_story_needs_no_route(self):
+        rules = self.root/"Places.csv"
+        rules.write_text(rules.read_text()+"San Diego,42,9,30,America/Los_Angeles,seasonal,11,5,3\n")
+        self.save(0,1)
+        feed,albums,_,_ = a.catalog(self.root,self.people)
+        self.assertEqual(feed[0]["title"],"San Diego")
+        s = feed[0]["summary"]
+        self.assertTrue(s["stories"])
+        self.assertNotIn("id",s["stories"][0])
+        self.assertEqual(s["parts"][0]["sport"],"Biking")
+        self.assertEqual(len(albums),1)
+
+    def test_across_america_uses_johns_name_and_only_his_rides(self):
+        self.plans.write_text(self.plans.read_text().replace("Island,", "Across America,"))
+        self.save(0,1,day=22)
+        self.save(1,2,day=23)
+        feed,albums,_,_ = a.catalog(self.root,self.people)
+        summary = feed[0]["summary"]
+        self.assertIn("John",summary["intro"])
+        ride = summary["ride"]
+        self.assertEqual(ride["title"],"Across America · John’s ride")
+        self.assertEqual(preview.album(albums[ride["id"]])["date"],"2024-07-23")
+
+    def test_preview_is_local_and_escapes_text(self):
+        self.save(0,1)
+        feed = a.catalog(self.root,self.people)[0]
+        feed[0]["title"] = "</script><script>unexpected()</script>"
+        html = preview.homepage(feed,12345)
+        self.assertNotIn(feed[0]["title"].encode(),html)
+        self.assertIn(b"const allowBasemaps=false",html)
+        self.assertIn(b"const expires=12345000",html)
+        for label in (b"Review groupings", b"groupReview", b"Edit Adventures.csv"):
+            self.assertNotIn(label, html)
+        self.assertNotIn(b"YWJj",html.split(b'id="tripFeed"')[1].split(b'</script>')[0])
+
+    @patch.object(preview, "JOURNAL_WINDOW", 7 * 86400)
+    def test_expired_and_replaced_journals(self):
+        start = dt.datetime.fromisoformat("2026-12-31T10:13:11-08:00").timestamp()
+        f = self.root/"mom/offline/session.json"
+        f.parent.mkdir()
+        f.write_text(json.dumps(dict(profile="mom",at=start)))
+        with patch.object(preview,"CACHE",self.root),patch.object(preview.time,"time",return_value=start+8):
+            self.assertEqual(preview.sessions(),{"mom":start})
+            f.write_text(json.dumps(dict(profile="mom",at=start+6)))
+            self.assertEqual(preview.sessions(),{})
+        f.write_text(json.dumps(dict(profile="mom",at=start)))
+        with patch.object(preview,"CACHE",self.root),patch.object(preview.time,"time",return_value=start+7*86400):
+            self.assertEqual(preview.sessions(),{})
+            self.assertTrue(f.is_file())

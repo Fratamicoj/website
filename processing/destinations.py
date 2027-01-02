@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import base64
-from . import heatmap
+from . import cluster, heatmap
 from collections import defaultdict
 import datetime as dt
 import json
@@ -28,14 +28,40 @@ def sketch(t):
     return result
 
 
+def place_pins(visits, plans, places):
+    """Editorial pins use only explicitly entered map locations, never a track or a search radius."""
+    stories=json.loads((Path(__file__).resolve().parents[1]/"data/stories.json").read_bytes())
+    present={v["uid"] for v in visits}
+    seasonal={v["name"] for v in visits if v["layout"]=="seasonal"}
+    pins=[]
+    for p in plans:
+        if not p.get("pin"):
+            continue
+        uid=cluster.named_id(p["title"],p["begin"].isoformat(),p["destination"])
+        if uid in present:
+            continue
+        present.add(uid)
+        pins.append(dict(id="family-"+uid,title=p["title"],region=p["region"],destination=p["destination"],
+                         month=p["begin"].strftime("%Y-%m"),section=p["section"],pin=p["pin"],
+                         story=stories.get(p["title"],{})))
+    for place in places:
+        name=place["name"]
+        if place["layout"]=="seasonal" and name not in seasonal and name in stories and name in cluster.REGIONS:
+            pins.append(dict(id="family-place-"+cluster.key(name),title=name,region=cluster.REGIONS[name],
+                             month="",section="place",destination="",story=stories[name],
+                             pin=[round(x,1) for x in place["center"]]))
+    return pins
+
+
 def render(visits,shots,cache_dir=None):
     src=Path(__file__).resolve().parents[1]/"src"
+    stories=json.loads((src.parent/"data/stories.json").read_bytes())
     sections=defaultdict(list)
     for v in visits:
         tracks=v["tracks"]
         key=v["name"] if v["layout"] in ("seasonal","local") else v["uid"]
         stops=list(dict.fromkeys(t.meta["stop"] for t in tracks if t.meta.get("stop")))
-        sections[key].append(dict(name=v["name"],stops=stops,when=date_range(v["start"],v["end"]),
+        sections[key].append(dict(name=v["name"],region=tracks[0].meta.get("trip_region") or cluster.REGIONS.get(v["name"],""),stops=stops,when=date_range(v["start"],v["end"]),
                                   days=v["days"],outings=len(tracks),season=v["season"],year=v["period"],
                                   layout=v["layout"],sports=list(v["sports"]),
                                   origin=tracks[0].meta.get("center") if v["layout"]=="seasonal" else None,
@@ -44,6 +70,9 @@ def render(visits,shots,cache_dir=None):
                                   media=sum(len(shots.get(t,[])) for t in tracks),
                                   url="Journal.html#trip/family-"+v["uid"],
                                   paths=[leg for t in tracks for leg in sketch(t)]))
+    for name,visits_for_place in sections.items():
+        if name in stories:
+            visits_for_place[0]["highlights"]=stories[name]
     def rank(seq):
         g=seq[0]
         return ({"seasonal":0,"trip":1,"local":2,"archive":3}[g["layout"]],
@@ -51,6 +80,8 @@ def render(visits,shots,cache_dir=None):
     values=sorted(sections.values(),key=rank)
     data=json.dumps(values,separators=(",",":"),allow_nan=False).replace("<",r"\u003c").replace("&",r"\u0026")
     page=(src/"destinations.html").read_text(encoding="utf-8")
+    page=page.replace("{{tandem}}",(src/"tandem.svg").read_text(encoding="utf-8").strip())
+    page=page.replace("{{favicon}}",base64.b64encode((src/"favicon.svg").read_bytes()).decode())
     for name in ("display","italic","sans"):
         page=page.replace("{{"+name+"}}",base64.b64encode((src/"fonts"/(name+".woff")).read_bytes()).decode())
     for name in ("ilicense","slicense"):
@@ -65,7 +96,7 @@ def render(visits,shots,cache_dir=None):
     return page.replace("{{cell}}",str(heatmap.CELL)).replace("{{data}}",data)
 
 
-def family_page(journal, index, *, public=False):
+def family_page(journal, index, *, public=False, pins=()):
     """Bundle the two views, keeping visit links, filters and browser history local."""
     src = Path(__file__).resolve().parents[1] / "src"
     frame = (src / "family.html").read_text(encoding="utf-8")
@@ -78,6 +109,20 @@ def family_page(journal, index, *, public=False):
     if public:
         index = index.replace("Private preview · GPS tracks from the family library", "Fratamico Adventures")
         index = index.replace('Import GPS recordings from the <a href="Library.html">library</a> to see destinations.', 'No destinations yet.')
+        # Load the private data only when the family opens the local HTML file.
+        loader = (src/"local.js").read_text()
+        browser = (src/"adventures.js").read_text().replace("/* DEADLINE */0","library.expires")
+        loader = loader.replace("/* LOCAL_BROWSER */",browser).replace(
+            "/* LOCAL_STYLES */''",json.dumps((src/"adventures.css").read_text()))
+        marker = "/* OPTIONAL_LOCAL_JOURNAL */\ncards();navigate(false);"
+        if marker not in journal:
+            raise ValueError("Rebuild the journal template with node build.cjs.")
+        journal = journal.replace(marker,loader,1)
     embedded = json.dumps(index, ensure_ascii=False).replace("<", r"\u003c")
     frame = frame.replace("{{destinations}}", embedded)
+    marker='<script id="mapFeed" type="application/json">[]</script>'
+    if pins and marker not in journal:
+        raise ValueError("Rebuild the template with node build.cjs.")
+    payload=json.dumps(pins,ensure_ascii=False,allow_nan=False,separators=(",",":")).replace("<",r"\u003c").replace("&",r"\u0026")
+    journal=journal.replace(marker,marker.replace("[]",payload),1)
     return journal.replace("</body>", frame + "</body>", 1)

@@ -6,7 +6,6 @@ h1,h2,h3{font-family:var(--serif);letter-spacing:-.027em;font-weight:400}
 #home{position:absolute;inset:0 0 auto;z-index:30;height:var(--bar);color:var(--ivory)}
 #home nav{inset:0 var(--pad);height:var(--bar);border-bottom:1px solid #fffefa33}
 .brand{gap:13px;font:400 clamp(1.84rem,2.65vw,3.02rem)/1 var(--serif);letter-spacing:-.035em}
-.logo{width:1.49em;height:1.25em}
 .links{gap:clamp(26px,3.1vw,56px);font-size:.97rem;font-weight:500}
 .links>a:after,.links>button:after{left:0;right:auto;height:2px;width:100%;background:#ff9063;bottom:1px}
 #searchNav{width:39px;height:39px;border:0;padding:0;margin-left:-6px;transition:background .2s}
@@ -107,25 +106,18 @@ h1,h2,h3{font-family:var(--serif);letter-spacing:-.027em;font-weight:400}
 #trips{padding:clamp(33px,3.2vw,68px) var(--pad) 72px}
 #trips h1,.routeTop h2,.albumTop h2{font-size:clamp(2.7rem,4.4vw,5rem);margin:0;letter-spacing:-.036em;line-height:1.08;padding:0 4px 4px 0}
 #trips h1 i,.albumTop h2 i,.routeTop h2 i{font-weight:400;color:#405e55}
-#trips .sectionTop{flex-wrap:wrap;margin-bottom:clamp(20px,1.8vw,34px)}
-.filters{gap:4px clamp(18px,2vw,32px)}
-#filters .ic{width:20px;height:20px}
-.filters .btn{border:0;border-radius:0;position:relative;min-height:44px;padding:0;font-weight:550;font-size:.98rem;color:#53635e;gap:8px}
-.filters .btn:after{content:'';height:2px;width:100%;position:absolute;bottom:0;background:#f27747;transform:scaleX(0);transition:transform .2s}
-.filters .btn[aria-pressed=true]:after,.filters .btn:hover:after{transform:scaleX(1)}
-.filters .btn[aria-pressed=true],.filters .btn:hover{background:none;color:var(--ink);transform:none}
+#trips .sectionTop{margin-bottom:clamp(20px,1.8vw,34px)}
 #searchbar{display:flex;gap:12px;align-items:center;justify-content:flex-start;margin:0 0 24px}
 #find{margin:0}#clearSearch{border:1px solid #15382655;flex:none}
 #cards{gap:clamp(14px,1.5vw,27px);grid-template-columns:repeat(3,minmax(0,1fr))}
 .card{position:relative;min-width:0;display:block;border-radius:12px;overflow:hidden;line-height:1;text-align:left}
 .cardImg{border-radius:0;isolation:isolate;aspect-ratio:1.32;background:#293c39;color:var(--ivory)}
-.cardImg:after{position:absolute;content:'';inset:0;z-index:-1;background:linear-gradient(180deg,#07131987,transparent 32%,#0613100e 43%,#031211d1 100%)}
-#cards img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:64% center;z-index:-2;transition:transform .66s}
+.cardArt{position:absolute;inset:0;z-index:-2}
+.cardImg:after{position:absolute;content:'';inset:0;z-index:-1;background:linear-gradient(180deg,transparent 28%,#0613100e 43%,#031211d1 100%)}
+#cards img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 44%;z-index:-2;transition:transform .66s}
 #cards .card:hover img{transform:scale(1.045)}
-.tripStamp,.legend{position:absolute;left:6.5%;right:6.5%;display:flex}
-.tripStamp{top:7%;justify-content:space-between;align-items:flex-start}
-.tripStamp span,.legend>span{display:flex;align-items:center;font-size:.78rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;gap:8px;line-height:1.5}
-.tripStamp .ic{width:20px;height:20px}
+.legend{position:absolute;left:6.5%;right:6.5%;display:flex}
+.legend>span{display:flex;align-items:center;font-size:.78rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;gap:8px;line-height:1.5}
 .outline{width:clamp(58px,5.5vw,95px);height:auto;flex:none;filter:drop-shadow(0 1px 2px #02201d80)}
 .legend{flex-direction:column;align-items:flex-start;bottom:8.5%;text-shadow:0 2px 7px #0c151633}
 .legend h3{font-size:clamp(2rem,3.3vw,4rem);line-height:1.04;letter-spacing:-.026em;margin:6px 0 0;overflow-wrap:anywhere;font-weight:400}

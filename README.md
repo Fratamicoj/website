@@ -6,9 +6,11 @@ See [PROJECT.md](PROJECT.md) for current trip counts, grouping decisions, and th
 
 ## Updating the site
 
+For photos, follow the [release guide](scripts/PHOTO_RELEASE.md). The ordinary map build omits photos. Use the verified photo build to keep an existing gallery.
+
 1. Add GPS files, exports, or photos to the local library as described [below](#gps-library-for-the-family).
 2. Double-click **Refresh.command** and check the local **Preview.html** and **Library.html**. New imports stay on the Mac until you prepare and commit a public snapshot.
-3. To update the public maps after review, run `/usr/bin/python3 -B family_library.py --prepare-site` in this repository. This replaces the root `index.html` with all mapped trips, including visit dates, route names, and precise coordinates. It leaves out exact recording times, photo captions, and media files.
+3. To update the public maps after review, run `/usr/bin/python3 -B scripts/family_library.py --prepare-site` in this repository. This replaces the root `index.html` with all mapped trips, including visit dates, route names, and precise coordinates. It leaves out exact recording times, photo captions, and media files.
 4. Open `index.html` and run `node tests/test_public.cjs`. Review and commit the prepared homepage. A push to `main` triggers [GitHub Pages](.github/workflows/pages.yml), which checks the family site and serves only that HTML file.
 
 ### Repository layout
@@ -18,7 +20,7 @@ See [PROJECT.md](PROJECT.md) for current trip counts, grouping decisions, and th
 - [processing/](processing/) reads tracks, groups outings, matches media, and generates the family edition.
 - [tests/](tests/) covers the website, imports, and optional sync.
 - [examples/demo.html](examples/demo.html) is the standalone editor and template with eight sample trips. Try Corsica for three rides with photos. Find the credits under **Sample sources**.
-- [family_library.py](family_library.py) updates the local collection. [Journal.command](Journal.command) and [strava_sync.py](strava_sync.py) are separate tools for optional private Strava sync.
+- [scripts/family_library.py](scripts/family_library.py) updates the local collection. [Journal.command](Journal.command) and [strava_sync.py](strava_sync.py) are separate tools for optional private Strava sync.
 
 After editing `src/`, run `node build.cjs` with Node.js 18 or newer to rebuild the demo template. Run `node build.cjs --check` to confirm it matches the sources, then refresh the family preview. Rebuild the public snapshot separately when ready.
 
@@ -26,7 +28,7 @@ This repository is public. The original 200 recordings in `GarminActivities/` re
 
 ## GPS library for the family
 
-Run `/usr/bin/python3 -B family_library.py` from the checkout on a Mac with Python 3.9+ and the Xcode command line tools. This creates a private `TravelLibrary` directory next to the checkout. Keep that directory local. The original FIT files can contain health data and device information, and the route previews may reveal home addresses. These steps do not use an API, upload the library, or alter the prepared family homepage.
+Run `/usr/bin/python3 -B scripts/family_library.py` from the checkout on a Mac with Python 3.9+ and the Xcode command line tools. This creates a private `TravelLibrary` directory next to the checkout. Keep that directory local. The original FIT files can contain health data and device information, and the route previews may reveal home addresses. These steps do not use an API, upload the library, or alter the prepared family homepage.
 
 1. **From a watch** — Connect one Garmin, choose MTP or File Transfer if asked, and double-click `ImportWatch.command` in the library. The tool reads only FIT files in the Garmin Activity folder and keeps up to 100 distinct GPS recordings, newest first by available file dates. It never deletes files from the device. It can only copy what is still stored there. A drive visible in Finder works directly. MTP requires Homebrew's `libusb` and exclusive access to the transfer interface. Quit other transfer apps first. On a transfer error, reconnect and try again. A repeat import does not overwrite existing recordings.
 2. **From an export** — Double-click `AddFiles.command` to select original FIT, GPX, TCX, their gzip versions, media, or ZIPs for either parent. For [Garmin Connect](https://connect.garmin.com/app/activities), select an activity, then the gear and **Export Original** or **Export to GPX**. Add the full [Garmin export ZIP](https://www.garmin.com/account/datamanagement/) once available. The list CSV is optional and has no route geometry. Strava account exports with activity files and media can be added later.
@@ -68,9 +70,9 @@ The watch’s recorded sport takes precedence over a filename hint. For generic 
 ### Commands
 
 ```sh
-/usr/bin/python3 -B family_library.py --watch --limit 100
-/usr/bin/python3 -B family_library.py --open ~/Downloads/ride.gpx
-/usr/bin/python3 -B family_library.py --timezone Europe/Paris
+/usr/bin/python3 -B scripts/family_library.py --watch --limit 100
+/usr/bin/python3 -B scripts/family_library.py --open ~/Downloads/ride.gpx
+/usr/bin/python3 -B scripts/family_library.py --timezone Europe/Paris
 /usr/bin/python3 -B -m unittest -q
 ```
 

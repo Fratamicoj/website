@@ -120,13 +120,13 @@ $('builder').onsubmit=async e=>{
  $('saveTrip').disabled=true;
  try{await storeRecord('put',record)}catch{trip.temporary=true}
  $('saveTrip').disabled=false;
- data=[trip,...data.filter(t=>t.id!==trip.id)];activeFilter='All trips';cards();feature(0);editor.close();if(location.hash==="#trip/"+encodeURIComponent(trip.id))navigate();else go(trip);
+ data=[trip,...data.filter(t=>t.id!==trip.id)];cards();feature(0);editor.close();if(location.hash==="#trip/"+encodeURIComponent(trip.id))navigate();else go(trip);
 
 };
 $('removeTrip').onclick=async()=>{
  if($('removeTrip').textContent!=='Confirm removal'){$('removeTrip').textContent='Confirm removal';return}
  try{await storeRecord('delete',editingId)}catch{if(!draft.source?.temporary){$('report').textContent='Removal failed. Please try again.';return}}
- data=data.filter(t=>t.id!==editingId);if(!data.length)data=samples.slice();activeFilter='All trips';feature(0);cards();editor.close();location.hash='trips'
+ data=data.filter(t=>t.id!==editingId);if(!data.length)data=samples.slice();feature(0);cards();editor.close();location.hash='trips'
 };
 function dataURL(file){
  return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(file)})
