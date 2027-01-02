@@ -586,6 +586,9 @@ def private_page(data):
           <a class="origin" rel="noreferrer" target="_blank" href="https://www.strava.com/activities/{uid}">View on Strava</a>
           {pics}</article>""")
     title = "Private activity journal"
+    name = {"mom": "Susan", "dad": "John"}.get(data.get("profile"))
+    if name:
+        title = name + " · " + title
     when = dt.datetime.fromtimestamp(data["at"]).strftime("%b %d, %Y at %H:%M")
     msg = f'Only on this Mac · Updated {when} · <a href="{ACCESS}" rel="noreferrer" target="_blank">Manage access</a>'
     content = '<h2>Activities</h2><p>' + msg + '</p>' + ("".join(rows) or "No activities in this date range.")
