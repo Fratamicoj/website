@@ -296,6 +296,7 @@ function silhouette(t){
 function cards(){
  const grid=$('cards'),rail=$('years');
  grid.replaceChildren();rail.replaceChildren();
+ galleryCards.clear();
  gridOrigin=null;
  $('find').hidden=$('searchbar').hidden=!searching;
  const term=searching?$('find').value.trim().toLowerCase():'';
@@ -351,18 +352,47 @@ function cards(){
   if(t.visits)b.classList.add('collectionCard');
   const picture=t.cover?'<img loading="lazy" decoding="async" src="'+esc(t.cover)+'" alt="">':'';
   b.innerHTML=`<div class="cardImg"><div class="cardArt${picture?'':' withoutPhoto'}">${picture}</div><div class="legend"><span>${esc([t.region,stamp].filter(Boolean).join(' · '))}</span><h3>${esc(t.title)}</h3>${record?'<div class="record">'+esc(record)+'</div>':''}</div></div>`;
+  galleryCards.set(t.id,b);
   b.onclick=()=>{
-   // Browser Back should return to the gallery even after scrolling down from the map.
-   if(location.hash!=='#trips'){
-    try{history.replaceState(null,'','#trips')}catch{} // Some file viewers restrict history.
-   }
-   gridOrigin={card:b,top:b.getBoundingClientRect().top};
-   explore(t)
+   gridOrigin={id:t.id,top:b.getBoundingClientRect().top,width:window.innerWidth,
+    height:window.innerHeight,search:searching?$('find').value:null};
+   // A visitor may have scrolled straight down from the world map.
+   rememberGrid('#trips');
+   explore(t);
+   rememberGrid(location.hash)
   };
   row.append(b)
  }
 }
+// Each history entry owns its position. Never keep a reference to a card
+// that a later search, browser Back, or a change of album source can replace.
+const galleryCards=new Map();
 let gridOrigin=null;
+function rememberGrid(hash){
+ try{history.replaceState({...history.state,adventureGrid:gridOrigin},'',hash)}
+ catch{} // File viewers may restrict history. The in-memory return still works.
+}
+function fromGallery(t){return gridOrigin?.id===t.id}
+function restoreGrid(){
+ const origin=gridOrigin;
+ if(!origin)return false;
+ if(origin.search!==(searching?$('find').value:null)){
+  searching=origin.search!==null;
+  $('find').value=origin.search||'';
+  cards()
+ }
+ const card=galleryCards.get(origin.id);
+ if(!card)return false;
+ const resized=origin.width!==window.innerWidth||origin.height!==window.innerHeight;
+ const margin=window.innerWidth<=800&&!$('years').hidden?72:0;
+ const offset=resized?clamp(origin.top,margin,Math.max(margin,window.innerHeight-card.offsetHeight)):origin.top;
+ window.scrollBy({top:card.getBoundingClientRect().top-offset,behavior:'instant'});
+ card.focus({preventScroll:true});
+ gridOrigin=origin;
+ rememberGrid('#trips');
+ if(!$('years').hidden)followYear({type:'resize'});
+ return true
+}
 // Keep touch scrolling native. On a vertical scale a mouse can also scrub
 // across years. Capture only after leaving the first mark, preserving clicks.
 function dragYears(e){

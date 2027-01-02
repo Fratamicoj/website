@@ -78,7 +78,7 @@ globalThis.journalReview=(()=>{
    back.href=place(owner)?'#place/'+owner.id:ride&&id===ride.id?'#album/'+owner.id:'#trips';
    back.textContent='← '+(place(owner)||ride&&id===ride.id?owner.title:'All adventures');
    const collection=collectionFor(owner);
-   if(collection?.returns&&id===owner.id){
+   if(collection?.returns&&id===owner.id&&!fromGallery(owner)){
     back.href=visitsHash(collection);
     back.textContent='← '+collection.title
    }

@@ -1,8 +1,8 @@
 # Fratamico Adventures · Family travel journal
 
-**Open [index.html](index.html) at the top of the website repository.** The dotted world map opens with the most recent trip highlighted. The trip’s photo appears when available. Otherwise the cover shows an outline of its routes. Click a pin or use the arrows to preview another trip. Choose **Explore trip** to see its routes or **Explore seasons** for a recurring destination.
+**Open [index.html](index.html) in the website folder.** The dotted world map opens first with the most recent adventure highlighted. Click a dot or use the arrows to preview another adventure. Select **See adventure** to open the selected trip’s routes and photos or **See adventures** to browse a recurring destination by season. Below the map, **Our adventures** brings all the albums together in one gallery, newest year first.
 
-This journal is for John and Susan’s hiking, biking, and skiing trips. Start with a place, choose a visit, and explore the recorded routes. A photo can open at the point where they took it, and the whole trip should also have a gallery with captions and videos.
+Fratamico Adventures is a family album. A whole trip can have one map and gallery. Places we return to have stories about hosting, volunteering, and local traditions alongside seasons and activities. A story can stand on its own even if no one recorded it.
 
 ## Where things stand
 
@@ -19,11 +19,11 @@ On this Mac, the project folder also has an `index.html` shortcut to the reposit
 
 The family site is generated locally. Keep the library together for linked photos and videos. The world map, GPS traces, and Mammoth ski runs and lifts are embedded. Online, each trip, replay, seasonal heatmap, and map preview can show OpenStreetMap geography. The browser requests visible map tiles from OpenFreeMap, which reveals the approximate map area. The refresh reads family files locally and sends no tracks, captions, or photos to the tile service. When tiles are unavailable, the recorded routes still work. Choose **Retry** to reload the map.
 
-Map credits sit at the lower right below each local map. The two links credit OpenStreetMap and OpenMapTiles. Each grid of map previews shares one line. The dotted world map stays clear. The [README](README.md#homepage-and-maps) and the Mammoth data retain source and license details.
+Trip maps, regional maps, and seasonal heatmaps keep the background map visible whenever tiles are available. Only loading status, **Retry** if needed, and credits appear below the map. The two links at the lower right credit OpenStreetMap and OpenMapTiles. Each grid of map previews shares one line. The dotted world map stays clear. The [README](README.md#homepage-and-maps) and the Mammoth data retain source and license details.
 
 The family chose to publish the real trips and maps. An ordinary refresh updates the local preview and this summary. The [publication step](README.md#updating-the-site) prepares the repository homepage with precise map geometry and trip dates, omitting exact recording times and local media. The [Pages workflow](.github/workflows/pages.yml) deploys only that file after a push to `main`. The original 200 FIT files from commit `896818b` remain in the public repository. The local library has its own verified copies.
 
-The activity filters share [one icon set](src/icons.js) with the seasonal maps. All uses a grid, Mixed uses crossing arrows, Downhill shows a crouched skier, Cross-country shows a skier striding on flat terrain, and Snowshoe shows a bound snowshoe. Hiking and Biking use a hiker and a bicycle.
+Seasonal maps retain activity filters and [distinct icons](src/icons.js). The adventure grid has no category tabs or badges. Search includes places, dates, activities, and story text.
 
 ## Current library
 
@@ -73,16 +73,22 @@ The activity filters share [one icon set](src/icons.js) with the seasonal maps. 
 
 - **Tandem logo.** The family chose D, with Susan riding behind John. Her short hair sweeps back. The header, footer, and destinations share [the two riders](src/tandem.svg). The [favicon](src/favicon.svg) uses thicker lines at 16 pixels. Both SVGs are embedded in the HTML. Keep option A, the bike from Sydney, as an alternate [logo](src/alternates/tandem-a.svg) and [favicon](src/alternates/tandem-a-favicon.svg).
 - **Use John and Susan** in stories, album titles, links, and journal headings. Keep the existing import folders and Strava profile IDs unchanged. Preserve original captions and recorded activity titles.
-- **The homepage features trips.** Each standalone trip has one card, globe location, and album containing all its routes and photos. A return visit stays distinct unless the place uses the seasonal layout. Each seasonal destination has one card and one map location across all years. Every trip pin stays at its own map coordinates at all zoom levels. Nearby dots can overlap. Clicking an overlap selects the closest center. Use the arrows or keyboard to reach trips at the same point. The newest recorded local date sets the order. The next-trip button follows the same list.
+- **The homepage features adventures.** Open each trip from the globe or the photo grid. **All visits** connects related dates. Recurring places have their own stories and seasons. Select the nearest dot or use the arrows to reach trips at the same point.
+- **The timeline follows the gallery.** Click a year or drag along the left edge of the gallery on a computer. On a phone, swipe across the years and tap one. A coral dot marks the current year. Each year starts with a large cover on phones, followed by smaller photos and titles.
+- **Returning to the gallery.** Open an album from a card and use browser Back or **All adventures** to restore that card, its position, and any search. Each history entry keeps its own place, including repeat visits such as Corsica. Albums opened from **All visits** still link to their destination. A changed screen size can shift a card to keep it visible.
+- **An album appears once**, in the year of its latest recorded day or its listed date. Undated stories follow the dated albums. Search shows matches across years in one grid. Clearing the search restores the timeline. These display rules leave the map, album membership, and return visits unchanged.
+- **The header follows the selected adventure.** A lighter tint lets the cover photo show through behind the dotted world map on wider screens. On phones the map sits below the photo. The pictures in `pics/` stay separate from the header and albums.
+- **About us** opens with John and Susan and their tandem at Sydney Harbour Bridge. Two smaller photos show them riding past red cliffs and beside the water. On phones these sit below the Sydney picture. The three web copies in `data/about/` load when the panel opens. Keep this folder with the local site and the originals in `pics/`. If the photos are unavailable, the panel uses the first adventure cover.
+- **Where we *went*** heads the map and route list for every trip. Scroll over the map with a mouse or trackpad, or use **+** and **−**, to zoom in and out. Zooming out past the full route shows the surrounding region. **Fit all routes** returns to the whole trip.
+- **Photos on the map.** Use the **Photos** switch in the lower right to show or hide thumbnails and their lines. Multi-route overviews start with photos off. Individual routes start with them on. The choice lasts for the current trip, and **Show on map** in the viewer turns photos back on. Only pictures with a position in the current view can appear. Turning photos off leaves the gallery and routes unchanged.
+- **Matching rounded squares** frame route numbers and photos on the map and in the route list. Replay uses the same shape for photo stops. On crowded maps, zoom in or select one route for more pictures.
+- **Forest** uses dark green routes and matching numbered markers. Hover over a line, number, or list entry to bring the whole route forward in bold coral. Keyboard focus works the same way. When the highlight ends, the selected route stays coral. Numbered markers sit beside the tracks so nearby routes stay readable. On crowded maps, hover over the list entry or zoom in to reveal a number that could not fit. Photo captions have no color dots.
 - **Mammoth Lakes** gets one destination page. Choose **Winter** or **Summer & fall**, then a year or all years, then a visit. A winter spans New Year. Keep a hike on a ski vacation in the same album as the ski days. The first recorded local day determines the season. The current rule starts winter in November and summer in May, with up to four days between recorded dates in one visit.
 - **Mammoth heatmaps** open on downhill skiing across all winters. Choose cross-country, snowshoe, hiking and walking, biking, or all sports when available. Hover over a visit to isolate it or open it to see the entire trip. **Fit all** restores outlying tracks. Each 25 m square gets one count per local outing date, even after multiple laps or recordings that day. Counts across sports can overlap. Downhill hides estimated climbs by default to reduce the effect of lift rides. **Include uphill sections** restores them. Visit maps keep the full route.
 - **Central Europe** is one September 2026 journey with stops in Lucerne, Linz, Krems, and Český Krumlov. The dates and places in [Journeys.csv](../TravelLibrary/Journeys.csv) let later uploads join that journey.
 - **Bogotá**, **Bastrop & Austin**, and **Paso Robles** each have their own album. Use a standalone trip for a new destination unless it deserves a recurring collection.
 - **San Diego** has a single seasonal destination like Mammoth, with a gap of up to three days between activities in a visit. Select **Summer & fall** to compare biking and walking routes. Both places use the local calendar in California. To add another recurring place, set its layout to `seasonal` in `Places.csv`.
 - **One shared outing gets one route.** Keep both parents’ original recordings and combine their photos. Exact file copies collapse automatically. Compare timing, overlap, distance, sport, and path shape for different recordings. Keep uncertain pairs separate for review. Repeating a favorite route on another day counts as another outing.
-
-- **The header follows the selected adventure.** A lighter tint lets the cover photo show through behind the dotted world map on wider screens. On phones the map sits below the photo. The pictures in `pics/` stay separate from the header and albums.
-- **About us** opens with John and Susan and their tandem at Sydney Harbour Bridge. Two smaller photos show them riding past red cliffs and beside the water. On phones these sit below the Sydney picture. The three web copies in `data/about/` load when the panel opens. Keep this folder with the local site and the originals in `pics/`. If the photos are unavailable, the panel uses the first adventure cover.
 
 ## Photos for the public site
 
@@ -116,6 +122,8 @@ The January 1 offline check covered 133 adventures, 130 covers, and 13,784 photo
 **Data sources.** Garmin’s activity-list CSV can supply dates and titles. A map needs an actual track. The full Garmin archive was requested. Add it when available, then use Strava exports to fill gaps. [ImportWatch.command](../TravelLibrary/ImportWatch.command) attempts up to 100 GPS recordings still on a connected watch. The USB reader was tested with simulated transfers. [Journal.command](Journal.command) is a separate, optional private Strava reader with weekly sync. That sync is independent of the family website.
 
 ## Next work
+
+The integration rehearsal includes the tandem, John and Susan, the About us collage, timeline history, route styling, and photo switch. The generated page in this snapshot has maps only. Before publishing, compare the current GitHub branches, review the final changes, and rebuild with verified photos for the photo release. Check gallery returns and the map switch on a phone and a computer.
 
 Verify that the About us panel uses the album cover until the three verified images are available.
 

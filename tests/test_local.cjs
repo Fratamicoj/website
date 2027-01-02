@@ -89,7 +89,7 @@ async function checkGrid(){
   querySelector:()=>({}),replaceChildren(){this.children=[]},setAttribute:noop});
  const $=key=>elements[key]??=make(key);
  let reads=0;
- const document={createElement:make,addEventListener:noop,querySelector:()=>({}),querySelectorAll:()=>[],head:{append(el){
+ const document={createElement:make,addEventListener:noop,querySelector:key=>$(key),querySelectorAll:()=>[],head:{append(el){
   if(el.tag!=='script')return;
   reads++;
   if(el.src===manifest)el.library={feed,albums,expires};
@@ -146,6 +146,19 @@ async function checkGrid(){
    const expected=fromFeed(payload(albums[t.id],'album')).media;
    assert.deepEqual(module.album().media,expected,'Changing the image source must preserve all photo details');
    assert.equal(module.album().routes.length,t.summary.routes)
+  }else if(t.title==='Corsica'&&t.date.startsWith('2018')){
+   module.search('');
+   const card=visibleCards().find(b=>b.innerHTML.includes('Corsica</h3>')&&b.innerHTML.includes('2018'));
+   assert.ok(card);
+   card.getBoundingClientRect=()=>({top:126});
+   card.onclick();
+   assert.equal(location.hash,'album/'+t.id);
+   location.hash='#'+location.hash;
+   globalThis.journalReview.navigate();
+   await new Promise(resolve=>setImmediate(resolve));
+   assert.equal(module.album().id,t.id);
+   assert.equal($('.crumb').href,'#trips');
+   console.log('The 2018 Corsica card opens the correct local album and links back to the gallery.')
   }
  }
  module.search('');

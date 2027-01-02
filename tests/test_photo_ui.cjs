@@ -12,7 +12,7 @@ const source = [
   `const icon=()=>'',glyph={camera:''},allowBasemaps=false,cancelAnimationFrame=()=>{};
   function pan(){}
   let trip=groupTrip(fromFeed(raw)),data=[trip],searching=false,selected=-1;
-  return {cards,makeMap,album,photo,viewer,trip,safeSource};`
+  return {cards,makeMap,drawMapPhotos,choose,album,photo,viewer,trip,safeSource};`
 ].join('\n');
 const url = n => 'https://d1sv1htalr3poi.cloudfront.net/photos/v1/'+String(n).repeat(64)+'.jpg';
 const raw = {id:'family-visit-example',title:'Island',date:'2025-06-15',kind:'Hiking',region:'West',
@@ -24,7 +24,7 @@ const raw = {id:'family-visit-example',title:'Island',date:'2025-06-15',kind:'Hi
 for(const width of [390, 1250]){
   const elements = {};
   const make = () => ({classList:{add(){},toggle(){}},style:{},children:[],clientWidth:width,
-    clientHeight:500,setAttribute(){},addEventListener(){},querySelector(){return null},
+    clientHeight:500,setAttribute(k,v){this[k]=v},addEventListener(){},querySelector(){return null},querySelectorAll(){return []},
     append(child){this.children.push(child)},replaceChildren(){this.children=[]},showModal(){this.open=true}});
   const $ = id => elements[id] ??= make();
   const document = {createElement:make,querySelectorAll:()=>[]};
@@ -36,10 +36,23 @@ for(const width of [390, 1250]){
   api.cards();
   assert.ok($('cards').children[0].innerHTML.includes(url(3)));
   api.makeMap();
-  assert.equal($('geoLayer').innerHTML.match(/class="geoPhoto"/g).length,1);
-  assert.ok($('geoLayer').innerHTML.includes(url(2)));
-  assert.ok(!$('geoLayer').innerHTML.includes(url(5)));
+  const pins=$('routePhotos'),toggle=$('toggleRoutePhotos');
+  assert.equal(pins.innerHTML.match(/class="geoPhoto"/g).length,1);
+  assert.ok(pins.innerHTML.includes(url(2)));
+  assert.ok(!pins.innerHTML.includes(url(5)));
+  assert.equal(toggle['aria-checked'],'true');
   api.album();
+  const geometry=$('geoLayer').innerHTML,gallery=$('album').innerHTML;
+  toggle.onclick();
+  assert.equal(toggle['aria-checked'],'false');
+  assert.equal(pins.hidden,true);
+  assert.equal($('geoLayer').innerHTML,geometry);
+  assert.equal($('album').innerHTML,gallery);
+  api.makeMap();
+  assert.equal(pins.hidden,true);
+  api.choose(0,0);
+  assert.equal(pins.hidden,false);
+  assert.match(pins.innerHTML,/aria-current="true"/);
   for(const id of [2,5])assert.ok($('album').innerHTML.includes(url(id)));
   for(const id of [1,4])assert.ok(!$('album').innerHTML.includes(url(id)));
   api.photo(api.trip,0);
@@ -61,6 +74,29 @@ for(const width of [390, 1250]){
   assert.ok($('frame').innerHTML.includes(url(1)));
   assert.equal($('desc').hidden,false);
   assert.equal($('desc').textContent,'Lunch <here>');
+  const multi=new Function('document','$','raw',source)(document,$,{...raw,
+    tracks:[...raw.tracks,[[42.02,9.01],[42.04,9.02]]],
+    media:[{...raw.media[0],at:.25},{...raw.media[1],routeIndex:1}]});
+  multi.choose(-1);
+  assert.equal(toggle.hidden,false);
+  assert.equal(toggle['aria-checked'],'false');
+  assert.equal(pins.innerHTML,'');
+  toggle.onclick();
+  assert.ok(pins.innerHTML.includes(url(2)));
+  assert.ok(!pins.innerHTML.includes(url(5)));
+  multi.choose(1);
+  assert.equal(toggle.hidden,true);
+  assert.equal(pins.innerHTML,'');
+  multi.choose(0);
+  assert.equal(toggle['aria-checked'],'true');
+  toggle.onclick();
+  multi.choose(-1);
+  assert.equal(toggle['aria-checked'],'false');
+  const place={placeOnly:true,media:[],albumPhotos:[{...raw.media[0],at:null},raw.media[1]]};
+  multi.drawMapPhotos(place,()=>[width/2,250],width,500,[]);
+  $('toggleAreaPhotos').onclick();
+  assert.ok($('areaPhotos').innerHTML.includes(url(2)));
+  assert.ok(!$('areaPhotos').innerHTML.includes(url(5)));
   console.log('Photo UI logic passed for '+width+'px. Cover, gallery, route pin, replay and viewer checked.');
 }
 
@@ -140,15 +176,30 @@ checkHostedImages().catch(error=>{console.error(error);process.exitCode=1});
 for(const width of [390,1250]){
   const elements={},desktop=width>800;
   let focused,scrolled;
-  const location={hash:''},history={replaceState(a,b,hash){location.hash=hash}};
-  const window={innerHeight:800,scrollY:0,scrollBy({top}){this.scrollY+=top}};
+  const entries=[{hash:'',state:null}];
+  let index=0;
+  const location={
+    get hash(){return entries[index].hash},
+    set hash(value){
+      const hash='#'+value.replace(/^#/,'');
+      if(hash===this.hash)return;
+      entries.splice(++index,Infinity,{hash,state:null})
+    }
+  };
+  const history={
+    get state(){return entries[index].state},
+    replaceState(state,_,hash){entries[index]={hash,state:structuredClone(state)}},
+    back(){index--;api.navigate()},forward(){index++;api.navigate()}
+  };
+  const window={innerHeight:800,innerWidth:width,scrollY:0,scrollBy({top}){this.scrollY+=top},scrollTo({top}){this.scrollY=top}};
   const make=()=>({
-    children:[],classList:{toggle(){}},attrs:{},isConnected:true,
+    children:[],classList:{toggle(){},remove(){},add(){}},attrs:{},isConnected:true,
     offsetHeight:48,offsetWidth:68,offsetLeft:0,offsetTop:0,scrollTop:0,
     append(child){this.children.push(child)},replaceChildren(){this.children=[]},
     get firstElementChild(){return this.children[0]},
     setAttribute(k,v){this.attrs[k]=v},removeAttribute(k){delete this.attrs[k]},
-    querySelector(){return this.children.find(b=>b.attrs['aria-current'])},
+    querySelector(key){return key==='[aria-current]'?this.children.find(b=>b.attrs['aria-current']):make()},
+    querySelectorAll(){return []},
     getBoundingClientRect(){return {top:(this.y||0)-window.scrollY}},
     scrollIntoView(){scrolled=this;window.scrollY=this.y},scrollTo(p){this.last=p},
     click(){this.onclick()},focus(){focused=this},setPointerCapture(){}
@@ -157,15 +208,20 @@ for(const width of [390,1250]){
   const trips=Array.from({length:11},(_,i)=>({date:(2016+i)+'-06-12',title:'Island '+i,placeOnly:true}));
   trips.push({date:'2016-03-05',lastDay:'2026-07-19',placeOnly:true,title:'Seasons'},
              {date:'',placeOnly:true,title:'Undated'});
-  for(const t of trips)t.routes=[];
+  for(const [i,t] of trips.entries()){
+    t.id='island-'+i;t.routes=[];t.albumPhotos=[];t.media=[];
+    t.destination='Islands';t.region='West'
+  }
   const api=new Function('$','document','window','location','history','data','matchMedia',[
     read('home'),read('view').split('function replayProjection')[0],
     atlas.split('function sample(')[0],
     atlas.slice(atlas.indexOf('function cards()'),atlas.indexOf("$('searchNav').onclick")),
     detail.slice(detail.indexOf('function navigate('),detail.indexOf("window.addEventListener('hashchange'")),
-    'const tripIndex=()=>data,explore=()=>{},feature=()=>{};',
+    atlas.slice(atlas.indexOf('let indexedSource'),atlas.indexOf('function changeScene(')),
+    read('places'),
+    'const feature=()=>{},icon=()=>"";',
     'let searching=false,wide=false,trip,current=0,selected,focusPhoto,filterPhotos;',
-    'return {cards,followYear,navigate}'
+    'return {cards,followYear,navigate,search(q){searching=true;$("find").value=q;cards()}}'
   ].join('\n'))($,{...document,querySelectorAll:()=>[]},window,location,history,trips,q=>({matches:desktop&&q.includes('min-width')}));
   api.cards();
   const rail=$('years'),groups=$('cards').children;
@@ -186,16 +242,38 @@ for(const width of [390,1250]){
   }
   assert.equal(scrolled,groups[8]);
   assert.equal(focused,groups[8].firstElementChild);
-  assert.equal(rail.querySelector().textContent,'2018');
+  assert.equal(rail.querySelector('[aria-current]').textContent,'2018');
   window.scrollY=groups[5].y-140;
   api.followYear({type:'scroll'});
-  assert.equal(rail.querySelector().textContent,'2021');
+  assert.equal(rail.querySelector('[aria-current]').textContent,'2021');
   const card=groups[5].firstElementChild;
   card.click();
-  assert.equal(location.hash,'#trips');
-  window.scrollY=0;
+  assert.equal(location.hash,'#photos/island-5');
   api.navigate();
+  assert.match($('returnVisits').innerHTML,/href="#trips".*All adventures/);
+  assert.equal(window.scrollY,0);
+  history.back();
+  assert.equal(location.hash,'#trips');
   assert.equal(focused,card);
   assert.equal(card.getBoundingClientRect().top,140);
-  console.log('Year navigation, scroll tracking, and album return passed for '+width+'px.');
+  history.forward();
+  history.back();
+  assert.equal(card.getBoundingClientRect().top,140);
+  window.scrollY=groups[8].y+24;
+  const older=groups[8].firstElementChild;
+  older.click();api.navigate();
+  location.hash='#trips';api.navigate();
+  assert.equal(focused,older);
+  assert.equal(older.getBoundingClientRect().top,-24);
+  assert.equal(rail.querySelector('[aria-current]').textContent,'2018');
+  api.search('Island 7');
+  const match=$('cards').firstElementChild;
+  match.y=500;window.scrollY=360;
+  match.click();api.navigate();
+  api.cards();
+  history.back();
+  assert.equal($('find').value,'Island 7');
+  assert.equal(focused,$('cards').firstElementChild);
+  assert.notEqual(focused,match);
+  console.log('Year navigation, repeated Back/Forward, return links and rebuilt results passed for '+width+'px.');
 }

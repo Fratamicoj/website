@@ -26,7 +26,8 @@ function placeCover(t){
  const image=canvas.toDataURL('image/png');insetImages.set(t,image);return image
 }
 function showPlaceMap(t){
- const panel=$('placeMap'),group=collectionFor(t);
+ mapPhotoChoice=null;
+ const panel=$('placeMap'),group=fromGallery(t)?null:collectionFor(t);
  current=chapterIndex(t);trip=null;selected=-1;focusPhoto=-1;filterPhotos=false;
  $('landing').hidden=$('detail').hidden=true;
  const place=p=>[p.lat,p.lon];
@@ -35,7 +36,7 @@ function showPlaceMap(t){
  const story=t.story||{};
  const maps='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(t.title==='City to Shore'?'Ocean City, New Jersey':t.pin.join(','));
  panel.innerHTML=`<section class="areaHero"><div class="areaCopy">
-  <a class="visitsBack" href="${group?visitsHash(group):'#home'}">${icon('prev')} ${group?esc(group.title):'World map'}</a>
+  <a class="visitsBack" href="${group?visitsHash(group):fromGallery(t)?'#trips':'#home'}">${icon('prev')} ${group?esc(group.title):fromGallery(t)?'All adventures':'World map'}</a>
   <p class="smallcaps">${esc(['Adventure',shortDate(t)].filter(Boolean).join(' · '))}</p>
   <h1 tabindex="-1">${esc(t.title)}</h1><p class="areaRegion">${esc(t.region)}</p>
   ${story.intro?'<p class="areaIntro">'+esc(story.intro)+'</p>':''}
@@ -43,6 +44,8 @@ function showPlaceMap(t){
   <a class="mapOut" href="${esc(maps)}" target="_blank" rel="noopener noreferrer">Google Maps ↗</a>
   </div><div class="areaFrame"><div class="areaViewport">
   <img alt="" src="${esc(heroSrc(t))}"><svg role="img" aria-label="${esc(t.title)} area map"><g class="geoBase"></g><g class="geoNames"></g><g class="areaPin"></g></svg>
+  <div id="areaPhotos" class="photoPins"></div>
+  <button type="button" id="toggleAreaPhotos" class="photoSwitch" role="switch" aria-checked="false" aria-label="Photos on map" aria-controls="areaPhotos" hidden>${icon('photos')}Photos<span></span></button>
   <div class="mapControls"><button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button><button aria-label="Recenter map">${icon('map')}</button></div></div>
   ${TrailMap.controls}</div></section>
   <section class="areaNext"><h2>More <i>adventures</i></h2><div>${others.map((v,i)=>`<button type="button" data-near="${i}"><span>${esc([v.region,shortDate(v)].filter(Boolean).join(' · '))}</span><strong>${esc(v.title)}</strong>${icon('next')}</button>`).join('')}</div></section>`;
@@ -58,6 +61,7 @@ function showPlaceMap(t){
   const inverse=(u,v)=>[t.lat+(h/2+y-v)/scale,t.lon+(u-w/2-x)/scale/cos];
   svg.setAttribute('viewBox','0 0 '+w+' '+h);
   svg.querySelector('.areaPin').innerHTML=`<g transform="translate(${w/2+x},${h/2+y})"><circle r="21" fill="#ff794f" opacity=".26"/><circle r="8" fill="#ff794f" stroke="#fffaf2" stroke-width="3"/></g>`;
+  drawMapPhotos(t,project,w,h,[[w/2+x,h/2+y]]);
   if(allowBasemaps)TrailMap.update(area,TrailMap.viewport(w,h,project,inverse,true),geo.mt)
  }
  function scaleBy(factor){
@@ -82,7 +86,7 @@ function showPhotoCollection(t){
  current=chapterIndex(t);
  $('landing').hidden=$('detail').hidden=true;
  $('goMap').classList.remove('active');$('goTrips').classList.add('active');
- const panel=$('returnVisits'),group=collectionFor(t),media=t.albumPhotos;
+ const panel=$('returnVisits'),group=fromGallery(t)?null:collectionFor(t),media=t.albumPhotos;
  const album={...t,cover:'',media};
  panel.innerHTML=`<div class="tripHero"><img alt="" src="${esc(t.cover)}"><div class="heroCopy">
   <a class="visitsBack" href="${group?visitsHash(group):'#trips'}">${icon('prev')}${group?esc(group.title):'All adventures'}</a>

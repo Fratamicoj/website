@@ -5,7 +5,7 @@ const path=require('node:path');
 const read=file=>fs.readFileSync(path.join(__dirname,'..','src',file),'utf8');
 const {mt:runs}=JSON.parse(read('routeData.json'));
 const maps=read('maps.js').replace('/* MOUNTAIN */{}',read('mammoth.json'));
-const [decode,map]=new Function(read('vector.js')+maps+'\nreturn [vectorTile,TrailMap]')();
+const [decode,map]=new Function('window',read('vector.js')+maps+'\nreturn [vectorTile,TrailMap]')({});
 
 // A minimal vector tile with a named place at tile coordinate (1, 2).
 const message=(tag,bytes)=>[8*tag+2,bytes.length,...bytes];
@@ -32,8 +32,7 @@ assert.deepEqual([...map.controls.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].m
 assert.equal(JSON.parse(read('mammoth.json')).license,'https://opendatacommons.org/licenses/odbl/1-0/');
 const mountain=view(37.64,-119.02);
 const layers={'.geoBase':{},'.geoNames':{},'.mapState':{},'.mapRetry':{}};
-const offlineMap=new Function('window',maps+'\nreturn TrailMap')({});
-offlineMap.update({querySelector:selector=>layers[selector]},mountain,runs);
+map.update({querySelector:selector=>layers[selector]},mountain,runs);
 assert.match(layers['.geoNames'].innerHTML,/Main Lodge/);
 assert.equal(layers['.mapRetry'].hidden,true);
 assert.equal(typeof layers['.mapRetry'].onclick,'function');
@@ -149,6 +148,9 @@ for(const width of [390,1250]){
   const svg=$('geoLayer').innerHTML;
   const lines=[...svg.matchAll(/class="colored" d="([^"]+)" stroke="currentColor"/g)];
   assert.equal(lines.length,2);
+  assert.equal(svg.match(/class="tag"[^>]*><rect [^>]*rx=/g).length,2);
+  assert.equal(svg.match(/<rect class="tagHit"[^>]*rx=/g).length,2);
+  assert.equal($('toggleRoutePhotos').hidden,true);
   assert.equal(svg.match(/class="routeHit"/g).length,2);
   assert.doesNotMatch(svg,/<use\b/);
   for(const [,d] of lines)assert.ok(svg.includes('d="'+d+'" role="button"'));
@@ -188,7 +190,7 @@ console.log('Wheel zoom, route selection, zoom limits, and fit reset passed at b
  for(let n=0;n<4;n++){
   const [x,y,dx,dy,crowded]=badge({},p=>p,placed,350,390,12);
   assert.ok(!crowded);
-  assert.ok(placed.every(([u,v])=>Math.hypot(u-x-dx,v-y-dy)>=29));
+  assert.ok(placed.every(([u,v])=>Math.max(Math.abs(u-x-dx),Math.abs(v-y-dy))>=29));
   placed.push([x+dx,y+dy]);
  }
  assert.ok(badge({},p=>p,placed,350,390,12)[4]);

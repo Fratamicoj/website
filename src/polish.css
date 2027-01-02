@@ -25,13 +25,11 @@
 .isle .north,.isle #scale{color:var(--ivory);border-color:var(--ivory);text-shadow:0 1px 5px #08242c}
 .isle .north path:first-child{fill:var(--ivory)}
 .isle .north path+path{fill:#164b52}
-.geoPhoto.polaroid{width:88px;height:69px;background:var(--ivory);border-radius:3px;box-shadow:0 4px 14px #001a237a;padding:4px 4px 9px;transform:translate(-50%,-50%) rotate(var(--rot));transition:transform .22s}
-.geoPhoto.polaroid:is(:hover,:focus-visible){transform:translate(-50%,-50%) rotate(0) scale(1.15);scale:1}
-.polaroid img{border-radius:1px}
 .leg{gap:clamp(12px,1.3vw,24px);padding:clamp(15px,1.6vw,26px) 8px;border-color:#183c382b}
 .legPhoto{position:relative;flex:none}
-.legPhoto img{width:clamp(67px,6.8vw,116px);height:auto;aspect-ratio:1.2;object-fit:cover;border-radius:6px}
+.legPhoto img{width:clamp(67px,6.8vw,116px);height:auto;aspect-ratio:1;object-fit:cover;border-radius:22%}
 .legPhoto i{position:absolute;width:25px;height:25px;top:-7px;left:-7px;display:grid;place-items:center;border:2px solid var(--paper);color:#fff;font-size:.78rem;font-weight:700;font-style:normal;line-height:1}
+.leg:nth-child(n+100) .legPhoto i{font-size:.65rem}
 .leg .ic{margin-left:auto;width:17px;transition:transform .2s}
 .leg:hover .ic{transform:translateX(3px)}
 .leg[aria-pressed=true] .ic{transform:rotate(90deg);color:var(--c)}
