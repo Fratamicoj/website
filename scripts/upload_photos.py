@@ -39,6 +39,14 @@ class Amazon:
         self.profile = profile
         self.owner = ["--expected-bucket-owner", account]
         self.account = account
+        self.videos = set()
+
+    def key(self, sha):
+        name = review.key(sha)
+        return name[:-4]+".mp4" if sha in self.videos else name
+
+    def mime(self, sha):
+        return "video/mp4" if sha in self.videos else MIME
 
     def aws(self, service, action, *args):
         # Discard ambient credentials, endpoint overrides and profile settings.
@@ -76,28 +84,28 @@ class Amazon:
         self.aws("s3api", "head-bucket", "--bucket", BUCKET, *self.owner)
 
     def exists(self, sha, size=None):
-        head = self.aws("s3api", "head-object", "--bucket", BUCKET, "--key", review.key(sha),
+        head = self.aws("s3api", "head-object", "--bucket", BUCKET, "--key", self.key(sha),
                         "--checksum-mode", "ENABLED", *self.owner)
         if head is None:
             return False
         if (head.get("ChecksumSHA256") != checksum(sha)
                 or (size is not None and head.get("ContentLength") != size)
-                or head.get("ContentType") != MIME or head.get("CacheControl") != CACHE):
+                or head.get("ContentType") != self.mime(sha) or head.get("CacheControl") != CACHE):
             raise ValueError("Existing S3 object conflicts with the plan. No overwrite allowed")
         return True
 
     def put(self, sha, path):
-        self.aws("s3api", "put-object", "--bucket", BUCKET, "--key", review.key(sha),
+        self.aws("s3api", "put-object", "--bucket", BUCKET, "--key", self.key(sha),
                  "--body", str(path), "--if-none-match", "*", "--checksum-sha256", checksum(sha),
-                 "--content-type", MIME, "--cache-control", CACHE, *self.owner)
+                 "--content-type", self.mime(sha), "--cache-control", CACHE, *self.owner)
 
     def verify(self, sha, size):
-        url = review.CDN + "/" + review.key(sha)
+        url = review.CDN + "/" + self.key(sha)
         try:
             with urllib.request.build_opener(NoRedirect()).open(url, timeout=30) as response:
                 data = response.read(size + 1)
                 if (response.status != 200 or response.geturl() != url or
-                        response.headers.get_content_type() != MIME or len(data) != size or
+                        response.headers.get_content_type() != self.mime(sha) or len(data) != size or
                         review.digest(data) != sha):
                     raise ValueError("CloudFront returned unexpected photo content")
         except (OSError, urllib.error.URLError) as exc:
@@ -165,10 +173,10 @@ def deliver(files, expected, amazon):
         return sha
 
     def first_upload(sha):
-        print("Testing delivery with one planned image before the remaining uploads.", flush=True)
+        print("Testing delivery with one planned file before the remaining uploads.", flush=True)
         amazon.put(sha, files[sha])
         verify(sha)
-        print("S3 accepted the image and CloudFront returned the exact bytes.", flush=True)
+        print("S3 accepted the file and CloudFront returned the exact bytes.", flush=True)
 
     # Check the smallest image first. A new release can fail fast, and a retry
     # must still prove a real write if this image was already present.
@@ -179,9 +187,20 @@ def deliver(files, expected, amazon):
         missing.append(sample)
     else:
         verify(sample)
-    remaining = [sha for sha in files if sha != sample]
-    pending = [sha for sha, found in zip(remaining, batches("Checked", remaining, inspect)) if not found]
+    # Test an actual MP4 before a large mixed upload. A bucket or CDN can
+    # allow the JPEG prefix while rejecting playback of a clip.
+    clips = [sha for sha in files if files[sha].suffix == ".mp4"]
     delivered = [sample]
+    if clips and sample not in clips:
+        trial = min(clips, key=sizes.get)
+        if inspect(trial):
+            verify(trial)
+        else:
+            first_upload(trial)
+            missing.append(trial)
+        delivered.append(trial)
+    remaining = [sha for sha in files if sha not in delivered]
+    pending = [sha for sha, found in zip(remaining, batches("Checked", remaining, inspect)) if not found]
     if not missing and pending:
         first = pending.pop(0)
         first_upload(first)
@@ -202,14 +221,16 @@ def from_index(args):
     if client:
         client.check()
         if args.check_access:
-            sample = next(iter(saved["variants"].values()))["src"]
+            sample = next(iter(saved["variants"].values()))["thumb" if saved.get("videos") else "src"]
             present = client.exists(sample)
             state = "already present" if present else "not yet uploaded"
             print(f"Account and bucket confirmed. S3 checked a planned image ({state}). "
                   "Read-only check passed. The first live upload tests write access.")
             return
-    plan = ix.snapshot(lib.HERE / ix.BASE)
-    if saved["version"] != plan.version or set(saved["variants"]) != set(plan.sources):
+    if args.videos != saved.get("videos", False):
+        raise ValueError("Use the same --videos choice for the plan and upload")
+    plan = ix.snapshot(lib.HERE / ix.BASE, videos=args.videos)
+    if saved["version"] != plan.version or set(saved["variants"]) != (set(plan.sources) | set(plan.clips)):
         raise ValueError("The visible set changed. Run index_photos.py again")
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
@@ -217,21 +238,26 @@ def from_index(args):
         if about != saved.get("about", []):
             raise ValueError("About us changed. Run index_photos.py again")
         variants = ix.measure(plan, work)
+        if args.videos:
+            from scripts import web_videos
+            variants.update(web_videos.measure(plan, work))
         if variants != saved["variants"]:
             raise ValueError("The image sizes changed. Repeat the full dry run")
-        files = {p.stem:p for p in work.glob("*.jpg")}
+        files = {p.stem:p for p in work.iterdir() if p.suffix in (".jpg",".mp4")}
         if not args.upload:
             index_gallery.layout(plan, variants)
             plan.check()
             print("Offline dry run. No AWS or CloudFront requests.")
             return
-        index_gallery.publish(plan, variants, files, client, about)
+        index_gallery.publish(plan, variants, files, client, about, routes=args.routes)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("approval", type=Path, nargs="?")
     parser.add_argument("--index", action="store_true", help="Use the last full index.html photo plan")
+    parser.add_argument("--routes", action="store_true", help="Prepare public album tracks after verification")
+    parser.add_argument("--videos", action="store_true", help="Include the clips from the reviewed index plan")
     parser.add_argument("--root", type=Path, default=lib.DEFAULT)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--upload", action="store_true", help="Make the reviewed photos publicly accessible")
@@ -239,6 +265,10 @@ def main():
     parser.add_argument("--profile")
     parser.add_argument("--account-id")
     args = parser.parse_args()
+    if args.routes and not args.videos:
+        parser.error("--routes requires --videos")
+    if args.videos and not args.index:
+        parser.error("--videos requires --index")
     if args.check_access and not args.index:
         parser.error("--check-access requires --index")
     if args.index == bool(args.approval):

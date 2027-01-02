@@ -64,6 +64,8 @@ function buildTrip(values,points,items){
  // When the source route is known, another day's closer pass cannot win.
  const legs=new Map();
  function locate(m){
+  // Preserve a reviewed ambiguous pin after removing private timestamps.
+  if(m.at==null&&['Multiple passes','Off route','Unpinned'].includes(m.how))return {at:null,how:m.how};
   if(m.at!=null||m.routeIndex==null)return matchRouteMedia(m,points,stats.dist);
   if(!legs.has(m.routeIndex)){
    const start=points.findIndex(p=>p[4]===m.routeIndex);
@@ -85,7 +87,7 @@ function buildTrip(values,points,items){
 }
 function safeSource(v){
  if(typeof v!=='string'||!v)return '';
- if(/^https:\/\/d1sv1htalr3poi\.cloudfront\.net\/photos\/v1\/[a-f0-9]{64}\.jpg$/.test(v))return v;
+ if(/^https:\/\/d1sv1htalr3poi\.cloudfront\.net\/photos\/v1\/[a-f0-9]{64}\.(?:jpg|mp4)$/.test(v))return v;
  if(/^data:(?:image\/(?:jpeg|png|avif|webp|gif|heic|heif)|video\/(?:mp4|webm|quicktime));base64,/i.test(v))return v;
  if(/^[a-zA-Z0-9_\-.%/ ]+$/u.test(v)&&!v.startsWith('/')&&!v.includes('..'))return v;
  return ''
@@ -95,7 +97,7 @@ function photoText(m,i){
  return {caption,activityTitle,title:caption||String(m.title||activityTitle||'Photo '+(i+1))}
 }
 function fromFeed(raw){
- const media=(raw.media||[]).map((m,i)=>({...photoText(m,i),thumb:safeSource(m.thumb),poster:safeSource(m.poster),src:safeSource(m.src),routeIndex:Number.isInteger(m.routeIndex)?m.routeIndex:undefined,lat:m.lat,lon:m.lon,time:m.time,at:m.at,routeAt:m.routeAt,video:!!m.video||/\.(mp4|mov|webm)$/i.test(m.src)})).filter(m=>m.src);
+ const media=(raw.media||[]).map((m,i)=>({...photoText(m,i),thumb:safeSource(m.thumb),poster:safeSource(m.poster),src:safeSource(m.src),routeIndex:Number.isInteger(m.routeIndex)?m.routeIndex:undefined,lat:m.lat,lon:m.lon,time:m.time,at:m.at,routeAt:m.routeAt,how:m.how,video:!!m.video||/\.(mp4|mov|webm)$/i.test(m.src)})).filter(m=>m.src);
  const pts=normalize(raw.tracks||[raw.points||[]]);
  return buildTrip({id:String(raw.id||raw.title),title:String(raw.title||'Our trip'),date:String(raw.date||''),region:String(raw.region||''),lastDay:String(raw.lastDay||''),seasonal:!!raw.seasonal,season:String(raw.season||""),destination:String(raw.destination||'').trim(),tracksCount:raw.tracks?.length||1,kind:raw.kind,routeKinds:Array.isArray(raw.routeKinds)?raw.routeKinds:[],names:Array.isArray(raw.routeNames)?raw.routeNames.map(String):[],cover:safeSource(raw.cover)},pts,media)
 }

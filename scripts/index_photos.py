@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
 import os
 from pathlib import Path
@@ -21,6 +21,7 @@ from scripts import family_library as lib, photo_review as review, prepare_photo
 BASE = "data/development/"
 WORK = lib.HERE / "private/photo-plan"
 PHOTO = re.compile(r"data/development/media/([0-9a-f]{64})\.(?:jpg|png|webp|avif|gif)")
+VIDEO = re.compile(r"data/development/media/([0-9a-f]{64})\.mp4")
 ALBUM = re.compile(r"data/development/albums/([0-9a-f]{64})\.js")
 ABOUT = ("sydney", "cliffs", "lakeside")
 
@@ -67,6 +68,7 @@ class Snapshot:
     covers: set
     albums: list
     counts: Counter
+    clips: dict = field(default_factory=dict)
 
     def check(self):
         if time.time() * 1000 >= self.manifest["expires"]:
@@ -75,7 +77,7 @@ class Snapshot:
             raise ValueError("The local albums changed. Rerun to plan the new selection")
 
 
-def snapshot(site, album=None):
+def snapshot(site, album=None, *, videos=False):
     manifest, version = read_script(site / "library.js", "library")
     plan = Snapshot(site, manifest, version, {}, set(), [], Counter())
     plan.check()
@@ -88,7 +90,7 @@ def snapshot(site, album=None):
         primary = summary["parts"] or [entry]
         extras = [p for p in [*summary["stories"], summary.get("ride")] if p and p.get("id")]
         main_photos = set()
-        n = videos = routes = 0
+        n = clip_count = routes = 0
         for part in primary + extras:
             uid = part["id"]
             path = manifest["albums"][uid]
@@ -104,22 +106,28 @@ def snapshot(site, album=None):
                 routes += len(record["tracks"])
             local = set()
             for item in record["media"]:
-                if item.get("video"):
-                    videos += int(is_main)
-                    continue
+                clip = bool(item.get("video"))
+                if clip:
+                    clip_count += int(is_main)
+                    if not is_main or not videos:
+                        continue
                 src = item["src"]
-                match = PHOTO.fullmatch(src)
+                match = (VIDEO if clip else PHOTO).fullmatch(src)
                 i = item["routeIndex"]
                 if not match or type(i) is not int or not 0 <= i < len(record["tracks"]):
-                    raise ValueError("Invalid local photo or route reference")
+                    raise ValueError("Invalid local media or route reference")
                 path = site / src[len(BASE):]
-                if match[1] in plan.sources and path != plan.sources[match[1]]:
-                    raise ValueError("Conflicting paths for the same photo")
-                if match[1] not in plan.sources:
+                sources = plan.clips if clip else plan.sources
+                if match[1] in sources and path != sources[match[1]]:
+                    raise ValueError("Conflicting paths for the same file")
+                if match[1] not in sources:
                     if path.resolve() != path or not path.is_file() or lib.digest_file(path) != match[1]:
-                        raise ValueError("Missing or changed photo. Refresh this album before proceeding")
-                    plan.sources[match[1]] = path
+                        raise ValueError("Missing or changed photo or clip. Refresh this album before proceeding")
+                    sources[match[1]] = path
                     plan.counts["source_bytes"] += path.stat().st_size
+                if clip:
+                    plan.counts["video_gps"] += item.get("lat") is not None and item.get("lon") is not None
+                    continue
                 local.add(src)
                 if is_main:
                     n += 1
@@ -135,14 +143,14 @@ def snapshot(site, album=None):
                     raise ValueError("Album cover is not a photo in this album")
                 plan.covers.add(Path(part["cover"]).stem)
             plan.albums.append(uid)
-        if (n, videos, routes) != (summary["photos"], summary["videos"], summary["routes"]):
+        if (n, clip_count, routes) != (summary["photos"], summary["videos"], summary["routes"]):
             raise ValueError("Adventure totals disagree with the index")
         if entry.get("cover"):
             if entry["cover"] not in main_photos:
                 raise ValueError("Homepage cover outside its own adventure")
             plan.covers.add(Path(entry["cover"]).stem)
             plan.counts["card_covers"] += 1
-        plan.counts.update(adventures=1, photos=n, videos=videos, routes=routes)
+        plan.counts.update(adventures=1, photos=n, videos=clip_count, routes=routes)
     if not album and seen != set(manifest["albums"]):
         raise ValueError("Unreachable albums in the local index")
     plan.check()
@@ -178,11 +186,12 @@ def measure(plan, work=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--videos", action="store_true", help="Include gallery clips and JPEG previews")
     parser.add_argument("--album", help="Exact adventure title or ID. Default is every visible adventure.")
     parser.add_argument("--inventory", action="store_true", help="Check the selection without encoding images")
     args = parser.parse_args()
     os.umask(0o077)
-    plan = snapshot(lib.HERE / BASE, args.album)
+    plan = snapshot(lib.HERE / BASE, args.album, videos=args.videos)
     about = [] if args.album else about_photos(lib.HERE / "data/about")
     if about:
         print(f"About us · {len(about)} additional web photos")
@@ -190,19 +199,24 @@ def main():
     print(f"Offline index.html plan · {c['adventures']} adventures · {len(plan.albums)} albums and highlights · "
           f"{c['routes']:,} routes · {c['card_covers']} homepage covers")
     print(f"{c['photos']:,} photo placements · {len(plan.sources):,} distinct files · "
-          f"{c['story_placements']:,} extra story placements · {c['videos']:,} videos excluded")
+          f"{c['story_placements']:,} extra story placements · {c['videos']:,} videos {'included' if args.videos else 'excluded'}")
     print(f"{c['captions']:,} captions · {c['activity_titles']:,} with activity titles · "
           f"{c['gps']:,} with GPS · {c['times']:,} with capture times")
     print(f"{c['source_bytes']:,} source bytes · {len(plan.covers)} distinct covers at all levels", flush=True)
+    if args.videos:
+        print(f"{len(plan.clips):,} distinct clips · {c['video_gps']:,} video placements with GPS")
     if not args.inventory and plan.sources:
         variants = measure(plan)
+        if args.videos:
+            from scripts import web_videos
+            variants.update(web_videos.measure(plan))
         if not args.album:
             from scripts import index_gallery
             index_gallery.layout(plan, variants)
             plan.check()
             print("Checked the gallery order, captions, activity titles, and saved GPS coordinates.")
             lib.write(WORK / "renditions.json", review.encode(dict(version=plan.version,
-                      expires=plan.manifest["expires"], variants=variants, about=about)))
+                      expires=plan.manifest["expires"], variants=variants, about=about, videos=args.videos)))
     print("No network requests, uploads, or site changes.")
 
 

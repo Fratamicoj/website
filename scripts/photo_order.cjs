@@ -8,8 +8,8 @@ const fromFeed=new Function(code+'\nreturn fromFeed')();
 const lines=readline.createInterface({input:process.stdin,crlfDelay:Infinity});
 lines.on('line',line=>{
   const album=JSON.parse(line);
-  const photos=fromFeed(album).media.filter(m=>!m.video);
-  if(photos.length!==album.media.filter(m=>!m.video).length)throw Error('Invalid photo path');
-  process.stdout.write(JSON.stringify(photos.map(({src,caption,activityTitle,lat,lon})=>
-    ({src,caption,activityTitle,lat,lon})))+'\n')
+  const photos=fromFeed(album).media;
+  if(photos.length!==album.media.length)throw Error('Invalid photo path');
+  process.stdout.write(JSON.stringify(photos.map(({src,caption,activityTitle,lat,lon,video,routeIndex,at,how})=>
+    ({src,caption,activityTitle,lat,lon,...(video?{video:true}:{}),...(process.argv.includes('--routes')?{routeIndex,at,...(at==null&&lat!=null?{how}:{})}:{})})))+'\n')
 });

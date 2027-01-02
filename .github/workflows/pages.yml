@@ -28,11 +28,16 @@ jobs:
             /src/icons.js
             /src/backToTop.js
             /tests/test_public.cjs
+            /tests/test_photo_delivery.cjs
+            /tests/test_public_albums.cjs
+            /public-albums/*.json
           sparse-checkout-cone-mode: false
-      - name: Verify and stage only the prepared family homepage
+      - name: Verify the prepared site and stage only referenced albums
         run: |
-          node tests/test_public.cjs
+          node tests/test_public.cjs index.html --index-photos
+          node tests/test_photo_delivery.cjs index.html --videos
           mkdir public
+          node tests/test_public_albums.cjs --stage
           cp index.html public/
       - uses: actions/upload-pages-artifact@v4
         with:

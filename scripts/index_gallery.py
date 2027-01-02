@@ -10,24 +10,29 @@ from pathlib import Path
 from scripts import index_photos as ix, photo_review as review, family_library as lib
 
 
-def ordered_photos(plan):
+def ordered_photos(plan, *, routes=False):
     # A bounded temporary stream keeps the full library out of browser memory.
     ids = []
     with tempfile.TemporaryFile() as stream:
         for card in plan.manifest["feed"]:
-            for part in card["summary"]["parts"] or [card]:
+            parts = card["summary"]["parts"] or [card]
+            if routes:
+                extras = [*card["summary"]["stories"], card["summary"].get("ride")]
+                parts = [*parts, *(p for p in extras if p and p.get("id"))]
+            for part in parts:
                 path = plan.manifest["albums"][part["id"]]
                 record, _ = ix.read_script(plan.site / path[len(ix.BASE):], "album", Path(path).stem)
                 ids.append(part["id"])
                 if any("caption" not in m or "activityTitle" not in m
-                       for m in record["media"] if not m.get("video")):
+                       for m in record["media"] if plan.clips or not m.get("video")):
                     raise ValueError("Refresh the local albums to include captions and activity titles")
                 stream.write(review.encode(dict(tracks=record["tracks"], media=[
                     {k: m[k] for k in ("src","routeIndex","routeAt","time","lat","lon","at",
                                        "caption","activityTitle") if k in m}
-                    for m in record["media"] if not m.get("video")])) + b"\n")
+                    for m in record["media"] if plan.clips or not m.get("video")])) + b"\n")
         stream.seek(0)
-        output = subprocess.check_output(["node", str(Path(__file__).with_name("photo_order.cjs"))], stdin=stream)
+        output = subprocess.check_output(["node", str(Path(__file__).with_name("photo_order.cjs")),
+                                         *(["--routes"] if routes else [])], stdin=stream)
     rows = output.splitlines()
     if len(rows) != len(ids):
         raise ValueError("Incomplete gallery order")
@@ -50,13 +55,17 @@ def layout(plan, variants):
                 rows.append(picture)
         cover = variants[Path(card["cover"]).stem]["cover"]
         result.append(dict(title=card["title"], month=card["date"][:7], cover=cover, pictures=rows))
-    if sum(len(g["pictures"]) for g in result) != plan.counts["photos"]:
-        raise ValueError("Photo counts changed while preparing the galleries")
+    pictures = [m for group in result for m in group["pictures"]]
+    videos = sum(bool(m.get("video")) for m in pictures)
+    if len(pictures) - videos != plan.counts["photos"] or videos != (plan.counts["videos"] if plan.clips else 0):
+        raise ValueError("Media counts changed while preparing the galleries")
     return result
 
 
 def validate_picture(item):
     fields = {"thumb", "src", "caption", "activityTitle"}
+    if isinstance(item, dict) and item.get("video") is True:
+        fields.add("video")
     if not isinstance(item, dict) or set(item) not in (fields, fields | {"lat", "lon"}):
         raise ValueError("Unexpected gallery photo fields")
     for field in ("caption", "activityTitle"):
@@ -133,17 +142,27 @@ def embed(page, trips, pins, receipt_file):
         feed["about"] = record["about"]
     payload = review.encode(feed).decode()
     # A caption can contain markup, including a literal closing script tag.
+    from scripts.public_albums import attach
+    if 'id="tripFeed"' in page:
+        page = attach(page, record["checksum"], lib.HERE / "public-albums")
     return page.replace(marker, marker.replace("[]", payload.replace("<", r"\u003c")), 1)
 
 
-def publish(plan, variants, files, amazon, about=()):
+def publish(plan, variants, files, amazon, about=(), *, routes=False):
     from scripts.upload_photos import deliver
     galleries = layout(plan, variants)
     checks = {value for entry in variants.values() for value in entry.values()} | set(about)
     receipt(galleries, checks, about)
     plan.check()
+    if plan.clips:
+        amazon.videos = {variants[sha]["src"] for sha in plan.clips}
+        if {key for key, path in files.items() if path.suffix == ".mp4"} != amazon.videos:
+            raise ValueError("Staged video files do not match the selection")
     delivered = deliver(files, checks, amazon)
     record = receipt(galleries, set(delivered), about)
+    if routes:
+        from scripts.public_albums import export
+        export(plan, variants, delivered, record["checksum"], lib.HERE / "public-albums")
     # Only the local browser needs source lookups, including secondary story covers.
     private = dict(checksum=record["checksum"], images=variants)
     lib.write(plan.site / "photo-links.js", b"document.currentScript.photos=" + review.encode(private) + b";\n")

@@ -134,17 +134,36 @@ function showPhotoCollection(t){
  $('goMap').classList.remove('active');$('goTrips').classList.add('active');
  const panel=$('returnVisits'),group=fromGallery(t)?null:collectionFor(t),media=t.albumPhotos;
  const album={...t,cover:'',media};
+ const videos=media.filter(m=>m.video).length,photos=media.length-videos;
+ const filter=videos&&photos?`<div id="collectionFilter" role="radiogroup" aria-label="Show in gallery" aria-controls="collectionTiles">
+  <label><input type="radio" name="collectionType" value="photos"><span>${icon('photos')}Photos <small>${photos}</small></span></label>
+  <label><input type="radio" name="collectionType" value="videos"><span>${icon('play')}Videos <small>${videos}</small></span></label>
+  <label><input type="radio" name="collectionType" value="both" checked><span>${icon('All')}Both</span></label>
+ </div>`:'';
  panel.innerHTML=`<div class="tripHero"><img alt="" src="${esc(t.cover)}"><div class="heroCopy">
   <a class="visitsBack" href="${group?visitsHash(group):galleryHash()}">${icon('prev')}${group?esc(group.title):'All adventures'}</a>
   <div><div class="smallcaps">${esc([recurringLabel(t),t.region].filter(Boolean).join(' · '))}</div><h1 tabindex="-1">${esc(t.title)}</h1>
   <button class="btn line" id="openPhotoMap">${icon('map')}${t.visits?'View maps':'View map'}</button></div>
  </div></div>${t.featuredStory?cyclingStory(t.featuredStory,esc):''}${tripHighlights(t)}
- <section class="collectionPhotos"><h2>Trip <i>photos</i></h2><div class="photoTiles">
- ${media.map((m,i)=>`<button class="foto" data-image="${i}" aria-label="Open photo ${i+1} · ${esc(m.title)}">${visual(m)}<span class="albumLabel">${esc(m.title)} ${icon('expand')}</span></button>`).join('')}
+ <section class="collectionPhotos"><div class="row collectionTitle"><h2>Trip <i>${filter?'gallery':videos?'videos':'photos'}</i></h2>${filter}</div><div id="collectionTiles" class="photoTiles">
+ ${media.map((m,i)=>`<button class="foto" data-image="${i}" aria-label="Open ${m.video?'video':'photo'} ${i+1} · ${esc(m.title)}">${visual(m)}${m.video?'<span class="videoBadge">'+icon('play')+'</span>':''}<span class="albumLabel">${esc(m.title)} ${m.video?'':icon('expand')}</span></button>`).join('')}
  </div></section>`;
  panel.hidden=false;
  $('openPhotoMap').onclick=()=>openPhotoMap(t);
- panel.querySelectorAll('[data-image]').forEach(b=>b.onclick=()=>photo(album,+b.dataset.image));
+ const tiles=panel.querySelectorAll('[data-image]');
+ function selectMedia(type){
+  const visible=[];
+  for(const tile of tiles){
+   const item=media[+tile.dataset.image];
+   tile.hidden=type!=='both'&&(type==='videos')!==!!item.video;
+   if(tile.hidden)continue;
+   const index=visible.length;
+   visible.push(item);
+   tile.onclick=()=>photo(album,index,visible)
+  }
+ }
+ if(filter)$('collectionFilter').onchange=e=>selectMedia(e.target.value);
+ selectMedia('both');
  panel.querySelector('h1').focus({preventScroll:true});
  document.title=t.title+' · Fratamico Adventures';
  window.scrollTo({top:0,behavior:'instant'})

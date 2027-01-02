@@ -3,8 +3,10 @@
 globalThis.journalReview=(()=>{
  const expires=/* DEADLINE */0;
  const check=()=>{if(Date.now()>=expires){if(globalThis.readLocalAlbum)location.reload();else location.replace('about:blank')}};
- check();setInterval(check,15000);addEventListener('pageshow',check);
- document.addEventListener('visibilitychange',check);
+ if(expires){
+  check();setInterval(check,15000);addEventListener('pageshow',check);
+  document.addEventListener('visibilitychange',check)
+ }
  const raw=JSON.parse($('tripFeed').textContent);
  const all=data.map((t,i)=>Object.assign(t,{summary:raw[i].summary}));
  const place=t=>t.summary.section==='place';

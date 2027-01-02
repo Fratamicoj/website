@@ -21,9 +21,9 @@ For the combined temporary preview, run `./Adventures.command`. For the East Afr
 
 Use macOS, Python 3.9+, Node 18+, and Xcode command line tools. Edit the templates under `src/`. The importer lives in `scripts/`, grouping logic in `processing/`, and shared rules in `data/`.
 
-1. Review the private preview and run the checks below. For a maps-only page, run `/usr/bin/python3 -B scripts/build_site.py --originals-only`. **This omits photos.** To keep or release galleries, use [the verified photo build](scripts/PHOTO_RELEASE.md) instead.
-2. Check the generated `index.html` in an empty directory, inspect the exact Git diff, stage only the intended files, and commit. Keep `private/`, `pics/`, personal exports, and local media out of Git.
-3. Push the reviewed commit to `main`. Check [Pages](https://github.com/Fratamicoj/website/actions/workflows/pages.yml) and compare [the live homepage](https://fratamicoadventures.com/) with the new file. The workflow deploys only `index.html`.
+1. Review the private preview and run the checks below. Use the [photo and video release](scripts/PHOTO_RELEASE.md) for new galleries. For layout changes with the same media, run `/usr/bin/python3 -B scripts/build_site.py --index-photos` with the verified receipt. Pages rejects a maps-only build.
+2. Check `index.html` and `public-albums/` together over HTTP, inspect the exact Git diff, stage only the intended files, and commit. Keep `private/`, `pics/`, personal exports, and local media out of Git.
+3. Push the reviewed commit to `main`. Check [Pages](https://github.com/Fratamicoj/website/actions/workflows/pages.yml) and compare [the live homepage](https://fratamicoadventures.com/) with the new file. The workflow deploys `index.html` and the referenced route JSON in `public-albums/`.
 
 ## Verification
 

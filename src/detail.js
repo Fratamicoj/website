@@ -372,7 +372,7 @@ pan(routePanel,()=>true,(dx,dy)=>{
 });
 function visual(m){
  const src=esc(m.thumb||m.src);
- return m.video?`<video preload="metadata" muted playsinline src="${src}#t=0.1"></video>`:`<img src="${src}" alt="${esc(m.title)}" loading="lazy">`
+ return m.video&&!m.thumb?`<video preload="metadata" muted playsinline src="${src}#t=0.1"></video>`:`<img src="${src}" alt="${esc(m.title)}" loading="lazy">`
 }
 function album(){
  const t=trip,byRoute=filterPhotos&&selected>=0;
@@ -531,8 +531,8 @@ function showVisits(group){
  const cards=group.returns.map(t=>{
   const href=adventureHash(t.id);
   const s=t.summary;
-  const photos=s?.photos??t.albumPhotos?.length??t.media.filter(m=>!m.video).length;
-  const videos=s?.videos??t.media.filter(m=>m.video).length;
+  const photos=s?.photos??(t.albumPhotos||t.media).filter(m=>!m.video).length;
+  const videos=s?.videos??(t.albumPhotos||t.media).filter(m=>m.video).length;
   const info=[t.region,!t.placeOnly&&human(s?.routes??t.tracksCount,'route'),photos&&human(photos,'photo'),videos&&human(videos,'video')].filter(Boolean).join(' · ');
   return `<a class="visitLink" href="${esc(href)}">
     <div class="visitArt"><img alt="" loading="lazy" src="${esc(heroSrc(t))}">${!t.cover&&!t.placeOnly?silhouette(groupTrip(t)):''}<span>${icon('next')}</span></div>

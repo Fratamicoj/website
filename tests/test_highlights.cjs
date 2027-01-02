@@ -78,6 +78,18 @@ api.showPhotoCollection({...africa,albumPhotos:[photo]});
 const gallery=$('returnVisits').innerHTML;
 assert.ok(gallery.includes(video)&&gallery.indexOf(video)<gallery.indexOf('class="collectionPhotos"'));
 assert.match(gallery,/Open photo 1 · The trail/);
+const tiles=[{dataset:{image:'0'}},{dataset:{image:'1'}}];
+const panel=$('returnVisits'), original=panel.querySelectorAll;
+panel.querySelectorAll=()=>tiles;
+api.showPhotoCollection({...africa,albumPhotos:[photo,{title:'A clip',video:true}]});
+assert.match(panel.innerHTML,/Open video 2 · A clip/);
+assert.match(panel.innerHTML,/class="videoBadge"/);
+assert.match(panel.innerHTML,/value="both" checked/);
+for(const [value,hidden] of [['videos',[true,false]],['photos',[false,true]],['both',[false,false]]]){
+ $('collectionFilter').onchange({target:{value}});
+ assert.deepEqual(tiles.map(tile=>tile.hidden),hidden)
+}
+panel.querySelectorAll=original;
 assert.match(page,/<div id="albumHighlights"><\/div>\s*<div class="row sectionTop albumTop">/);
 assert.ok(page.includes("$('albumHighlights').innerHTML=tripHighlights(t)"));
 api.showPlaceMap({...africa,pin:africa.pin||[0,0]});

@@ -42,24 +42,24 @@
 #browseAll:hover{text-decoration:underline}
 .albumTop{margin-top:clamp(38px,4vw,85px);flex-wrap:wrap}
 .albumTitle{flex-wrap:wrap;gap:8px 20px}
-#mediaFilter{display:flex;gap:2px;padding:4px;border-radius:99px;background:#e8ece4;box-shadow:inset 0 0 0 1px #173c3712}
-#mediaFilter label{position:relative;flex:auto;cursor:pointer}
-#mediaFilter input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-#mediaFilter span{display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:0 18px;border-radius:99px;color:#38564b;font-size:.92rem;font-weight:600;transition:background .2s,color .2s,box-shadow .2s}
-#mediaFilter small{font-size:.84em;font-weight:500;font-variant-numeric:tabular-nums;opacity:.85}
+:is(#mediaFilter,#collectionFilter){display:flex;gap:2px;padding:4px;border-radius:99px;background:#e8ece4;box-shadow:inset 0 0 0 1px #173c3712}
+:is(#mediaFilter,#collectionFilter) label{position:relative;flex:auto;cursor:pointer}
+:is(#mediaFilter,#collectionFilter) input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+:is(#mediaFilter,#collectionFilter) span{display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:0 18px;border-radius:99px;color:#38564b;font-size:.92rem;font-weight:600;transition:background .2s,color .2s,box-shadow .2s}
+:is(#mediaFilter,#collectionFilter) small{font-size:.84em;font-weight:500;font-variant-numeric:tabular-nums;opacity:.85}
 #showVideos+span .ic{width:1.12em;height:1.12em}
-@media(hover:hover){#mediaFilter label:hover span{background:#ffffff9c}}
-#mediaFilter input:checked+span{background:var(--green);color:var(--ivory);box-shadow:0 2px 5px #122d2629}
-#mediaFilter input:focus-visible+span{outline:3px solid #d98221;outline-offset:2px}
-#mediaFilter:not([hidden])+#albumTotal{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
-@media(forced-colors:active){#mediaFilter input:checked+span{outline:2px solid Highlight;outline-offset:-3px}}
-@media(min-width:741px) and (max-width:840px){#mediaFilter span{padding:0 11px}}
+@media(hover:hover){:is(#mediaFilter,#collectionFilter) label:hover span{background:#ffffff9c}}
+:is(#mediaFilter,#collectionFilter) input:checked+span{background:var(--green);color:var(--ivory);box-shadow:0 2px 5px #122d2629}
+:is(#mediaFilter,#collectionFilter) input:focus-visible+span{outline:3px solid #d98221;outline-offset:2px}
+:is(#mediaFilter,#collectionFilter):not([hidden])+#albumTotal{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+@media(forced-colors:active){:is(#mediaFilter,#collectionFilter) input:checked+span{outline:2px solid Highlight;outline-offset:-3px}}
+@media(min-width:741px) and (max-width:840px){:is(#mediaFilter,#collectionFilter) span{padding:0 11px}}
 @media(max-width:740px){
  .albumTitle:has(#allPics:not([hidden])){flex:1}
- #mediaFilter{width:100%}
- #mediaFilter span{gap:5px;min-height:44px;padding:0 6px;font-size:.875rem}
+ :is(#mediaFilter,#collectionFilter){width:100%}
+ :is(#mediaFilter,#collectionFilter) span{gap:5px;min-height:44px;padding:0 6px;font-size:.875rem}
 }
-@media(max-width:365px){#mediaFilter .ic{display:none}}
+@media(max-width:365px){:is(#mediaFilter,#collectionFilter) .ic{display:none}}
 #album{gap:clamp(11px,1.25vw,24px)}
 #album .foto{border-radius:9px}
 .videoBadge{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:clamp(30px,2.8vw,42px);aspect-ratio:1;border-radius:50%;background:#0b211bbb;backdrop-filter:blur(6px);box-shadow:inset 0 0 0 1px #ffffff66;z-index:1}
@@ -252,7 +252,8 @@ footer .row{width:100%;justify-content:space-between}
  .tripHighlights h3{font-size:1.7rem;margin:0 0 6px}
 }
 .collectionPhotos{padding:clamp(32px,5vw,90px) var(--pad)}
-.collectionPhotos h2{margin:0 0 .75em}
+.collectionTitle{gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.collectionTitle h2{margin:0}
 .photoTiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:clamp(10px,1.25vw,24px)}
 .photoTiles .foto{aspect-ratio:4/3;border-radius:9px;overflow:hidden}
 .photoTiles .foto img{width:100%;height:100%;object-fit:cover}

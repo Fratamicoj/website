@@ -456,7 +456,8 @@ async function checkHostedImages(){
   const feed={base:'https://d1sv1htalr3poi.cloudfront.net/photos/v1/',about:[key(4),key(5),key(6)],cards:{
     [card.id]:{cover:key(1),pictures:[
       {thumb:key(2),src:key(3),caption:'The pier',activityTitle:'Coastal ride',lat:0,lon:3},
-      {thumb:key(2),src:key(3),caption:'',activityTitle:'A day at sea'}]}
+      {thumb:key(2),src:key(3),caption:'',activityTitle:'A day at sea'},
+      {thumb:key(7),src:key(8),caption:'The waves',activityTitle:'A day at sea',video:true}]}
   }};
   const panel={aboutPhotos:{hidden:true,children:[{},{},{}]},aboutPic:{hidden:true},
     about:{showModal(){this.open=true}},photoFeed:{textContent:JSON.stringify(feed)}};
@@ -475,10 +476,13 @@ async function checkHostedImages(){
   api.showAbout();
   assert.ok(!panel.aboutPhotos.hidden&&panel.aboutPic.hidden);
   assert.equal(card.cover,url(1));
-  assert.equal(card.albumPhotos.length,2);
+  assert.equal(card.albumPhotos.length,3);
+  assert.equal(card.albumPhotos[2].src,url(8).replace('.jpg','.mp4'));
+  assert.equal(card.albumPhotos[2].thumb,url(7));
+  assert.equal(card.albumPhotos[2].video,true);
   assert.equal(card.albumPhotos[0].src,url(3));
   assert.equal(card.albumPhotos[0].thumb,url(2));
-  assert.deepEqual(card.albumPhotos.map(m=>m.title),['The pier','A day at sea']);
+  assert.deepEqual(card.albumPhotos.map(m=>m.title),['The pier','A day at sea','The waves']);
   assert.equal(card.albumPhotos[0].activityTitle,'Coastal ride');
   assert.equal(card.albumPhotos[0].lat,0);
   assert.equal(card.albumPhotos[1].lat,undefined);

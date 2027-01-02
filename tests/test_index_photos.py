@@ -134,3 +134,44 @@ class IndexPhotos(unittest.TestCase):
             images.snapshot(self.site)
         with self.assertRaisesRegex(ValueError, "changed"):
             plan.check()
+
+    def test_video_hashes_placement_and_verification(self):
+        from scripts import upload_photos as upload
+        with self.assertRaisesRegex(ValueError, "Invalid local media"):
+            images.snapshot(self.site, videos=True)
+        video = review.digest(b"source clip")
+        path = images.BASE+"media/"+video+".mp4"
+        local_site.store(self.site/path[len(images.BASE):], b"source clip")
+        old = self.manifest["albums"]["c0"]
+        album, _ = images.read_script(self.site/old[len(images.BASE):],"album")
+        album["media"][-1].update(src=path, caption="The descent", activityTitle="Long ride",lat=0,lon=-12)
+        data = b"document.currentScript.album="+review.encode(album)+b";"
+        name = "albums/"+review.digest(data)+".js"
+        local_site.store(self.site/name,data)
+        self.manifest["albums"]["c0"] = images.BASE + name
+        self.write()
+        plan = images.snapshot(self.site,videos=True)
+        self.assertEqual(set(plan.clips), {video})
+        self.assertEqual(plan.counts["video_gps"],1)
+        variants = {self.sha:dict(src=self.sha,thumb=self.b,cover=self.sha),
+                    self.b:dict(src=self.b,thumb=self.b),
+                    video:dict(src=review.digest(b"web mp4"),thumb=review.digest(b"poster"))}
+        groups = gallery.layout(plan,variants)
+        clip, = [item for item in groups[0]["pictures"] if item.get("video")]
+        self.assertEqual(clip,dict(**variants[video],video=True,caption="The descent",
+                                   activityTitle="Long ride",lat=0,lon=-12))
+        with self.assertRaisesRegex(ValueError,"Missing verified"):
+            gallery.receipt(groups,{self.sha,self.b,clip["thumb"]})
+        with self.assertRaisesRegex(ValueError,"Unexpected gallery"):
+            gallery.validate_picture(dict(clip,video=1))
+        client = upload.Amazon("family","123456789012")
+        client.videos={clip["src"]}
+        self.assertTrue(client.key(clip["src"]).endswith(".mp4"))
+        self.assertTrue(client.key(clip["thumb"]).endswith(".jpg"))
+        with patch.object(client,"aws") as request:
+            client.put(clip["src"],self.site/"a.mp4")
+            self.assertIn("video/mp4",request.call_args.args)
+            self.assertIn("--if-none-match",request.call_args.args)
+        (self.site/path[len(images.BASE):]).write_bytes(b"different")
+        with self.assertRaisesRegex(ValueError,"changed"):
+            images.snapshot(self.site,videos=True)

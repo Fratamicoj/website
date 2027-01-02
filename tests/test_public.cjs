@@ -134,7 +134,8 @@ if(!Array.isArray(images)){
     assert.ok(album.pictures.length);
     for(const m of album.pictures){
       const located='lat' in m||'lon' in m;
-      assert.deepEqual(Object.keys(m).sort(),['activityTitle','caption','src','thumb',...(located?['lat','lon']:[])].sort());
+      if('video' in m)assert.equal(m.video,true);
+      assert.deepEqual(Object.keys(m).sort(),['activityTitle','caption','src','thumb',...(m.video?['video']:[]),...(located?['lat','lon']:[])].sort());
       for(const sha of [m.thumb,m.src])assert.match(sha,hex);
       for(const text of [m.caption,m.activityTitle]){
         assert.equal(typeof text,'string');
