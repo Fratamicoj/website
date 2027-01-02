@@ -1213,7 +1213,7 @@ nav .brand i{color:#fcedd3}
 }
 
 /* Editorial notes belong with the single, chronological adventure gallery. */
-.editorialIntro{max-width:calc(76ch + var(--pad) + var(--pad));margin:2rem 0 0;padding:0 var(--pad);text-align:left;font-size:clamp(1.05rem,1.4vw,1.22rem);line-height:1.7}
+.editorialIntro{max-width:calc(76ch + var(--pad) + var(--pad));margin:2rem 0 0;padding:0 var(--pad);text-align:left;font:italic clamp(1.3rem,1.8vw,1.65rem)/1.4 Instrument,serif;text-wrap:pretty}
 .editorialIntro[hidden]{display:none}
 .yearSection{min-width:0}
 .yearReviewWrap:not(:only-child){margin:0 0 clamp(16px,2.4vw,30px)}
@@ -2629,12 +2629,14 @@ function editorialData(){
 function editorialMatch(row,t){
  if(!t||t.demo||t.temporary)return false;
  if(![row.title,...(row.aliases||[])].includes(t.title))return false;
+ if(row.scope==='collection'||t.returns)return row.scope==='collection'&&!!t.returns;
  if(row.scope==='overview')return t.section==='place'||t.summary?.section==='place'||!!t.visits;
  const month=t.date?.slice(0,7);
  return row.month?row.month===month:row.year?String(row.year)===month?.slice(0,4):false
 }
 function editorialIntro(t){
- return (editorialData().trips||[]).find(row=>editorialMatch(row,t))?.intro||''
+ const row=(editorialData().trips||[]).find(row=>editorialMatch(row,t));
+ return row?.summary||row?.intro||''
 }
 function editorialIntroBlock(t){
  const intro=editorialIntro(t);
@@ -3712,7 +3714,7 @@ function showVisits(group){
  panel.innerHTML=`<div class="tripHero"><img alt="" src="${esc(heroSrc(group))}"><div class="heroCopy">
   <a class="visitsBack" href="${fromGallery(group)?galleryHash():'#home'}">${icon('prev')} ${fromGallery(group)?'All adventures':'World map'}</a>
   <div><div class="smallcaps">${esc([group.region,returnInfo(group)].filter(Boolean).join(' · '))}</div><h1 tabindex="-1">${esc(group.title)}</h1></div>
-  </div></div><div class="visitGrid">${cards}</div>`;
+  </div></div>${typeof editorialIntroBlock==='function'?editorialIntroBlock(group):''}<div class="visitGrid">${cards}</div>`;
  panel.hidden=false;
  document.title=group.title+' · Fratamico Adventures';
  window.scrollTo({top:0,behavior:'instant'});

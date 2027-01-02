@@ -64,9 +64,18 @@ const sources=new Set(metadata.sources.map(s=>s.id));
 const tripKeys=new Set();
 for(const t of metadata.trips){
  assert.ok(sources.has(t.source),t.title);
- assert.equal([Boolean(t.month),Boolean(t.year),t.scope==='overview'].filter(Boolean).length,1,t.title);
+ assert.equal([Boolean(t.month),Boolean(t.year),['overview','collection'].includes(t.scope)].filter(Boolean).length,1,t.title);
  const key=[t.title,t.month||t.year||t.scope].join('/');
  assert.ok(!tripKeys.has(key),key);tripKeys.add(key);
+}
+const {feed:albums}=JSON.parse(fs.readFileSync(path.join(root,'public-albums/index.json'),'utf8'));
+const groups=[...new Set(albums.map(t=>t.destination).filter(Boolean))]
+ .map(title=>({title,returns:albums.filter(t=>t.destination===title)})).filter(g=>g.returns.length>1);
+for(const t of [...albums,...groups]){
+ const matches=metadata.trips.filter(row=>context.editorialMatch(row,t));
+ assert.equal(matches.length,1,t.title+' '+(t.date||'collection'));
+ assert.ok(matches[0].summary?.trim(),t.title);
+ assert.equal(context.editorialIntro(t),matches[0].summary);
 }
 for(const year of metadata.years){
  assert.ok(sources.has(year.source),String(year.year));

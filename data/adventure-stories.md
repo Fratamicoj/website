@@ -2,6 +2,10 @@
 
 This is the human-readable companion to [editorial-stories.json](editorial-stories.json). It contains adapted, not verbatim, accounts. Contact details, private mailbox links, unrelated professional, medical, and family information, and original attachments are omitted. Distances are as reported in the letters; GPS totals are separate.
 
+## One sentence per adventure
+
+The website displays the `summary` in [editorial-stories.json](editorial-stories.json). The longer letter adaptations below remain in `intro`. New summaries also draw on the family’s route titles, distances, and trip notes. Match each visit by title and start month. Use `scope: overview` for a seasonal destination and `scope: collection` for a page listing repeat trips. Keep individual seasons and routes inside their existing adventure.
+
 ## How the introductions match the site
 
 The canonical adventure title, known starting month (or year if a month is unavailable), and any exact former title distinguish individual visits. A recurring overview is explicitly marked. Only exact matches should be attached to albums; do not create new activities, routes, dots, or media. Year-in-review events without a matching adventure remain narrative, with no invented link.

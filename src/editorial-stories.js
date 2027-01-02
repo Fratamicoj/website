@@ -5,12 +5,14 @@ function editorialData(){
 function editorialMatch(row,t){
  if(!t||t.demo||t.temporary)return false;
  if(![row.title,...(row.aliases||[])].includes(t.title))return false;
+ if(row.scope==='collection'||t.returns)return row.scope==='collection'&&!!t.returns;
  if(row.scope==='overview')return t.section==='place'||t.summary?.section==='place'||!!t.visits;
  const month=t.date?.slice(0,7);
  return row.month?row.month===month:row.year?String(row.year)===month?.slice(0,4):false
 }
 function editorialIntro(t){
- return (editorialData().trips||[]).find(row=>editorialMatch(row,t))?.intro||''
+ const row=(editorialData().trips||[]).find(row=>editorialMatch(row,t));
+ return row?.summary||row?.intro||''
 }
 function editorialIntroBlock(t){
  const intro=editorialIntro(t);

@@ -549,7 +549,7 @@ function showVisits(group){
  panel.innerHTML=`<div class="tripHero"><img alt="" src="${esc(heroSrc(group))}"><div class="heroCopy">
   <a class="visitsBack" href="${fromGallery(group)?galleryHash():'#home'}">${icon('prev')} ${fromGallery(group)?'All adventures':'World map'}</a>
   <div><div class="smallcaps">${esc([group.region,returnInfo(group)].filter(Boolean).join(' · '))}</div><h1 tabindex="-1">${esc(group.title)}</h1></div>
-  </div></div><div class="visitGrid">${cards}</div>`;
+  </div></div>${typeof editorialIntroBlock==='function'?editorialIntroBlock(group):''}<div class="visitGrid">${cards}</div>`;
  panel.hidden=false;
  document.title=group.title+' · Fratamico Adventures';
  window.scrollTo({top:0,behavior:'instant'});

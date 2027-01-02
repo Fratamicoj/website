@@ -84,6 +84,10 @@
       "subject": "Fratamico 2013 Christmas Letter",
       "sent": "Dec 28, 2013 (Pacific)",
       "format": "Fratamico 2013 Christmas.pdf"
+    },
+    {
+      "id": "journal",
+      "format": "Family route titles, recorded distances, and adventure notes"
     }
   ],
   "trips": [
@@ -94,7 +98,8 @@
         "Canary Islands"
       ],
       "intro": "We took our tandem to the Canary Islands in April. The cycling was wonderful, although the weather occasionally turned it into what we call “type 2 fun.”",
-      "source": "letter-2026"
+      "source": "letter-2026",
+      "summary": "We took our tandem to the Canary Islands, where the weather made a few of our rides what we call “type 2 fun.”"
     },
     {
       "title": "Cycling Central Europe",
@@ -103,7 +108,8 @@
         "Central Europe"
       ],
       "intro": "We planned to cycle along the Rhine, but low river levels sent us to the Danube instead. A change of rivers made for quite a different September tandem adventure.",
-      "source": "letter-2026"
+      "source": "letter-2026",
+      "summary": "Low water on the Rhine sent us and our tandem to the Danube instead."
     },
     {
       "title": "Cycling the Ohio to Erie Trail",
@@ -112,7 +118,8 @@
         "Ohio to Lake Erie"
       ],
       "intro": "Six tandem couples, including us, crossed Ohio on the Ohio to Erie Trail in September and October.",
-      "source": "letter-2026"
+      "source": "letter-2026",
+      "summary": "We joined five other tandem couples to pedal across Ohio from Cincinnati to Lake Erie."
     },
     {
       "title": "Cycling Across America",
@@ -121,13 +128,15 @@
         "Across America"
       ],
       "intro": "John fulfilled a long-held dream by riding 3,800 miles from Yorktown, Virginia, to San Francisco for a multiple sclerosis charity event. He discovered the country at bicycle speed, through local cafés, diners, and churches, and took part in service projects for people living with MS. Family and friends met him along the way in six states.",
-      "source": "letter-2026"
+      "source": "letter-2026",
+      "summary": "John rode 3,800 miles from Yorktown, Virginia, to San Francisco to raise money for people living with multiple sclerosis."
     },
     {
       "title": "Mammoth Lakes",
       "scope": "overview",
       "intro": "We joined Mammoth Mountain’s host program in 2025 to meet other active, sociable people and spend even more time on the slopes. In 2026, we also became volunteer naturalists with the U.S. Forest Service, leading snowshoe tours about the area’s trees, volcanic geology, and mining history.",
-      "source": "letter-2026"
+      "source": "letter-2026",
+      "summary": "We spend winters hosting skiers and leading snowshoe walks for the Forest Service, then trade our skis for hiking boots when the trails clear."
     },
     {
       "title": "Hiking the Tour du Mont Blanc",
@@ -136,13 +145,15 @@
         "Tour du Mont Blanc"
       ],
       "intro": "In 2024, we hiked parts of the Tour du Mont Blanc, the trail that circles the Mont Blanc massif.",
-      "source": "letter-2024"
+      "source": "letter-2024",
+      "summary": "We hiked sections of the trail around Mont Blanc, walking into Chamonix from the Col des Montets on our last day."
     },
     {
       "title": "East Africa",
       "month": "2024-05",
       "intro": "Susan enjoyed a trip to Rwanda and Kenya with Lauren in 2024.",
-      "source": "letter-2024"
+      "source": "letter-2024",
+      "summary": "Susan and Lauren went looking for gorillas in Rwanda and walked with a ranger in Kenya."
     },
     {
       "title": "Cycling Corsica",
@@ -151,13 +162,15 @@
         "Corsica"
       ],
       "intro": "We cycled in Corsica during our 2024 Mediterranean adventure, which also took us to the French Riviera.",
-      "source": "letter-2024"
+      "source": "letter-2024",
+      "summary": "On our 2024 return to Corsica, we pedaled over Cap Corse and followed winding roads into the island’s interior."
     },
     {
       "title": "The French Riviera",
       "month": "2024-07",
       "intro": "We explored the French Riviera and visited Corsica on our Mediterranean adventure in 2024.",
-      "source": "letter-2024"
+      "source": "letter-2024",
+      "summary": "We went from strolling the gardens of the Riviera to watching the final stage of the 2024 Tour de France."
     },
     {
       "title": "Cycling Prince Edward Island",
@@ -166,7 +179,8 @@
         "Prince Edward Island"
       ],
       "intro": "We explored Prince Edward Island by bicycle. Traveling at bicycle speed is just right for us: slow enough to appreciate the countryside and meet people along the way.",
-      "source": "letter-2023"
+      "source": "letter-2023",
+      "summary": "We set out from Charlottetown by bike, slow enough to meet people along the way and take in the countryside."
     },
     {
       "title": "Cycling the California Coast",
@@ -175,7 +189,8 @@
         "California coast"
       ],
       "intro": "We rode from San Francisco to San Diego in the early fall, rediscovering the beauty of the California coast.",
-      "source": "letter-2023"
+      "source": "letter-2023",
+      "summary": "We followed the California coast by bike all the way from San Francisco to San Diego."
     },
     {
       "title": "Cycling Australia & Tasmania",
@@ -184,7 +199,8 @@
         "Australia & Tasmania"
       ],
       "intro": "After climbing the Sydney Harbour Bridge on a windy day, we spent most of our Australian cycling trip in Tasmania. The rural roads were excellent, but the tandem was almost always climbing or descending. We spotted kangaroos, wallabies, Tasmanian devils, echidnas, and platypuses.",
-      "source": "letter-2022"
+      "source": "letter-2022",
+      "summary": "Our tandem seemed to be either climbing or descending in Tasmania, with the occasional echidna to distract us."
     },
     {
       "title": "Cycling Morocco",
@@ -193,7 +209,8 @@
         "Morocco"
       ],
       "intro": "We explored the medina in Fez before cycling through southern Morocco. Children came out to high-five us, and some rode alongside us. We stayed in traditional riads and camps, including one we reached by camel.",
-      "source": "letter-2022"
+      "source": "letter-2022",
+      "summary": "Children came out to high-five us as we cycled through southern Morocco, and a few rode along with us."
     },
     {
       "title": "Cycling Along the Mississippi",
@@ -202,7 +219,8 @@
         "Down the Mississippi"
       ],
       "intro": "We traveled from Memphis toward New Orleans on a riverboat chartered for cyclists. Each day, we rode through the countryside, visited historic sites, and caught up with the boat farther downriver. A jazz concert at Preservation Hall capped our trip in New Orleans.",
-      "source": "letter-2022"
+      "source": "letter-2022",
+      "summary": "Each morning we left our riverboat by bicycle and spent the day catching up with it farther down the Mississippi."
     },
     {
       "title": "Hiking Utah in Winter",
@@ -211,7 +229,8 @@
         "Utah in winter"
       ],
       "intro": "We visited Utah’s five national parks in the off-season and enjoyed quieter trails. In Zion, we rented waterproof bibs and canyoneering boots to hike the Virgin River through the Narrows.",
-      "source": "letter-2022"
+      "source": "letter-2022",
+      "summary": "We found quieter trails in Utah’s five national parks in winter and rented waterproof bibs to wade through the Narrows."
     },
     {
       "title": "Cycling the Adriatic Coast",
@@ -220,7 +239,8 @@
         "The Adriatic coast"
       ],
       "intro": "We explored Croatia and Montenegro by bicycle from a ship chartered for cyclists. The climbs rewarded us with views of clear blue water. After three days docked in Venice, we visited Padua and continued south along Italy’s Adriatic coast toward Puglia.",
-      "source": "letter-2021"
+      "source": "letter-2021",
+      "summary": "Our ship took us from port to port in Croatia and Montenegro, and our bikes took us up the hills overlooking the Adriatic."
     },
     {
       "title": "Cycling from Pittsburgh to the Potomac",
@@ -229,7 +249,8 @@
         "Pittsburgh to the Atlantic"
       ],
       "intro": "We checked another ride off our bucket list: Pittsburgh to Washington, D.C., via the Great Allegheny Passage and C&O Canal towpath. With changes of clothes in our panniers, we stayed in bed-and-breakfasts and discovered the route’s railway and canal history.",
-      "source": "letter-2021"
+      "source": "letter-2021",
+      "summary": "We packed a change of clothes in our panniers and rode the Great Allegheny Passage and the C&O Canal towpath to Washington."
     },
     {
       "title": "Hiking Hawaiʻi",
@@ -238,7 +259,8 @@
         "Hawaiʻi"
       ],
       "intro": "We spent two weeks hiking the Big Island, Oʻahu, and Kauaʻi. The varied landscapes of Hawaiʻi Volcanoes National Park and our hike along the Nā Pali Coast were highlights.",
-      "source": "letter-2021"
+      "source": "letter-2021",
+      "summary": "In two weeks we hiked on three islands, from the volcanic landscape of the Big Island to the Nā Pali Coast of Kauaʻi."
     },
     {
       "title": "Cycling Southern Arizona",
@@ -247,13 +269,15 @@
         "Southern Arizona"
       ],
       "intro": "After a winter of pandemic restrictions, we started making up for lost time with a March cycling tour around Tucson.",
-      "source": "letter-2021"
+      "source": "letter-2021",
+      "summary": "After a winter of staying close to home, we got back on the bikes in Tucson and climbed Picacho Peak on foot."
     },
     {
       "title": "City to Shore",
       "year": 2021,
       "intro": "We kicked off our fall cycling adventures in New Jersey with the two-day Bike MS City to Shore fundraiser, riding with family and our cycling team.",
-      "source": "letter-2021"
+      "source": "letter-2021",
+      "summary": "We rode with family and teammates from Cherry Hill to Ocean City and back for Bike MS."
     },
     {
       "title": "Hiking the Southwest",
@@ -262,7 +286,8 @@
         "The Southwest"
       ],
       "intro": "Our big adventure of 2020 was a road trip through Arizona, New Mexico, and western Texas. We explored Saguaro, White Sands, Carlsbad Caverns, Guadalupe Mountains, and Big Bend national parks. November brought mild weather and fewer crowds.",
-      "source": "letter-2020"
+      "source": "letter-2020",
+      "summary": "We traded the car for hiking boots at five national parks on our fall drive through Arizona, New Mexico, and West Texas."
     },
     {
       "title": "Cycling New Zealand",
@@ -271,13 +296,15 @@
         "New Zealand"
       ],
       "intro": "We explored New Zealand by bicycle from a small ship, disembarking each day at a different port, sometimes right onto a beach. The lush countryside and mountains came with plenty of hill climbing and occasional rain.",
-      "source": "letter-2019"
+      "source": "letter-2019",
+      "summary": "We started with a luge ride above Queenstown, then explored New Zealand by bicycle from a ship that sometimes landed us right on the beach."
     },
     {
       "title": "California Coast Classic",
       "month": "2019-09",
       "intro": "We rode the California Coast Classic for the Arthritis Foundation from San Francisco to Los Angeles, passing through Monterey, Pebble Beach, and Big Sur. Then we continued on our own to the Mexican border.",
-      "source": "letter-2019"
+      "source": "letter-2019",
+      "summary": "We finished the California Coast Classic in Los Angeles and kept right on riding to the Mexican border."
     },
     {
       "title": "Cycling Michigan",
@@ -286,13 +313,15 @@
         "Michigan by bike"
       ],
       "intro": "After the Empire State Ride, we spent time with family in Michigan. Five others joined us for a 150-mile crossing of the state in a single day.",
-      "source": "letter-2019"
+      "source": "letter-2019",
+      "summary": "Five others joined us for a one-day, 150-mile ride across Michigan."
     },
     {
       "title": "Empire State Ride",
       "year": 2019,
       "intro": "We took on a weeklong charity ride for Roswell Park Cancer Center, cycling from Manhattan through the Hudson River Valley and central New York to Niagara Falls.",
-      "source": "letter-2019"
+      "source": "letter-2019",
+      "summary": "We rode from Manhattan to Niagara Falls in a week to raise money for Roswell Park Cancer Center."
     },
     {
       "title": "Cycling from Berlin to Mělník",
@@ -301,7 +330,8 @@
         "Berlin to Mělník"
       ],
       "intro": "To celebrate John’s retirement, we bought a new tandem and took it to Europe. Our first leg followed the Elbe from Berlin toward Prague, with stops in Potsdam, Wittenberg, Dresden, and Prague.",
-      "source": "letter-2018"
+      "source": "letter-2018",
+      "summary": "We celebrated John’s retirement with a new tandem and a ride from Berlin toward Prague by way of the Elbe."
     },
     {
       "title": "Cycling Corsica",
@@ -310,7 +340,8 @@
         "Corsica"
       ],
       "intro": "We explored Corsica’s hilly roads on our new tandem. Our standout ride took us from Porto through the Calanche de Piana, where red granite cliffs plunge toward the Mediterranean.",
-      "source": "letter-2018"
+      "source": "letter-2018",
+      "summary": "We rode our new tandem through the Calanche de Piana, where red granite cliffs drop straight into the Mediterranean."
     },
     {
       "title": "Cycling the French Riviera",
@@ -319,7 +350,8 @@
         "The French Riviera"
       ],
       "intro": "From Nice, we climbed thousands of feet to the Col de la Madone, enjoyed the panoramic views, and returned through Monaco. It was part of a month of cycling in Europe celebrating John’s retirement.",
-      "source": "letter-2018"
+      "source": "letter-2018",
+      "summary": "We climbed from Nice to the Col de la Madone and came back down by way of Monaco."
     },
     {
       "title": "Cycling Sicily & Calabria",
@@ -328,19 +360,22 @@
         "Sicily & Calabria"
       ],
       "intro": "Between hilly rides in Sicily, we explored the Valley of the Temples, hiked Mount Etna, and toured Taormina. The cheese, sausage, and almond granita were memorable, too.",
-      "source": "letter-2018"
+      "source": "letter-2018",
+      "summary": "Between rides in Sicily we hiked Mount Etna, explored the Valley of the Temples, and discovered almond granita."
     },
     {
       "title": "Alaska to Vancouver",
       "year": 2018,
       "intro": "Our long-awaited Alaska trip took us above the Arctic Circle, along part of the Chilkoot Trail, and close to glaciers by boat. We also caught a glimpse of Denali.",
-      "source": "letter-2018"
+      "source": "letter-2018",
+      "summary": "We crossed the Arctic Circle, hiked part of the Chilkoot Trail, and even caught a glimpse of Denali."
     },
     {
       "title": "California Coast Classic",
       "month": "2017-09",
       "intro": "We fulfilled a shared bucket-list goal by riding our tandem 565 miles from San Francisco to Los Angeles in seven and a half days for the Arthritis Foundation. We had already ridden 3,000 miles together in training.",
-      "source": "letter-2017"
+      "source": "letter-2017",
+      "summary": "After 3,000 training miles together, we rode our tandem 565 miles from San Francisco to Los Angeles for the Arthritis Foundation."
     },
     {
       "title": "Cycling Normandy & Paris",
@@ -349,7 +384,614 @@
         "Paris & Normandy"
       ],
       "intro": "We cycled from Normandy to Paris, using a Seine riverboat as our home base. We visited the D-Day sites and Monet’s gardens in Giverny, then rode along the Champs-Élysées before the Tour de France riders arrived for the finale.",
-      "source": "letter-2017"
+      "source": "letter-2017",
+      "summary": "We rode the Champs-Élysées just ahead of the Tour de France finale after cycling from Normandy with a Seine riverboat as our home base."
+    },
+    {
+      "title": "San Diego",
+      "scope": "overview",
+      "summary": "At home we can ride all the way around San Diego Bay or head inland to patrol the trails at Mission Trails Regional Park.",
+      "source": "journal"
+    },
+    {
+      "title": "Bastrop & Austin",
+      "month": "2026-11",
+      "summary": "Our three days on foot took us from the pines of Bastrop State Park to the banks of the Colorado River.",
+      "source": "journal"
+    },
+    {
+      "title": "Washington DC",
+      "scope": "overview",
+      "summary": "Susan got to know the Washington & Old Dominion Trail on two wheels as a volunteer bike patrol member.",
+      "source": "journal"
+    },
+    {
+      "title": "Bogotá",
+      "month": "2026-05",
+      "summary": "We saw Bogotá from street level on bicycles and from high above the city on Monserrate.",
+      "source": "journal"
+    },
+    {
+      "title": "Cycling Palm Springs",
+      "month": "2026-02",
+      "summary": "We took a tour of Palm Springs architecture before joining the Tour de Palm Springs on our bikes.",
+      "source": "journal"
+    },
+    {
+      "title": "Cycling Tucson",
+      "month": "2025-11",
+      "summary": "We rode a stretch of Tucson’s Loop and squeezed in one last walk before the long drive ahead.",
+      "source": "journal"
+    },
+    {
+      "title": "Jordan & the Nile",
+      "month": "2025-11",
+      "summary": "We climbed back out of Petra on foot and later let the wind do the work on a felucca on the Nile.",
+      "source": "journal"
+    },
+    {
+      "title": "Paso Robles by Tandem",
+      "month": "2025-10",
+      "summary": "We spent three days exploring the roads around Paso Robles on our tandem.",
+      "source": "journal"
+    },
+    {
+      "title": "Hiking Maui",
+      "month": "2025-09",
+      "summary": "Our Maui walks took us from the green folds of ʻĪao Valley to the spray of the Nakalele Blowhole.",
+      "source": "journal"
+    },
+    {
+      "title": "Glens Falls",
+      "month": "2025-07",
+      "summary": "A hometown bike ride and a walk through Crandall Park and Cole’s Woods brought us back to Glens Falls.",
+      "source": "journal"
+    },
+    {
+      "title": "San Francisco",
+      "month": "2025-07",
+      "summary": "We took to the hills of San Francisco on foot, starting in Glen Park and logging seven miles on one city walk alone.",
+      "source": "journal"
+    },
+    {
+      "title": "Northwest Tandem Rally",
+      "month": "2025-07",
+      "summary": "A few wrong turns made our first day on the Centennial Trail in Spokane Valley a little longer than planned.",
+      "source": "journal"
+    },
+    {
+      "title": "New York & New Jersey",
+      "month": "2025-06",
+      "summary": "We walked Manhattan with Lauren, Will, and Chita and finished our travels on the paths of Princeton University.",
+      "source": "journal"
+    },
+    {
+      "title": "Bordeaux to Antwerp by Bike & Ship",
+      "month": "2025-05",
+      "summary": "We cycled among the vineyards of Bordeaux before boarding our ship for the journey north to Antwerp.",
+      "source": "journal"
+    },
+    {
+      "title": "The Dordogne",
+      "month": "2025-05",
+      "summary": "We wandered the hilltop village of Domme and explored the castle at Castelnaud overlooking the Dordogne.",
+      "source": "journal"
+    },
+    {
+      "title": "Cycling Holland",
+      "month": "2025-05",
+      "summary": "We rode from Amsterdam to Haarlem and back and made time for the windmills at Zaanse Schans.",
+      "source": "journal"
+    },
+    {
+      "title": "Napa & Sonoma",
+      "month": "2025-04",
+      "summary": "We started with a short walk to the Suisun overlook and worked our way up to a hike on Mount Taylor.",
+      "source": "journal"
+    },
+    {
+      "title": "Cycling the Texas Hill Country",
+      "month": "2025-03",
+      "summary": "We spent five days exploring the Hill Country, from the Pedernales River to a ride around the Cain City Loop.",
+      "source": "journal"
+    },
+    {
+      "title": "Cycling the Mekong Delta & Cambodia",
+      "month": "2025-02",
+      "summary": "Our first taste of traffic in Vietnam was on the back of a motorbike, and by the end we were pedaling among the temples of Angkor.",
+      "source": "journal"
+    },
+    {
+      "title": "Singapore",
+      "month": "2025-02",
+      "summary": "We toured Singapore by bicycle and finished on foot among the towering trees at Gardens by the Bay.",
+      "source": "journal"
+    },
+    {
+      "title": "Sonoma",
+      "month": "2025-01",
+      "summary": "Our January walks in Sonoma took us onto the trails of Jack London State Historic Park.",
+      "source": "journal"
+    },
+    {
+      "title": "Virgin Islands",
+      "month": "2024-12",
+      "summary": "We walked to dinner on St. John and paddled the waters of Salt River on St. Croix.",
+      "source": "journal"
+    },
+    {
+      "title": "Vancouver area",
+      "month": "2024-11",
+      "summary": "We took two walks around Vancouver, Washington, the day before Thanksgiving.",
+      "source": "journal"
+    },
+    {
+      "title": "San Francisco Bay",
+      "month": "2024-09",
+      "summary": "We looked out over San Francisco Bay from the Presidio and from Panorama Park on Yerba Buena Island.",
+      "source": "journal"
+    },
+    {
+      "title": "Cycling the Lakes of the Northeast",
+      "month": "2024-08",
+      "summary": "We pedaled the Adirondack Rail Trail from Lake Placid to Saranac Lake and back before heading on to Vermont.",
+      "source": "journal"
+    },
+    {
+      "title": "Zürich",
+      "month": "2024-07",
+      "summary": "We took a page from Lauren’s book and squeezed in a two-mile walk from Zürich’s main station.",
+      "source": "journal"
+    },
+    {
+      "title": "Cycling Dayton’s Trails",
+      "month": "2024-05",
+      "summary": "We returned to the bike paths around Dayton, this time following the Little Miami through the state park.",
+      "source": "journal"
+    },
+    {
+      "title": "Baja California",
+      "month": "2023-11",
+      "summary": "We went for a walk in Baja to collect acorns from coast live oaks.",
+      "source": "journal"
+    },
+    {
+      "title": "Portugal & Spain",
+      "month": "2023-08",
+      "summary": "We walked the heights of Sintra and explored the seaside towns of Portugal’s Algarve coast.",
+      "source": "journal"
+    },
+    {
+      "title": "San Francisco",
+      "month": "2023-07",
+      "summary": "We explored San Francisco on foot from the streets of the Mission to the top of Bernal Heights.",
+      "source": "journal"
+    },
+    {
+      "title": "Boston & Vermont",
+      "month": "2023-05",
+      "summary": "After exploring Boston Harbor, we headed to Vermont for a bike ride out on the Lake Champlain causeway.",
+      "source": "journal"
+    },
+    {
+      "title": "The Bay Area",
+      "month": "2023-05",
+      "summary": "We walked around Lauren’s neighborhood in San Francisco and headed down the peninsula to hike the Dish at Stanford.",
+      "source": "journal"
+    },
+    {
+      "title": "Riverside County",
+      "month": "2023-04",
+      "summary": "We spent two spring days on the trails in the Murrieta foothills and along Diamond Valley Lake.",
+      "source": "journal"
+    },
+    {
+      "title": "Florida to the Carolinas",
+      "month": "2023-02",
+      "summary": "Our national park walks took us from the jetty at Biscayne to the floodplain forest of Congaree.",
+      "source": "journal"
+    },
+    {
+      "title": "Guanajuato",
+      "month": "2022-09",
+      "summary": "We explored San Miguel de Allende on foot, including the cactus gardens at El Charco del Ingenio.",
+      "source": "journal"
+    },
+    {
+      "title": "Cycling the Orange County Coast",
+      "month": "2022-08",
+      "summary": "We followed the Orange County shoreline on two wheels and stopped at Heisler Park in Laguna Beach.",
+      "source": "journal"
+    },
+    {
+      "title": "Scandinavia",
+      "month": "2022-07",
+      "summary": "We pedaled around Djurgården in Stockholm and finished our Scandinavian travels on the trails above Bergen.",
+      "source": "journal"
+    },
+    {
+      "title": "The Great Lakes road trip",
+      "month": "2022-06",
+      "summary": "Our road trip to the Great Lakes gave us plenty of excuses to get out of the car, from Utah’s canyons to Arizona’s Petrified Forest.",
+      "source": "journal"
+    },
+    {
+      "title": "New England",
+      "month": "2022-05",
+      "summary": "We rode in Connecticut in the morning and spent the afternoon on Rhode Island’s Blackstone River Bikeway.",
+      "source": "journal"
+    },
+    {
+      "title": "Medina",
+      "month": "2022-04",
+      "summary": "We brought our bikes to the Hill Country for the Easter ride on the roads around Medina.",
+      "source": "journal"
+    },
+    {
+      "title": "Skiing Lake Tahoe",
+      "month": "2022-03",
+      "summary": "We skied at Alpine, walked along the shore of Lake Tahoe, and rode the East Shore Trail in a single long weekend.",
+      "source": "journal"
+    },
+    {
+      "title": "El Segundo",
+      "month": "2021-12",
+      "summary": "Waiting for Lauren’s flight gave us time for a walking tour of LAX.",
+      "source": "journal"
+    },
+    {
+      "title": "Hiking Sedona’s Red Rocks",
+      "month": "2021-12",
+      "summary": "We hiked to Devil’s Bridge and scrambled up the rocks in Fay Canyon to see the arch.",
+      "source": "journal"
+    },
+    {
+      "title": "Warrensburg area",
+      "month": "2021-11",
+      "summary": "We stretched our legs with a short walk along the shore of Lake George.",
+      "source": "journal"
+    },
+    {
+      "title": "Athens & the islands",
+      "month": "2021-10",
+      "summary": "We climbed the Acropolis in Athens and later walked among the ruins on the island of Delos.",
+      "source": "journal"
+    },
+    {
+      "title": "Venice to Matera",
+      "month": "2021-10",
+      "summary": "We traded the canals of Venice for a flat bike ride around Ravenna and a guided walk through Matera.",
+      "source": "journal"
+    },
+    {
+      "title": "Up the Pacific coast",
+      "month": "2021-07",
+      "summary": "Our trip up the coast took us from the top of San Francisco’s Mount Davidson to the redwoods along Bull Creek.",
+      "source": "journal"
+    },
+    {
+      "title": "Southern Nevada",
+      "month": "2021-02",
+      "summary": "We hiked through the red sandstone of Valley of Fire and followed the trail into Pine Creek Canyon.",
+      "source": "journal"
+    },
+    {
+      "title": "San Francisco",
+      "month": "2020-12",
+      "summary": "We took our December walks after dark, including a night hike through Golden Gate Park.",
+      "source": "journal"
+    },
+    {
+      "title": "Tour de Palm Springs",
+      "month": "2020-02",
+      "summary": "We followed a long day in the saddle at the Tour de Palm Springs with a hike on Whitewater’s Canyon View Loop.",
+      "source": "journal"
+    },
+    {
+      "title": "Catalina Island",
+      "month": "2019-12",
+      "summary": "We set out on the Trans-Catalina Trail from Two Harbors and made time for a morning paddle.",
+      "source": "journal"
+    },
+    {
+      "title": "Solvang",
+      "month": "2019-12",
+      "summary": "We spent an evening in Solvang watching a light show called Aurora Dronealis.",
+      "source": "journal"
+    },
+    {
+      "title": "San Francisco",
+      "month": "2019-12",
+      "summary": "We spent December walking up, down, and around the hills of Lauren’s neighborhood.",
+      "source": "journal"
+    },
+    {
+      "title": "Millbrae",
+      "month": "2019-11",
+      "summary": "We managed to walk more than five miles without even leaving SFO.",
+      "source": "journal"
+    },
+    {
+      "title": "Hiking Kauaʻi",
+      "month": "2019-11",
+      "summary": "We followed the water from Kalihiwai Beach and its river to the lighthouse and wildlife refuge at Kīlauea.",
+      "source": "journal"
+    },
+    {
+      "title": "Cycling Palos Verdes & Pasadena",
+      "month": "2019-11",
+      "summary": "We rode around the Palos Verdes Peninsula and took our Santana tandem for a spin in Pasadena.",
+      "source": "journal"
+    },
+    {
+      "title": "Sedona & Flagstaff",
+      "month": "2019-09",
+      "summary": "We rode from Flagstaff to Mormon Lake and explored the trails at the foot of Cathedral Rock.",
+      "source": "journal"
+    },
+    {
+      "title": "Rosemont",
+      "month": "2019-08",
+      "summary": "A walk around O’Hare added four and a half miles to our day of travel.",
+      "source": "journal"
+    },
+    {
+      "title": "Boston’s North Shore",
+      "month": "2019-08",
+      "summary": "We rode up the North Shore from Salem and returned to explore the town’s maritime history on foot.",
+      "source": "journal"
+    },
+    {
+      "title": "Cycling the Jersey Shore",
+      "month": "2019-07",
+      "summary": "We linked rides on the Henry Hudson Trail and the Capital to Coast Trail with a visit to Allaire State Park.",
+      "source": "journal"
+    },
+    {
+      "title": "Cody & Red Lodge",
+      "month": "2019-06",
+      "summary": "We paired a morning hike in Wyoming with a stroll through Red Lodge, Montana.",
+      "source": "journal"
+    },
+    {
+      "title": "Boston & Cambridge",
+      "month": "2019-06",
+      "summary": "We walked around MIT and explored Cambridge on foot during our June visit.",
+      "source": "journal"
+    },
+    {
+      "title": "Cabo to Cartagena",
+      "month": "2019-03",
+      "summary": "We paddled off Cabo and again on Gatún Lake in Panama on our way to Cartagena.",
+      "source": "journal"
+    },
+    {
+      "title": "Tour de Palm Springs",
+      "month": "2019-02",
+      "summary": "We had plenty of wind for our hundred miles in Palm Springs, then hit the Araby and Berns trails on foot.",
+      "source": "journal"
+    },
+    {
+      "title": "Redondo Beach",
+      "month": "2019-01",
+      "summary": "We took our bikes out for a January joyride along the beaches near Redondo.",
+      "source": "journal"
+    },
+    {
+      "title": "Boston & Watertown",
+      "month": "2018-12",
+      "summary": "Six miles on foot through Boston felt like plenty with the temperature below freezing.",
+      "source": "journal"
+    },
+    {
+      "title": "The Italian coast",
+      "month": "2018-10",
+      "summary": "We hiked the Cinque Terre and followed the Italian coast south to Salerno.",
+      "source": "journal"
+    },
+    {
+      "title": "Detroit to Traverse City",
+      "month": "2018-09",
+      "summary": "We found our way around downtown Detroit and then tried our luck in Jacob’s Corn Maze near Traverse City.",
+      "source": "journal"
+    },
+    {
+      "title": "Newport Beach",
+      "month": "2018-09",
+      "summary": "We took a September walk through the nature preserve at Upper Newport Bay.",
+      "source": "journal"
+    },
+    {
+      "title": "Muskegon",
+      "month": "2018-07",
+      "summary": "We wandered through Muskegon’s art fair and walked out to see the lighthouses at Pere Marquette Beach.",
+      "source": "journal"
+    },
+    {
+      "title": "Vermont & Montréal",
+      "month": "2018-06",
+      "summary": "We climbed to Hubbard Tower in Montpelier and explored Montréal on its network of bike paths.",
+      "source": "journal"
+    },
+    {
+      "title": "Albany",
+      "month": "2018-06",
+      "summary": "We explored Table Mountain National Park on foot, including the climb to the old lighthouse at Cape Point.",
+      "source": "journal"
+    },
+    {
+      "title": "Cape Town",
+      "month": "2018-05",
+      "summary": "We walked among the palms in Palm Canyon and the decidedly pricklier residents of Joshua Tree’s Cholla Cactus Garden.",
+      "source": "journal"
+    },
+    {
+      "title": "Palm Springs & Joshua Tree",
+      "month": "2018-04",
+      "summary": "We explored downtown Santa Fe on foot and rode the bike paths of Albuquerque on rented wheels.",
+      "source": "journal"
+    },
+    {
+      "title": "Cycling Santa Fe & Albuquerque",
+      "month": "2018-04",
+      "summary": "We covered just over five miles on foot exploring downtown Albany.",
+      "source": "journal"
+    },
+    {
+      "title": "Boston & Cambridge",
+      "month": "2018-03",
+      "summary": "We started our March visit with a walk through Kendall Square in Cambridge.",
+      "source": "journal"
+    },
+    {
+      "title": "Cycling Borrego Springs",
+      "month": "2018-02",
+      "summary": "We took breaks from cycling in Borrego Springs to hike Borrego Palm Canyon and the Cactus Loop.",
+      "source": "journal"
+    },
+    {
+      "title": "Seoul",
+      "month": "2017-12",
+      "summary": "We walked through Seoul’s Songpa district and explored the grounds of Olympic Park.",
+      "source": "journal"
+    },
+    {
+      "title": "Cycling Dayton’s Trails",
+      "month": "2017-10",
+      "summary": "We followed the bike trails from Beavercreek into Dayton and from Xenia to Spring Valley.",
+      "source": "journal"
+    },
+    {
+      "title": "Millbrae",
+      "month": "2017-10",
+      "summary": "We got our 10,000 steps in at SFO and stopped to see what flying on a DC-3 was like.",
+      "source": "journal"
+    },
+    {
+      "title": "Cycling Boston & Concord",
+      "month": "2017-08",
+      "summary": "We rode along the Charles River and stopped at Lauren’s lab on our way through Cambridge.",
+      "source": "journal"
+    },
+    {
+      "title": "Cycling Northern Michigan",
+      "month": "2017-07",
+      "summary": "We pedaled to Suttons Bay and gave our legs a different kind of workout on the Sleeping Bear Dunes.",
+      "source": "journal"
+    },
+    {
+      "title": "Orange County by tandem",
+      "month": "2017-06",
+      "summary": "We took our tandem out for an evening ride in Newport Beach and crossed to Balboa Island the next day.",
+      "source": "journal"
+    },
+    {
+      "title": "Kotor to Naples",
+      "month": "2017-05",
+      "summary": "We rode along the Bay of Kotor and ended our travels on foot in the streets of Naples.",
+      "source": "journal"
+    },
+    {
+      "title": "Hiking Death Valley",
+      "month": "2016-11",
+      "summary": "We walked through the golden hills of Golden Canyon and between the polished walls of Mosaic Canyon.",
+      "source": "journal"
+    },
+    {
+      "title": "Vancouver",
+      "month": "2016-08",
+      "summary": "We rode around Stanley Park and headed across the water for a hike on Vancouver’s North Shore.",
+      "source": "journal"
+    },
+    {
+      "title": "Howe Sound",
+      "month": "2016-06",
+      "summary": "We spent a June afternoon hiking five miles above Howe Sound near Squamish.",
+      "source": "journal"
+    },
+    {
+      "title": "Tour de Palm Springs",
+      "scope": "collection",
+      "summary": "We keep coming back for a February ride in the desert, sometimes with a hundred miles of wind for company.",
+      "source": "journal"
+    },
+    {
+      "title": "Tucson & Southern Arizona",
+      "scope": "collection",
+      "summary": "We’ve explored Tucson on the Loop and traded our cycling shoes for hiking boots at Picacho Peak.",
+      "source": "journal"
+    },
+    {
+      "title": "San Francisco Bay Area",
+      "scope": "collection",
+      "summary": "We’ve walked the hills around Lauren’s neighborhood, explored the islands in the bay, and even put in five miles at the airport.",
+      "source": "journal"
+    },
+    {
+      "title": "Napa & Sonoma",
+      "scope": "collection",
+      "summary": "We’ve been getting to know wine country on foot, from the trails at Jack London’s ranch to the climb up Mount Taylor.",
+      "source": "journal"
+    },
+    {
+      "title": "Texas Hill Country",
+      "scope": "collection",
+      "summary": "From an Easter ride in Medina to the Cain City Loop, we keep finding new roads to ride in the Hill Country.",
+      "source": "journal"
+    },
+    {
+      "title": "Corsica",
+      "scope": "collection",
+      "summary": "Six years after our first ride through the red cliffs of Piana, we came back to pedal those same curves again.",
+      "source": "journal"
+    },
+    {
+      "title": "French Riviera",
+      "scope": "collection",
+      "summary": "We’ve climbed out of Nice on our own bikes and stood by the road to watch the Tour de France finish there.",
+      "source": "journal"
+    },
+    {
+      "title": "Dayton’s Trails",
+      "scope": "collection",
+      "summary": "We’ve followed Ohio’s bike paths into Dayton from Beavercreek and along the Little Miami River.",
+      "source": "journal"
+    },
+    {
+      "title": "California Coast Classic",
+      "scope": "collection",
+      "summary": "Our first tandem ride down the coast ended in Los Angeles, but on a later trip we kept going to the Mexican border.",
+      "source": "journal"
+    },
+    {
+      "title": "Orange County Coast",
+      "scope": "collection",
+      "summary": "We’ve explored the coast by tandem and on foot, from the quiet waters of Newport’s Back Bay to the cliffs at Laguna Beach.",
+      "source": "journal"
+    },
+    {
+      "title": "Los Angeles",
+      "scope": "collection",
+      "summary": "We’ve taken our bikes along the beaches, around the Palos Verdes Peninsula, and into Pasadena.",
+      "source": "journal"
+    },
+    {
+      "title": "Sedona & Flagstaff",
+      "scope": "collection",
+      "summary": "We’ve ridden from Flagstaff to Mormon Lake and scrambled up the red rocks around Sedona.",
+      "source": "journal"
+    },
+    {
+      "title": "Michigan",
+      "scope": "collection",
+      "summary": "Our Michigan rides range from an outing to Suttons Bay to a 150-mile crossing of the state in a single day.",
+      "source": "journal"
+    },
+    {
+      "title": "Greater Boston",
+      "scope": "collection",
+      "summary": "We’ve followed the Charles by bike, walked the streets of Cambridge in freezing weather, and ridden north from Salem.",
+      "source": "journal"
     }
   ],
   "years": [

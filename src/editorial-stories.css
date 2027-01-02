@@ -1,5 +1,5 @@
 /* Editorial notes belong with the single, chronological adventure gallery. */
-.editorialIntro{max-width:calc(76ch + var(--pad) + var(--pad));margin:2rem 0 0;padding:0 var(--pad);text-align:left;font-size:clamp(1.05rem,1.4vw,1.22rem);line-height:1.7}
+.editorialIntro{max-width:calc(76ch + var(--pad) + var(--pad));margin:2rem 0 0;padding:0 var(--pad);text-align:left;font:italic clamp(1.3rem,1.8vw,1.65rem)/1.4 Instrument,serif;text-wrap:pretty}
 .editorialIntro[hidden]{display:none}
 .yearSection{min-width:0}
 .yearReviewWrap:not(:only-child){margin:0 0 clamp(16px,2.4vw,30px)}
