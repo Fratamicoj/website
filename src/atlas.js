@@ -220,7 +220,7 @@ function explore(t){
 }
 function changeScene(t){
  $('playFeature').hidden=false;
- const data=tripIndex(),hero=$('still');
+ const data=tripIndex(),hero=$('still'),recurring=recurringLabel(t);
  const recentPhoto=t.lastDay&&(t.media.find(m=>m.poster)?.poster||[...t.media].reverse().find(m=>!m.video)?.src);
  const picture=recentPhoto||displayCover(t);
  if(hero.src!==picture){
@@ -237,7 +237,7 @@ function changeScene(t){
   $('enterTrip').onclick=()=>explore(t);
   $('playFeature').hidden=true
  }else if(t.lastDay){
-  const date=shortDate({...t,date:t.lastDay||t.date});
+  const date=recurring?adventureYears(t):shortDate({...t,date:t.lastDay});
   const preview=recentPhoto?'<img src="'+esc(recentPhoto)+'" alt="">':silhouette(t);
   const label=t.region||'Trip journal';
   $('coverType').innerHTML='<div class="coverDetails '+tier+'"><div class="kicker"><span class="dash"></span>'+(current===0?'Most recent':'From the journal')+' <i></i> '+esc(date)+'</div><h2>'+esc(t.title)+'</h2><div class="tripPreview">'+preview+'<span>'+esc(chapterInfo(t))+'<small>'+esc(label)+'</small></span></div></div>';
@@ -323,7 +323,7 @@ function worldPins(){
   const close=pins.some(other=>other!==pin&&Math.hypot(other.x-x,other.y-y)<18);
   p.className='dot'+(main?' hot':'')+(close?' tight':'')+(x+d.x>d.W*.75?' onLeft':'')+(y+d.y<74?' low':'');
   p.style.cssText=`left:${(x-wx)/worldZoom}px;top:${(y-wy)/worldZoom}px;transform:translate(-50%,-50%) scale(${1/worldZoom})`;
-  const where=[t.region,(t.lastDay||t.date||'').slice(0,4)].filter(Boolean).join(' · ');
+  const years=adventureYears(t),where=[t.region,years].filter(Boolean).join(' · ');
   p.setAttribute('aria-label',(main||wide?'Explore ':'Preview ')+t.title+(where?' — '+where:''));
   let mark='';
   if(wide&&pins.length<=16&&d.w>=520&&t.cover&&!close){
@@ -331,7 +331,8 @@ function worldPins(){
    mark=`<span class="stick" style="width:${Math.hypot(ox,oy)}px;transform:rotate(${Math.atan2(oy,ox)}rad)"></span><span class="medal" style="transform:translate(-50%, -50%) translate(${ox}px,${oy}px)"><img alt="" src="${esc(heroSrc(t))}"></span>`
   }
   const photo=t.cover&&!main&&!wide&&!globalThis.journalReview?`<img alt="" src="${esc(heroSrc(t))}">`:'';
-  p.innerHTML=mark+`<span class="spark"></span><span class="loc">${photo}<span>${esc(t.title)}${where?'<small>'+esc(where)+'</small>':''}</span></span>`;
+  const subtitle=t.region&&years?`<span>${esc(t.region)}</span> · ${esc(years)}`:esc(where);
+  p.innerHTML=mark+`<span class="spark"></span><span class="loc">${photo}<span>${esc(t.title)}${where?'<small>'+subtitle+'</small>':''}</span></span>`;
   p.onpointermove=e=>{if(e.pointerType!=='touch')highlight(target(e,pin))};
   p.onclick=e=>pick(target(e,pin).t);
   markers.append(p)

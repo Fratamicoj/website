@@ -73,12 +73,19 @@ console.log('Map decoding, projection, attribution data, ski overlay, and trip g
 
 // These three trip centers are closer than one button width on a phone.
 // Switching the highlighted trip must never move a dot or hide a neighbor.
-const places=[
-  {title:'Mammoth Lakes',lon:-119,lat:37.6},
-  {title:'San Diego',lon:-117,lat:32.7},
-  {title:'Paso Robles',lon:-120.7,lat:35.6}
-];
-const drawPins=new Function('document','$','tripIndex','current','worldZoom','wx','wy','wide','pick','heroSrc','esc',
+const places=index([
+  {title:'Mammoth Lakes',lon:-119,lat:37.6,region:'California',date:'2016-11-22',lastDay:'2026-12-27',summary:{section:'place'}},
+  {title:'San Diego',lon:-117,lat:32.7,seasonal:true,date:'2026-12-05',lastDay:'2026-12-05'},
+  {title:'Paso Robles',lon:-120.7,lat:35.6,date:'2024-12-31',lastDay:'2025-01-01',destination:'Central Coast'},
+  {title:'San Diego',seasonal:true,date:'2025-09-16',lastDay:'2025-09-16'}
+]);
+const labels=['California · 2016–2026','2025–2026','2025'];
+const years=new Function(read('home.js')+'\nreturn adventureYears')();
+assert.equal(years({section:'place'}),'');
+assert.equal(years({summary:{section:'place'},date:'2026-01-01',lastDay:'2026-12-31'}),'2026');
+assert.deepEqual(linked.map(years),['2025','2024','2022','2021']);
+const drawPins=new Function('document','$','tripIndex','current','worldZoom','wx','wy','wide','pick','heroSrc',
+  read('home.js')+'\n'+
   code.slice(code.indexOf('function dims()'),code.indexOf('function pick('))+
   code.slice(code.indexOf('function worldPins()'),code.indexOf('function feature('))+'worldPins()');
 function pinFixture(width,zoom,current,wide){
@@ -89,7 +96,7 @@ function pinFixture(width,zoom,current,wide){
   const markers={replaceChildren(){},append(button){buttons.push(button)}};
   const dom={globe,markers,mapBox:globe,feature:{replaceChildren(){}}};
   const document={createElement:()=>({style:{},classList:Object.assign(new Set(),{remove(k){this.delete(k)}}),setAttribute(k,v){this[k]=v}})};
-  drawPins(document,k=>dom[k],()=>places,current,zoom,wx,wy,wide,t=>selected.push(t),()=>'',s=>s);
+  drawPins(document,k=>dom[k],()=>places,current,zoom,wx,wy,wide,t=>selected.push(t),()=>'');
   assert.equal(buttons.length,places.length);
   for(const [i,t] of places.entries()){
     const b=buttons[i];
@@ -98,7 +105,8 @@ function pinFixture(width,zoom,current,wide){
     assert.ok(match,'Each dot stays centered at its own coordinates.');
     assert.ok(Math.abs(+match[1]-x)<1e-6 && Math.abs(+match[2]-y)<1e-6);
     assert.equal(+match[3],1/zoom);
-    assert.equal(b['aria-label'],(i===current||wide?'Explore ':'Preview ')+t.title);
+    assert.equal(b['aria-label'],(i===current||wide?'Explore ':'Preview ')+t.title+' — '+labels[i]);
+    assert.equal(b.innerHTML.match(/<small>(.*?)<\/small>/)[1].replace(/<[^>]+>/g,''),labels[i]);
     assert.match(b.innerHTML,/<span class="spark"><\/span>/);
     b.onclick({type:'click',detail:0});
     assert.equal(selected.pop(),t);

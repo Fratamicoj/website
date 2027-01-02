@@ -11,7 +11,7 @@ globalThis.journalReview=(()=>{
  const panel=document.createElement('main');panel.id='chapter';panel.hidden=true;
  $('detail').before(panel);
  const fmt=n=>n.toLocaleString('en-US');
- const stamp=t=>place(t)?[...new Set([t.date.slice(0,4),t.lastDay.slice(0,4)])].join(' – '):shortDate(t);
+ const stamp=t=>place(t)?adventureYears(t):shortDate(t);
  const storyLabel={mission:'Days walking near the park',bay:'Ride days mentioning the bay loop',hosting:'Days mentioning hosting',patrol:'Ride days mentioning patrol',mitoc:'Ride days mentioning the challenge'};
  const counts=s=>[human(s.days,'day'),s.photos?human(s.photos,'photo'):'',s.videos?human(s.videos,'clip'):''].filter(Boolean).join(' · ');
  const explore=t=>{location.hash=t.returns?visitsHash(t):adventureHash(t.id)};

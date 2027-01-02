@@ -1042,6 +1042,8 @@ nav .brand i{color:#fcedd3}
 
 /* One location label per adventure, including short stops and seasonal places. */
 .dot .loc small{display:block;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-size:.78em;font-weight:500;margin-top:3px;opacity:.85}
+/* When space is tight, shorten the region and keep the years visible. */
+.dot .loc small:has(span){display:flex;gap:.3em;white-space:nowrap}
 #atlas[data-scene=family] .loc{max-width:min(220px,41vw)}
 #atlas[data-scene=family] .dot:not(.hot).aimed .loc{white-space:normal;width:max-content}
 #cards .legend>span{line-height:1.35;max-width:100%;text-wrap:pretty}
@@ -1247,7 +1249,17 @@ const $all=s=>[...document.querySelectorAll(s)];
 let aboutSources=[];
 const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';');
 const makeStats=t=>[[t.kind,t.kind],['route',t.miles.toFixed(1)+' mi'],['mountain',t.gain==null?'':t.gain.toLocaleString('en-US')+' ft'+(['Skiing','Downhill','Snowboarding'].includes(t.kind)?' ↓':' gain')],['time',t.duration]].filter(a=>a[1]).map(([i,v])=>'<span class="stat">'+icon(i)+esc(v)+'</span>').join('');
+function adventureYears(t){
+ const last=(t.lastDay||t.date||'').slice(0,4);
+ if(!recurringLabel(t))return last;
+ // Grouped visits are newest first. Local collections already span all seasons.
+ const first=(t.visits?.at(-1)?.date||t.date||'').slice(0,4);
+ return first&&last&&first!==last?first+'–'+last:first||last
+}
 const shortDate=t=>t.date?new Date(t.date.slice(0,10)+'T12:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'}):'';
+// Seasonal collections can be local albums, grouped visits, or a regional pin.
+// Separate trips linked by “All visits” keep their own dates and titles.
+const recurringLabel=t=>t.visits||t.section==='place'||t.summary?.section==='place'?'Recurring adventure':'';
 function fallbackCover(t){
  const tones=['Skiing','Downhill','Snowboarding'].includes(t.kind)?['#233c58','#97b9d1']:t.kind==='Cycling'?['#29443e','#90aa8a']:['#354b40','#9caa82'];
  return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600"><defs><linearGradient id="a" x2="1" y2="1"><stop stop-color="'+tones[0]+'"/><stop offset="1" stop-color="'+tones[1]+'"/></linearGradient></defs><rect width="1200" height="600" fill="url(#a)"/>'+Array.from({length:35},(_,i)=>'<path d="M0 '+(50+i*25)+' Q200 '+(320+16*i)+' 500 '+(100+i*17)+' T1200 '+(i*19-20)+'" stroke="#ffffff28" stroke-width="1.4" fill="none"/>').join('')+'</svg>')
@@ -1875,7 +1887,7 @@ function explore(t){
 }
 function changeScene(t){
  $('playFeature').hidden=false;
- const data=tripIndex(),hero=$('still');
+ const data=tripIndex(),hero=$('still'),recurring=recurringLabel(t);
  const recentPhoto=t.lastDay&&(t.media.find(m=>m.poster)?.poster||[...t.media].reverse().find(m=>!m.video)?.src);
  const picture=recentPhoto||displayCover(t);
  if(hero.src!==picture){
@@ -1892,7 +1904,7 @@ function changeScene(t){
   $('enterTrip').onclick=()=>explore(t);
   $('playFeature').hidden=true
  }else if(t.lastDay){
-  const date=shortDate({...t,date:t.lastDay||t.date});
+  const date=recurring?adventureYears(t):shortDate({...t,date:t.lastDay});
   const preview=recentPhoto?'<img src="'+esc(recentPhoto)+'" alt="">':silhouette(t);
   const label=t.region||'Trip journal';
   $('coverType').innerHTML='<div class="coverDetails '+tier+'"><div class="kicker"><span class="dash"></span>'+(current===0?'Most recent':'From the journal')+' <i></i> '+esc(date)+'</div><h2>'+esc(t.title)+'</h2><div class="tripPreview">'+preview+'<span>'+esc(chapterInfo(t))+'<small>'+esc(label)+'</small></span></div></div>';
@@ -1978,7 +1990,7 @@ function worldPins(){
   const close=pins.some(other=>other!==pin&&Math.hypot(other.x-x,other.y-y)<18);
   p.className='dot'+(main?' hot':'')+(close?' tight':'')+(x+d.x>d.W*.75?' onLeft':'')+(y+d.y<74?' low':'');
   p.style.cssText=`left:${(x-wx)/worldZoom}px;top:${(y-wy)/worldZoom}px;transform:translate(-50%,-50%) scale(${1/worldZoom})`;
-  const where=[t.region,(t.lastDay||t.date||'').slice(0,4)].filter(Boolean).join(' · ');
+  const years=adventureYears(t),where=[t.region,years].filter(Boolean).join(' · ');
   p.setAttribute('aria-label',(main||wide?'Explore ':'Preview ')+t.title+(where?' — '+where:''));
   let mark='';
   if(wide&&pins.length<=16&&d.w>=520&&t.cover&&!close){
@@ -1986,7 +1998,8 @@ function worldPins(){
    mark=`<span class="stick" style="width:${Math.hypot(ox,oy)}px;transform:rotate(${Math.atan2(oy,ox)}rad)"></span><span class="medal" style="transform:translate(-50%, -50%) translate(${ox}px,${oy}px)"><img alt="" src="${esc(heroSrc(t))}"></span>`
   }
   const photo=t.cover&&!main&&!wide&&!globalThis.journalReview?`<img alt="" src="${esc(heroSrc(t))}">`:'';
-  p.innerHTML=mark+`<span class="spark"></span><span class="loc">${photo}<span>${esc(t.title)}${where?'<small>'+esc(where)+'</small>':''}</span></span>`;
+  const subtitle=t.region&&years?`<span>${esc(t.region)}</span> · ${esc(years)}`:esc(where);
+  p.innerHTML=mark+`<span class="spark"></span><span class="loc">${photo}<span>${esc(t.title)}${where?'<small>'+subtitle+'</small>':''}</span></span>`;
   p.onpointermove=e=>{if(e.pointerType!=='touch')highlight(target(e,pin))};
   p.onclick=e=>pick(target(e,pin).t);
   markers.append(p)
@@ -3418,7 +3431,7 @@ globalThis.journalReview=(()=>{
  const panel=document.createElement('main');panel.id='chapter';panel.hidden=true;
  $('detail').before(panel);
  const fmt=n=>n.toLocaleString('en-US');
- const stamp=t=>place(t)?[...new Set([t.date.slice(0,4),t.lastDay.slice(0,4)])].join(' – '):shortDate(t);
+ const stamp=t=>place(t)?adventureYears(t):shortDate(t);
  const storyLabel={mission:'Days walking near the park',bay:'Ride days mentioning the bay loop',hosting:'Days mentioning hosting',patrol:'Ride days mentioning patrol',mitoc:'Ride days mentioning the challenge'};
  const counts=s=>[human(s.days,'day'),s.photos?human(s.photos,'photo'):'',s.videos?human(s.videos,'clip'):''].filter(Boolean).join(' · ');
  const explore=t=>{location.hash=t.returns?visitsHash(t):adventureHash(t.id)};
