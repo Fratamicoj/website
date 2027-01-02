@@ -155,7 +155,7 @@ footer{flex-wrap:wrap}footer p{order:3}
 <main id="detail" hidden>
 <div class="tripHero"><img id="tripImage" alt=""><div class="heroCopy">
 <a class="crumb" href="#adventures"><i data-icon="prev"></i> All adventures</a>
-<div><div id="tripMeta" class="smallcaps"></div><h1 id="tripName"></h1><div class="stats" id="tripStats"></div></div></div><button id="albumShortcut" aria-label="Jump to photos"></button>
+<div><div id="tripMeta" class="smallcaps"></div><h1 id="tripName"></h1><div class="stats" id="tripStats"></div></div></div><button id="albumShortcut" aria-label="Jump to gallery"></button>
 </div>
 <div class="tripContent">
 <div class="row sectionTop routeTop"><h2 id="routeHeading">Where we <i>went</i></h2><div class="row miniButtons"><button class="btn line" id="editLocal">Edit trip</button><button id="replay" class="btn primary"><i data-icon="play"></i><span id="replayLabel">Replay trip</span></button></div></div>
@@ -170,7 +170,15 @@ footer{flex-wrap:wrap}footer p{order:3}
 </div>
 <div class="sourceRow"><span id="tripNote"></span><button class="under" id="downloadHere" hidden>Save trip as HTML</button><button class="under" id="routeFile">Download trip GPX</button></div>
 <div id="albumHighlights"></div>
-<div class="row sectionTop albumTop"><h2 id="photoHeading">Trip photos</h2><div class="row"><button id="allPics" class="under">View all photos</button><span class="note" id="albumTotal"></span></div></div>
+<div class="row sectionTop albumTop">
+<div class="row albumTitle"><h2 id="photoHeading">Trip photos</h2><button id="allPics" class="under" aria-label="Show gallery for all routes" hidden>All routes</button></div>
+<div id="mediaFilter" role="radiogroup" aria-label="Show in gallery" aria-controls="album" hidden>
+<label><input type="radio" name="galleryType" id="showPhotos" value="photos"><span><i data-icon="photos"></i>Photos <small id="photoCount"></small></span></label>
+<label><input type="radio" name="galleryType" id="showVideos" value="videos"><span><i data-icon="play"></i>Videos <small id="videoCount"></small></span></label>
+<label><input type="radio" name="galleryType" id="showBoth" value="both" checked><span><i data-icon="All"></i>Both</span></label>
+</div>
+<span class="note" id="albumTotal" role="status"></span>
+</div>
 <div id="album"></div>
 <div class="row endLinks"><a href="#home" class="btn line"><i data-icon="map"></i>World map</a><button id="another" class="btn primary">Next trip</button></div>
 </div>

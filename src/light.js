@@ -1,11 +1,12 @@
 function hasMapPoint(m){
  return m.at!=null||(m.how==='Multiple passes'&&valid([m.lat,m.lon]))
 }
-function photo(t,index){
- let list=t.media.slice();if(t.cover&&(!t.routes||!t.media.length)&&!t.media.some(m=>m.src===t.cover||m.poster===t.cover))list.push({src:t.cover,title:t.title,at:0});
+function photo(t,index,selection){
+ const list=selection||t.media.slice();
+ if(!selection&&t.cover&&(!t.routes||!t.media.length)&&!t.media.some(m=>m.src===t.cover||m.poster===t.cover))list.push({src:t.cover,title:t.title,at:0});
  let p=list[(index+list.length)%list.length];if(!p)return;
  let i=list.indexOf(p);
- setPhotoLink(t,p,i);
+ setPhotoLink(t,p,selection?t.media.indexOf(p):i,selection);
  $('big').innerHTML='<'+(p.video?'video controls playsinline':'img alt="'+esc(p.title)+'"')+' src="'+esc(p.src)+'">'+(p.video?'</video>':'');
  const activity=p.activityTitle&&p.activityTitle!==p.title?p.activityTitle:'';
  const details=[(i+1)+' of '+list.length,t.title];
@@ -29,12 +30,13 @@ function photo(t,index){
  const locate=document.createElement('button');locate.className='under';locate.textContent=hasMapPoint(p)?'Show on map':'See route';
  locate.onclick=()=>{$('light').close();choose(p.routeIndex,t.media.indexOf(p));$('mapPanel').scrollIntoView({block:'center'})};$('caption').append(locate)
  }
- $('back').onclick=()=>photo(t,i-1);$('forward').onclick=()=>photo(t,i+1);if(!$('light').open)$('light').showModal()
+ $('back').disabled=$('forward').disabled=list.length===1;
+ $('back').onclick=()=>photo(t,i-1,selection);$('forward').onclick=()=>photo(t,i+1,selection);if(!$('light').open)$('light').showModal()
 }
 // Use the album order, even in a filtered route or replay. Private video clips
 // must not change the numbering of the photos in the hosted gallery.
 let photoView=null;
-function setPhotoLink(t,p,i){
+function setPhotoLink(t,p,i,selection){
  const album=p.albumIndex!=null?trip:t;
  const index=p.albumIndex??i;
  if(!album?.media[index])return;
@@ -47,12 +49,12 @@ function setPhotoLink(t,p,i){
  let number=0;
  for(let j=0;j<=index;j++)if(!!album.media[j].video===!!p.video)number++;
  const hash=page+(p.video?'/video/':'/photo/')+number;
- photoView={page,album,parent:current?history.state?.photoParent:location.hash};
+ photoView={page,album,selection,parent:current?history.state?.photoParent:location.hash};
  // Browsing changes one history entry. Back returns to the untouched page.
  if(current)replaceHash(hash);
  else try{history.pushState({...history.state,photoParent:location.hash},'',hash)}catch{}
 }
-function openLinkedPhoto(t,restorePosition=true){
+function openLinkedPhoto(t,restorePosition=true,selection){
  const link=photoPath(location.hash);
  if(!link)return;
  const album=t.albumPhotos&&!t.media.length?{...t,cover:'',media:t.albumPhotos}:t;
@@ -70,13 +72,15 @@ function openLinkedPhoto(t,restorePosition=true){
   tile?.scrollIntoView({block:'center',behavior:'instant'});
   tile?.focus({preventScroll:true})
  }
- photo(album,index)
+ const position=selection?.indexOf(album.media[index])??-1;
+ if(position>=0)photo(album,position,selection);
+ else photo(album,index)
 }
 function syncPhotoView(previousHash){
  if(!photoView)return false;
  const before=photoPath(previousHash),link=photoPath(location.hash);
  const samePage=hash=>hash===photoView.page||hash===photoView.parent;
- if(link?.page===photoView.page&&samePage(before?.page||previousHash))openLinkedPhoto(photoView.album,false);
+ if(link?.page===photoView.page&&samePage(before?.page||previousHash))openLinkedPhoto(photoView.album,false,photoView.selection);
  else if(before?.page===photoView.page&&samePage(location.hash))light.close();
  else{photoView=null;return false}
  return true

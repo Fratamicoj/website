@@ -359,16 +359,39 @@ function visual(m){
  return m.video?`<video preload="metadata" muted playsinline src="${src}#t=0.1"></video>`:`<img src="${src}" alt="${esc(m.title)}" loading="lazy">`
 }
 function album(){
- const t=trip;
- const photos=t.media.map((m,i)=>[m,i]).filter(([m])=>!filterPhotos||selected<0||m.routeIndex===selected);
- $('album').innerHTML=photos.map(([m,i])=>{
- return `<button class="foto" data-index="${i}">${visual(m)}<span class="albumLabel">${esc(m.title)} ${m.video?icon('play'):icon('expand')}</span></button>`
+ const t=trip,byRoute=filterPhotos&&selected>=0;
+ const entries=t.media.map((m,i)=>[m,i]).filter(([m])=>!byRoute||m.routeIndex===selected);
+ const videos=entries.filter(([m])=>m.video).length,photos=entries.length-videos;
+ const mixed=photos>0&&videos>0;
+ $('photoHeading').innerHTML=(byRoute?'Route':'Trip')+' <i>'+(mixed?'gallery':videos?'videos':'photos')+'</i>';
+ $('allPics').hidden=!byRoute;
+ $('mediaFilter').hidden=!mixed;
+ $('photoCount').textContent=photos;
+ $('videoCount').textContent=videos;
+ $('album').innerHTML=entries.map(([m,i])=>{
+  const badge=m.video?'<span class="videoBadge">'+icon('play')+'</span>':'';
+  return `<button class="foto" data-index="${i}" aria-label="Open ${m.video?'video':'photo'} · ${esc(m.title)}">${visual(m)}${badge}<span class="albumLabel">${esc(m.title)} ${m.video?'':icon('expand')}</span></button>`
  }).join('');
- if(!photos.length)$('album').textContent=filterPhotos?'No photos pinned to this route.':'No photos yet.';
- $all('.foto').forEach(b=>b.onclick=()=>photo(t,+b.dataset.index));
- $('photoHeading').innerHTML=filterPhotos&&selected>=0?'Route <i>photos</i>':'Trip <i>photos</i>';
- $('albumTotal').textContent=mediaCount({media:photos.map(([m])=>m)});
- $('allPics').hidden=!filterPhotos;
+ if(!entries.length)$('album').textContent=byRoute?'No photos pinned to this route.':'No photos yet.';
+ // Keep thumbnails mounted when switching formats. The viewer follows the visible
+ // selection while each tile retains its index in the complete album.
+ const tiles=$all('#album .foto');
+ function applyFilter(){
+  const onlyPhotos=mixed&&$('showPhotos').checked,onlyVideos=mixed&&$('showVideos').checked;
+  const visible=[];
+  for(const tile of tiles){
+   const m=t.media[+tile.dataset.index];
+   tile.hidden=m.video?onlyPhotos:onlyVideos;
+   if(tile.hidden)continue;
+   const position=visible.length;
+   visible.push(m);
+   tile.onclick=()=>photo(t,position,visible)
+  }
+  const unit=onlyPhotos||!videos?'photo':onlyVideos||!photos?'video':'item';
+  $('albumTotal').textContent=human(visible.length,unit)
+ }
+ $('mediaFilter').onchange=applyFilter;
+ applyFilter()
 }
 function visitRoute(next){
  const hash=location.hash;
@@ -417,14 +440,14 @@ function choose(i,j=-1){
  $all('.leg[data-leg]').forEach((b,n)=>{b.onclick=()=>choose(i===n?-1:n);bindRouteHighlight(b)});
  $('replayLabel').textContent=r?'Replay '+activityUnit(r):'Replay trip';
  $('replay').onclick=()=>viewer(active,true);
- const panel=$('highlight');
+ const panel=$('highlight'),gallery=active.media.some(m=>m.video)?'gallery':'photos';
  if(r){
-  panel.innerHTML=`<div class="strip">${r.media.slice(0,3).map((m,i)=>`<button aria-label="${esc(m.title)}" data-j="${i}">${visual(m)}</button>`).join('')}</div><div class="row"><button class="btn line" id="showDetails">${icon('route')} Route details</button>${r.media.length?'<button class="under" id="scrollPics">See photos</button>':''}</div>`;
+  panel.innerHTML=`<div class="strip">${r.media.slice(0,3).map((m,i)=>`<button aria-label="${esc(m.title)}" data-j="${i}">${visual(m)}</button>`).join('')}</div><div class="row"><button class="btn line" id="showDetails">${icon('route')} Route details</button>${r.media.length?'<button class="under" id="scrollPics">See '+gallery+'</button>':''}</div>`;
   $all('#highlight .strip button').forEach((b,k)=>b.onclick=()=>photo(t,r.media[k].albumIndex));
   $('showDetails').onclick=()=>viewer(r,false);
   if($('scrollPics'))$('scrollPics').onclick=()=>{$('photoHeading').scrollIntoView({block:'start',behavior:'smooth'})};
  }else{
-  panel.innerHTML=`<div class="row"><button class="under" id="browseAll">${icon("photos")} View all photos</button></div>`;
+  panel.innerHTML=`<div class="row"><button class="under" id="browseAll">${icon("photos")} View ${gallery}</button></div>`;
   $('browseAll').onclick=()=>$('photoHeading').scrollIntoView({block:'start'})
  }
  makeMap();album()
@@ -445,13 +468,14 @@ function scrollToRoutes(){
 }
 function openTrip(t,base=mapHash(t)){
  mapPhotoChoice=null;
+ $('showBoth').checked=true;
  trip=groupTrip(t);$('landing').hidden=true;$('detail').hidden=false;
  $('albumHighlights').innerHTML=tripHighlights(t);
  $('tripImage').src=heroSrc(t);$('tripName').textContent=t.title;$('tripName').style.fontSize=t.title.length>20?'clamp(2.35rem,5vw,4.8rem)':t.title.length>11?'clamp(2.8rem,6.8vw,7.8rem)':'';
  $('tripMeta').innerHTML=lead(t);
  const photos=t.media.filter(m=>!m.video).slice(0,3);
  $('albumShortcut').hidden=!photos.length;
- $('albumShortcut').innerHTML='<span class="stack">'+photos.map((m,i)=>`<img alt="" src="${esc(m.thumb||m.src)}" style="--n:${i}">`).join('')+'</span><span>'+icon('photos')+' View photos</span>';
+ $('albumShortcut').innerHTML='<span class="stack">'+photos.map((m,i)=>`<img alt="" src="${esc(m.thumb||m.src)}" style="--n:${i}">`).join('')+'</span><span>'+icon('photos')+' View '+(t.media.some(m=>m.video)?'gallery':'photos')+'</span>';
  $('albumShortcut').onclick=()=>{filterPhotos=false;album();$('photoHeading').scrollIntoView({block:'start'})};
  $('tripStats').innerHTML=[[t.kind,routeCount(t)],['route',fmtMile(t,1)],['photos',mediaCount(t)]].map(([glyph,s])=>`<div class="stat">${icon(glyph)}${s}</div>`).join('');
  $('editLocal').hidden=!t.local;$('editLocal').onclick=()=>editTrip(t);

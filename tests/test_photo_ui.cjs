@@ -1,6 +1,10 @@
 // Exercise the same template functions as Pages with in-memory DOM elements.
 // No browser, network, private library, credentials, or third-party packages.
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
+const template=fs.readFileSync(path.join(__dirname,'../src/page.html'),'utf8');
+const radios=[...template.matchAll(/<input type="radio" name="galleryType" id="(\w+)"[^>]*>/g)];
+assert.deepEqual(radios.map(m=>m[1]),['showPhotos','showVideos','showBoth']);
+assert.deepEqual(radios.filter(m=>/\bchecked\b/.test(m[0])).map(m=>m[1]),['showBoth']);
 const read = name => fs.readFileSync(path.join(__dirname, '../src', name+'.js'), 'utf8');
 const atlas = read('atlas'), detail = read('detail');
 const source = [
@@ -40,7 +44,20 @@ for(const width of [390, 1250]){
     showModal(){this.open=true},close(){if(this.open){this.open=false;this.onclose?.()}},
     click(){this.onclick()},scrollIntoView(){this.scrolled=true}});
   const $ = id => elements[id] ??= make();
-  const document = {createElement:make,querySelector:()=>null,querySelectorAll:()=>[]};
+  let tiles=[];
+  const document = {createElement:make,querySelector:()=>null,querySelectorAll(selector){
+    if(selector!=='#album .foto')return [];
+    tiles=Array.from($('album').innerHTML.matchAll(/class="foto" data-index="(\d+)"/g),
+      ([,index])=>({...make(),dataset:{index}}));
+    return tiles
+  }};
+  // Model the mutually exclusive checked state of the three native radios.
+  let checked;
+  for(const [,id] of radios){
+    Object.defineProperty($(id),'checked',{get:()=>checked===id,set:yes=>{if(yes)checked=id}})
+  }
+  const select=id=>{$(id).checked=true;$('mediaFilter').onchange()};
+  const visible=()=>tiles.filter(b=>!b.hidden).map(b=>+b.dataset.index);
   const page='#adventure/island',location={hash:page};
   const viewport={scrollY:0,scrollTo({top}){this.scrollY=top},addEventListener(name,fn){this[name]=fn}};
   const entries=[{hash:page,state:{saved:true}}];
@@ -72,6 +89,8 @@ for(const width of [390, 1250]){
   assert.ok(!pins.innerHTML.includes(url(5)));
   assert.equal(toggle['aria-checked'],'true');
   api.album();
+  assert.equal($('mediaFilter').hidden,true);
+  assert.equal($('albumTotal').textContent,'2 photos');
   const geometry=$('geoLayer').innerHTML,gallery=$('album').innerHTML;
   toggle.onclick();
   assert.equal(toggle['aria-checked'],'false');
@@ -290,6 +309,74 @@ for(const width of [390, 1250]){
   untimed.choose(-1);
   assert.equal(toggle.hidden,false);
   assert.equal(toggle['aria-checked'],'false');
+  light.close();
+
+  // The filter changes just the gallery and its viewer, keeping album URLs intact.
+  history.replaceState({},'',page);
+  const mixed=build({...raw,tracks:Array(3).fill(raw.tracks[0]),media:[
+    {src:'media/one.mp4',routeIndex:0,title:'Clip one'},
+    {...raw.media[1],routeIndex:0},
+    {src:'media/two.mp4',routeIndex:1,title:'Clip two'},
+    {...raw.media[1],routeIndex:1},
+    {src:'media/three.mp4',routeIndex:2,title:'Clip three'}
+  ]});
+  mixed.openTrip(mixed.trip);
+  assert.equal($('mediaFilter').hidden,false);
+  assert.equal(checked,'showBoth');
+  assert.equal($('photoCount').textContent,2);
+  assert.equal($('videoCount').textContent,3);
+  assert.equal($('album').innerHTML.match(/class="videoBadge"/g).length,3);
+  assert.deepEqual(visible(),[0,1,2,3,4]);
+  const originalTiles=tiles,originalMap=$('geoLayer').innerHTML;
+  select('showPhotos');
+  assert.deepEqual(visible(),[1,3]);
+  assert.equal($('albumTotal').textContent,'2 photos');
+  tiles[3].click();
+  assert.equal(location.hash,page+'/photo/2');
+  $('forward').click();
+  assert.equal(location.hash,page+'/photo/1');
+  light.close();
+  select('showVideos');
+  assert.deepEqual(visible(),[0,2,4]);
+  assert.equal($('albumTotal').textContent,'3 videos');
+  assert.equal(tiles,originalTiles);
+  assert.equal($('geoLayer').innerHTML,originalMap);
+  tiles[2].click();
+  assert.equal(location.hash,page+'/video/2');
+  assert.match($('caption').innerHTML,/2 of 3/);
+  history.back();
+  history.forward();
+  $('forward').click();
+  assert.equal(location.hash,page+'/video/3');
+  $('forward').click();
+  assert.equal(location.hash,page+'/video/1');
+  light.close();
+  mixed.choose(1);
+  assert.deepEqual(visible(),[2]);
+  assert.equal($('albumTotal').textContent,'1 video');
+  const route=location.hash;
+  tiles[0].click();
+  assert.equal(location.hash,route+'/video/2');
+  assert.equal($('forward').disabled,true);
+  light.close();
+  select('showBoth');
+  assert.deepEqual(visible(),[2,3]);
+  tiles[0].click();
+  assert.equal($('forward').disabled,false);
+  $('forward').click();
+  assert.equal(location.hash,route+'/photo/2');
+  light.close();
+  select('showPhotos');
+  mixed.choose(2);
+  assert.equal($('mediaFilter').hidden,true);
+  assert.equal($('albumTotal').textContent,'1 video');
+  assert.deepEqual(visible(),[4]);
+  $('allPics').click();
+  assert.deepEqual(visible(),[1,3]);
+  mixed.choose(-1);
+  mixed.openTrip(mixed.trip);
+  assert.equal(checked,'showBoth');
+  assert.deepEqual(visible(),[0,1,2,3,4]);
   console.log('Photo UI logic passed for '+width+'px. Cover, gallery, route pin, replay and viewer checked.');
 }
 
