@@ -6,7 +6,7 @@
   const open=location.hash==='#places'||location.hash.startsWith('#places/');
   frame.style.display=open?'block':'none';
   document.documentElement.style.overflow=open?'hidden':'';
-  for(const section of document.querySelectorAll('#home,#landing,#detail,body>footer'))section.inert=open;
+  for(const section of document.querySelectorAll('#home,#landing,#returnVisits,#placeMap,#detail,body>footer'))section.inert=open;
   if(open){
    const name=location.hash.slice(8);
    frame.contentWindow.postMessage?.({openPlace:name},'*');

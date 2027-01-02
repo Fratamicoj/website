@@ -1,33 +1,148 @@
 
-let mapZoom=1,panX=0,panY=0,viewInfo=null,filterPhotos=false,focusPhoto=-1;
+let mapZoom=1,panX=0,panY=0,filterPhotos=false,focusPhoto=-1;
+let minMapZoom=1/16,zoomFrame=0;
+const maxMapZoom=12;
 function extent(points){
  let s=90,n=-90,w=180,e=-180;
  for(let [lat,lon] of points){s=Math.min(lat,s);n=Math.max(lat,n);w=Math.min(lon,w);e=Math.max(lon,e)}
  return {s,n,w,e}
 }
 function projector(t,w,h){
- const island=t.id==='corsica'&&t.demo,mm=t.id==='mammoth'&&t.demo;
+ const island=(t.id==='corsica'&&t.demo)||t.backdrop==='corsica';
+ const mm=(t.id==='mammoth'&&t.demo)||t.backdrop==='mammoth';
  const points=selected<0?t.points:t.routes[selected].points;
  let {s,n,e,w:west}=extent(points);
- if(island&&selected<0){s=41.325;n=43.03;west=8.53;e=9.57}
+ if(island&&selected<0){s=Math.min(s,41.325);n=Math.max(n,43.03);west=Math.min(west,8.53);e=Math.max(e,9.57)}
  let lat0=(s+n)/2,lon0=(e+west)/2,ratio=Math.cos(lat0*rad);
- const scale=Math.min((w-(w<480?80:162))/(Math.max(e-west,.00001)*ratio),(h-(island&&selected<0?39:106))/Math.max(n-s,.00001))*mapZoom;
+ const fitScale=Math.min((w-(w<480?80:162))/(Math.max(e-west,.00001)*ratio),(h-(island&&selected<0?39:106))/Math.max(n-s,.00001));
+ // Show the surrounding region without repeating the world on long trips.
+ minMapZoom=clamp(w/(360*ratio*fitScale),1/16,1);
+ mapZoom=Math.max(mapZoom,minMapZoom);
+ const scale=fitScale*mapZoom;
  const project=p=>[w/2+panX+(p[1]-lon0)*ratio*scale,h/2+panY+(lat0-p[0])*scale];
  const path=(pts,swap=false)=>{let d='';const step=Math.ceil(pts.length/8000);for(let i=0;i<pts.length;i++){if(i%step!==0&&i!==pts.length-1)continue;let p=pts[i],[x,y]=project(swap?[p[1],p[0]]:p);d+=(i?'L':'M')+round(x)+' '+round(y)}return d};
  const inverse=(x,y)=>[lat0-(y-h/2-panY)/scale,lon0+(x-w/2-panX)/(scale*ratio)];
  return {project,inverse,scale,ratio,path,island,mm}
+}
+// Keep nearby route numbers separate, with a short line back to each track.
+function routeBadge(r,project,placed,w,h,radius){
+ const gap=radius*2+5;
+ function available(x,y){
+  return x>radius+2&&x<w-radius-2&&y>radius+2&&y<h-radius-2&&
+   !(x<65&&y<145)&&!(x>w-62&&y<68)&&!(x<128&&y>h-54)&&!(x>w-164&&y>h-76)&&
+   placed.every(([u,v])=>Math.max(Math.abs(x-u),Math.abs(y-v))>=gap)
+ }
+ const points=[.52,.32,.72,.14,.88,.02,.98].map(f=>project(byDistance(r.points,r.dist,f)));
+ // Leave the trail visible even when two outings follow the same path.
+ const d=radius+12;
+ const offsets=[[d,-d],[-d,d],[d,d],[-d,-d],[d,0],[-d,0],[0,-d],[0,d]];
+ for(const [a,b] of points.slice(0,5)){
+  if(a<0||a>w||b<0||b>h)continue;
+  for(const [dx,dy] of offsets){
+   const x=a+dx,y=b+dy;
+   if(available(x,y)&&points.every(([u,v])=>Math.hypot(x-u,y-v)>radius+7))return [a,b,dx,dy]
+  }
+ }
+ for(const [x,y] of points)if(available(x,y))return [x,y,0,0];
+ // In a dense group, still reveal this number when its line or row is highlighted.
+ return [...points[0],0,0,true]
+}
+// Photo visibility is independent of the zoom, route selection, and gallery filter.
+let mapPhotoChoice=null;
+function drawMapPhotos(t,project,w,h,placed,route=-1,focus=-1){
+ const area=t.placeOnly,small=w<510;
+ const layer=$(area?'areaPhotos':'routePhotos'),toggle=$(area?'toggleAreaPhotos':'toggleRoutePhotos');
+ const overview=area||(route<0&&t.routes.length>1);
+ // The hosted gallery has photo GPS but no assignment to a particular outing.
+ const hosted=!!t.albumPhotos&&!t.media?.length;
+ const album=hosted?{...t,cover:'',media:t.albumPhotos}:t;
+ const pins=[];
+ for(const [i,m] of album.media.entries()){
+  let point;
+  if(hosted){
+   if((route>=0&&t.routes.length>1)||!valid([m.lat,m.lon]))continue;
+   point=[+m.lat,+m.lon]
+  }else{
+   const r=t.routes[m.routeIndex];
+   if(!r||(route>=0&&m.routeIndex!==route)||!hasMapPoint(m))continue;
+   // On repeated passes there may be a location without a unique replay moment.
+   point=m.at==null?[+m.lat,+m.lon]:byDistance(r.points,r.dist,clamp((m.at-r.start)/(r.end-r.start||1)))
+  }
+  const [x,y]=project(point);
+  if(x>=3&&x<=w-3&&y>=3&&y<=h-3)pins.push({x,y,i})
+ }
+ layer.innerHTML='';
+ toggle.hidden=!pins.length;
+ if(toggle.hidden){toggle.onclick=null;return}
+ layer.classList.toggle('compact',small);
+ let visible=mapPhotoChoice??!overview;
+ function show(){
+  toggle.setAttribute('aria-checked',String(visible));
+  layer.hidden=!visible;
+  if(!visible||layer.innerHTML)return;
+  const size=small?44:56,edge=size/2+7;
+  const limit=overview?(small?3:6):(small?6:10);
+  const occupied=[];
+  let lines='',buttons='';
+  // Spread thumbnails over the route before filling gaps in busier sections.
+  const step=Math.ceil(pins.length/limit);
+  const priority=pins.find(p=>p.i===focus);
+  const ordered=priority?[priority]:[];
+  for(let offset=0;offset<step;offset++){
+   for(let j=offset;j<pins.length;j+=step)if(pins[j]!==priority)ordered.push(pins[j])
+  }
+  function available(left,top){
+   if(left<edge||left>w-edge||top<edge||top>h-edge)return false;
+   if(left>w-154-edge&&top>h-66-edge)return false;
+   if(area){
+    if(left>w-65-edge&&top<145+edge)return false
+   }else if((left<60+edge&&top<130+edge)||(left>w-50-edge&&top<60+edge)||(left<120+edge&&top>h-48-edge))return false;
+   if(placed.some(([a,b])=>Math.abs(a-left)<edge+15&&Math.abs(b-top)<edge+15))return false;
+   return !occupied.some(p=>Math.abs(left-p.left)<size+9&&Math.abs(top-p.top)<size+9)
+  }
+  function add({x,y,i},left,top){
+   occupied.push({x,y,left,top});
+   const m=album.media[i];
+   lines+=`<path d="M${x} ${y}L${left} ${top}" stroke="${area?'#fff9ec':'#253a33'}" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="5" fill="#cf4b28" stroke="white" stroke-width="2"/>`;
+   buttons+=`<button type="button" class="geoPhoto" data-index="${i}" style="left:${left}px;top:${top}px" ${i===focus?'aria-current="true" ':''}aria-label="${esc(m.title)}" title="${esc(m.title)}">${visual(m)}</button>`
+  }
+  for(const pin of ordered){
+   if(occupied.length>=limit)break;
+   const {x,y}=pin;
+   if(occupied.some(p=>Math.hypot(x-p.x,y-p.y)<(overview?size:12)))continue;
+   for(const [dx,dy] of [[1,-.5],[-1,-.5],[1,.6],[-1,.6],[0,1],[0,-1],[1,0],[-1,0]]){
+    const left=x+dx*(size+10),top=y+dy*(size+10);
+    if(available(left,top)){add(pin,left,top);break}
+   }
+  }
+  // A dense overview can have no room immediately beside any of its stops.
+  if(!occupied.length){
+   const pin=ordered[0];
+   let nearest=Infinity,position;
+   for(let a=edge;a<=w-edge;a+=12)for(let b=edge;b<=h-edge;b+=12){
+    const d=Math.hypot(pin.x-a,pin.y-b);
+    if(d>edge&&d<nearest&&available(a,b)){nearest=d;position=[a,b]}
+   }
+   if(position)add(pin,...position)
+  }
+  layer.innerHTML=`<svg aria-hidden="true">${lines}</svg>${buttons}`;
+  layer.querySelectorAll('.geoPhoto').forEach(b=>b.onclick=()=>photo(album,+b.dataset.index))
+ }
+ toggle.onclick=()=>{mapPhotoChoice=visible=!visible;show()};
+ show()
 }
 function makeMap(){
  if(!trip||$('detail').hidden)return;
  const t=trip,layer=$('geoLayer'),w=layer.clientWidth,h=layer.clientHeight;
  if(!w||!h)return;
  const {project,inverse,scale,ratio,path,island,mm}=projector(t,w,h);
- viewInfo={scale,project};
+ $('routeMinus').disabled=mapZoom<=minMapZoom;
+ $('routePlus').disabled=mapZoom>=maxMapZoom;
  const small=w<510;
  const live=allowBasemaps;
  const host=$('mapColumn');
  if(live&&!$('localMapTools').innerHTML)$('localMapTools').innerHTML=TrailMap.controls;
- let base='',text='',geometry='',markers='',pointsHtml='';
+ let base='',text='',geometry='',hits='',leaders='',markers='',tagHits='';
  let fill=live?'#eef0e6':island?'#cce4e9':mm?'#ecf2f4':'#f0f2e9';
  const parts=t.routes;
  $('mapPanel').classList.toggle('isle',island&&!live);
@@ -89,7 +204,7 @@ function makeMap(){
     'dolomites':[['Passo Rolle',46.296,11.787],['Lake Fedaia',46.45,11.87]],
     'zermatt':[['Stellisee',46.013,7.8],['Grindjisee',46.012,7.79],['Sunnegga',46.017,7.769]]
    };
-   for(const [name,a,b] of (live?[]:places[t.id]||[])){const [x,y]=project([a,b]);text+=word(name,[x,y-15],'middle',12)}
+   for(const [name,a,b] of (live?[]:places[t.backdrop||t.id]||[])){const [x,y]=project([a,b]);text+=word(name,[x,y-15],'middle',12)}
    if(!t.demo){
     let p=(selected<0?t:parts[selected]).points,first=project(p[0]),last=project(p.at(-1));
     text+=word('Start',[first[0],first[1]-19]);
@@ -97,82 +212,107 @@ function makeMap(){
    }
   }
  }
+ const placed=[];
  const order=parts.map((_,i)=>i).sort((a,b)=>Number(a===selected)-Number(b===selected));
  for(let i of order){
-  const r=parts[i],d=path(r.points),on=i===selected,dim=selected!==-1&&!on;
-  let thick=on?6:small?3.75:4.8;
-  geometry+=`<g class="trace" data-leg="${i}" role="button" tabindex="0" aria-label="${esc(r.title)}" fill="none" stroke-linecap="round" stroke-linejoin="round"><title>${esc(r.title)} · ${fmtMile(r,1)}</title><path d="${d}" stroke="transparent" stroke-width="21"/><path class="casing" d="${d}" stroke="white" stroke-width="${thick+3}" opacity="${dim?.35:.96}"/><path class="colored" d="${d}" stroke="${r.color}" stroke-width="${thick}" opacity="${dim?.42:1}"/></g>`;
+  const r=parts[i],d=path(r.points),thick=small?3.75:4.8;
+  // Keep hit targets fixed when a line or its number moves to the front.
+  geometry+=`<g class="trace" data-leg="${i}"><path class="casing" d="${d}" stroke="white" stroke-width="${thick+3}"/><path class="colored" d="${d}" stroke="currentColor" stroke-width="${thick}"/></g>`;
+  hits+=`<path class="routeHit" data-leg="${i}" d="${d}" role="button" tabindex="0" aria-label="${esc(r.title)}"><title>${esc(r.title)} · ${fmtMile(r,1)}</title></path>`;
   if(selected===-1&&parts.length>1){
-   const v=byDistance(r.points,r.dist,island?[.47,.58,.29][i]:.52);
-   const [a,b]=project(v);let dx=island?(i===0?1:-1)*(small?(i===1?29:33):53):0,dy=island?(i===1?(small?-29:10):0):0;
-   if(a+dx>w-16||a+dx<16)dx=0;
-   markers+=`<g class="tag" data-leg="${i}" transform="translate(${a},${b})" style="cursor:pointer"><path d="M0 0L${dx} ${dy}" stroke="${r.color}" stroke-width="1.8"/><circle cx="${dx}" cy="${dy}" r="${small?12:14}" stroke="white" stroke-width="2.5" fill="${r.color}"/><text x="${dx}" y="${dy}" dy=".35em" fill="white" text-anchor="middle" font-size="13" font-weight="700">${i+1}</text></g>`
-  }
- }
- if(selected>=0||parts.length===1){
-  const r=parts[Math.max(0,selected)],occupied=[];
-  const photos=t.media.map((m,i)=>[m,i]).filter(([m])=>m.at!=null&&m.routeIndex===r.routeIndex);
-  if(focusPhoto>=0)photos.sort((a,b)=>Number(b[1]===focusPhoto)-Number(a[1]===focusPhoto));
-  for(const [m,i] of photos){
-   const f=clamp((m.at-r.start)/(r.end-r.start||1));
-   const [px,py]=project(byDistance(r.points,r.dist,f));
-   if(px<3||px>w-3||py<3||py>h-3)continue;
-   let loc;
-   for(const [dx,dy] of [[1,-.35],[-1,-.55],[1,.65],[-1,.8],[0,1.1],[0,-1.1]]){
-    let l=px+dx*(small?49:78),y=py+dy*(small?46:66);
-    if(l<35||l>w-35||y<35||y>h-35||occupied.some(([x,v])=>Math.hypot(x-l,v-y)<(small?52:69)))continue;
-    loc=[l,y];break
+   const radius=small?12:14;
+   let [a,b,dx,dy,crowded]=routeBadge(r,project,placed,w,h,radius);
+   if(island&&t.demo){
+    [a,b]=project(byDistance(r.points,r.dist,[.47,.58,.29][i]));
+    dx=(i===0?1:-1)*(small?(i===1?29:33):53);dy=i===1?(small?-29:10):0;
+    if(a+dx>w-16||a+dx<16)dx=0;
+    crowded=false
    }
-   if(!loc||occupied.length>9)continue;
-   occupied.push(loc);
-   markers+=`<g pointer-events="none"><path d="M${px} ${py}L${loc[0]} ${loc[1]}" stroke="${island?'#fff9ec':'#253a33'}" stroke-width="1.5"/><circle cx="${px}" cy="${py}" r="5.8" fill="${r.color}" stroke="white" stroke-width="2"/></g>`;
-   pointsHtml+=`<button class="geoPhoto" data-index="${i}" style="left:${loc[0]}px;top:${loc[1]}px;${focusPhoto===i?'outline:4px solid #ffc152;z-index:5':''}" aria-label="${esc(m.title)}" title="${esc(m.title)}">${visual(m)}</button>`
+   if(!crowded)placed.push([a+dx,b+dy]);
+   if(dx||dy)leaders+=`<path class="leader" data-leg="${i}" d="M${a} ${b}l${dx} ${dy}" stroke="currentColor" stroke-width="1.8"/>`;
+   const box=`width="${radius*2}" height="${radius*2}" rx="${radius*.45}"`;
+   markers+=`<g class="tag" data-leg="${i}"${crowded?' data-crowded':''} transform="translate(${a},${b})"><rect x="${dx-radius}" y="${dy-radius}" ${box} stroke="white" stroke-width="2.5" fill="currentColor"/><text x="${dx}" y="${dy}" dy=".35em" fill="white" text-anchor="middle" font-size="${i>=99?11:13}" font-weight="700">${i+1}</text></g>`;
+   if(!crowded)tagHits+=`<rect class="tagHit" data-leg="${i}" x="${a+dx-radius}" y="${b+dy-radius}" ${box} fill="transparent" aria-hidden="true"/>`
   }
  }
- if(island&&w>592&&selected===-1&&mapZoom===1){
-  for(const [k,x1,y1] of [[8,.224,.18],[5,.231,.789],[0,.793,.732]]){
-   const m=t.media[k],r=parts[m.routeIndex];
-   const f=clamp((m.at-r.start)/(r.end-r.start||1)),[px,py]=project(byDistance(r.points,r.dist,f));
-   const ex=w*x1,ey=h*y1;
-   markers+=`<g pointer-events="none"><path d="M${px} ${py}L${ex} ${ey}" stroke="#ffffed" stroke-width="1.2" stroke-dasharray="3 3"/><circle cx="${px}" cy="${py}" r="4.6" fill="${r.color}" stroke="white" stroke-width="2"/></g>`;
-   pointsHtml+=`<button class="geoPhoto polaroid" data-index="${k}" style="left:${ex}px;top:${ey}px;--rot:${k===8?-6:k===5?4:-4}deg" aria-label="${esc(m.title)}" title="${esc(m.title)}">${visual(m)}</button>`
-  }
- }
-
- layer.innerHTML=`<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" aria-label="Interactive route map of ${esc(t.title)}"><rect width="${w}" height="${h}" fill="${fill}"/>${base}<g class="geoBase" pointer-events="none"></g>${geometry}<g class="geoNames" pointer-events="none"></g><g pointer-events="none">${text}</g>${markers}</svg>${pointsHtml}`;
+ layer.innerHTML=`<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" aria-label="Interactive route map of ${esc(t.title)}"><rect width="${w}" height="${h}" fill="${fill}"/>${base}<g class="geoBase" pointer-events="none"></g><g class="geoNames" pointer-events="none"></g><g pointer-events="none">${text}</g>
+ <g pointer-events="none" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">${leaders}${geometry}</g>
+ <g fill="none" stroke="transparent" stroke-width="21" stroke-linecap="round" pointer-events="stroke">${hits}</g>
+ <g pointer-events="none" aria-hidden="true">${markers}</g>${tagHits}</svg>`;
  if(live)TrailMap.update(host,TrailMap.viewport(w,h,project,inverse),geo.mt);
  let unit=scale/69.094,feet=unit>95;
  const q=feet?unit/5280:unit;
  let val=[.01,.02,.05,.1,.2,.5,1,2,5,10,20,50,100,200,500,1000,2000,5000,10000,25000].filter(n=>n*q<95).at(-1)??.01;
  $('scale').style.width=(q*val)+'px';$('scale').textContent=val+(feet?' ft':' mi');
- $all('#geoLayer [data-leg]').forEach(g=>{
+ $all('#geoLayer .routeHit,#geoLayer .tagHit').forEach(g=>{
   const i=+g.dataset.leg;g.onclick=()=>choose(i);
   g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(i)}};
-  g.onmouseenter=()=>glow(i,true);g.onmouseleave=()=>glow(i,false)
+  bindRouteHighlight(g)
  });
- $all('.geoPhoto').forEach(b=>b.onclick=()=>photo(t,+b.dataset.index))
+ highlightRoute();
+ drawMapPhotos(t,project,w,h,placed,selected,focusPhoto)
 }
-function glow(i,on){$all('[data-leg="'+i+'"]').forEach(x=>x.classList.toggle('hovered',on))}
-function zoomMap(r){
- const z=clamp(mapZoom*r,1,12);
- $('mapPanel').style.touchAction=z>1?'none':'pan-y';panX*=z/mapZoom;panY*=z/mapZoom;mapZoom=z;makeMap()
+let pointedRoute=null,focusedRoute=null;
+function bindRouteHighlight(el){
+ el.onmouseenter=()=>{pointedRoute=el;highlightRoute()};
+ el.onmouseleave=()=>{if(pointedRoute===el){pointedRoute=null;highlightRoute()}};
+ el.onfocus=()=>{if(el.matches(':focus-visible')){pointedRoute=null;focusedRoute=el;highlightRoute()}};
+ el.onblur=()=>{if(focusedRoute===el){focusedRoute=null;highlightRoute()}}
 }
+function highlightRoute(){
+ // A redraw replaces the SVG, but a hovered or focused list row may still be live.
+ if(!pointedRoute?.isConnected)pointedRoute=null;
+ if(!focusedRoute?.isConnected)focusedRoute=null;
+ const target=pointedRoute||focusedRoute;
+ const i=target?Number(target.dataset.leg):selected;
+ $('geoLayer').classList.toggle('emphasis',i>=0);
+ $all('[data-leg].hovered').forEach(el=>el.classList.remove('hovered'));
+ if(i<0)return;
+ $all('[data-leg="'+i+'"]').forEach(el=>{
+  el.classList.add('hovered');
+  if(el.matches('.trace,.tag')&&el.nextElementSibling)el.parentNode.append(el)
+ })
+}
+const routePanel=$('mapPanel');
+function setMapPan(x,y){
+ // Keep the whole route centered whenever it fits in the panel.
+ const extra=Math.max(0,mapZoom-1)/2;
+ const dx=routePanel.clientWidth*extra,dy=routePanel.clientHeight*extra;
+ panX=clamp(x,-dx,dx);panY=clamp(y,-dy,dy)
+}
+function zoomMap(factor,x=0,y=0){
+ const z=clamp(mapZoom*factor,minMapZoom,maxMapZoom);
+ if(z===mapZoom)return false;
+ const ratio=z/mapZoom;
+ mapZoom=z;
+ setMapPan(x+(panX-x)*ratio,y+(panY-y)*ratio);
+ routePanel.style.touchAction=z>1?'none':'pan-y';
+ if(!zoomFrame)zoomFrame=requestAnimationFrame(()=>{zoomFrame=0;makeMap()});
+ return true
+}
+routePanel.addEventListener('wheel',e=>{
+ if(!e.deltaY||e.defaultPrevented)return;
+ const rect=routePanel.getBoundingClientRect();
+ const unit=e.deltaMode===1?16:e.deltaMode===2?rect.height:1;
+ const delta=clamp(e.deltaY*unit*(e.ctrlKey?3:1),-200,200);
+ const changed=zoomMap(Math.exp(-delta/300),e.clientX-rect.left-rect.width/2,e.clientY-rect.top-rect.height/2);
+ // Let regular page scrolling resume at either zoom limit.
+ if(changed||e.ctrlKey)e.preventDefault()
+},{passive:false});
 $('routePlus').onclick=()=>zoomMap(1.48);$('routeMinus').onclick=()=>zoomMap(1/1.48);
 $('fit').onclick=$('seeAll').onclick=()=>choose(-1);
-pan($('mapPanel'),()=>mapZoom>1,(dx,dy)=>{
- let a=$('mapPanel'),x=a.clientWidth*(mapZoom-1)/2,y=a.clientHeight*(mapZoom-1)/2;
- panX=clamp(panX+dx,-x,x);panY=clamp(panY+dy,-y,y);makeMap()
+pan(routePanel,()=>mapZoom>1,(dx,dy)=>{
+ setMapPan(panX+dx,panY+dy);makeMap()
 });
 function visual(m){
- const src=esc(m.src);
+ const src=esc(m.thumb||m.src);
  return m.video?`<video preload="metadata" muted playsinline src="${src}#t=0.1"></video>`:`<img src="${src}" alt="${esc(m.title)}" loading="lazy">`
 }
 function album(){
  const t=trip;
  const photos=t.media.map((m,i)=>[m,i]).filter(([m])=>!filterPhotos||selected<0||m.routeIndex===selected);
  $('album').innerHTML=photos.map(([m,i])=>{
- const r=t.routes[m.routeIndex];
- return `<button class="foto" data-index="${i}">${visual(m)}<span class="albumLabel">${r?'<i style="--c:'+r.color+'"></i>':''}${esc(m.title)} ${m.video?icon('play'):icon('expand')}</span></button>`
+ return `<button class="foto" data-index="${i}">${visual(m)}<span class="albumLabel">${esc(m.title)} ${m.video?icon('play'):icon('expand')}</span></button>`
  }).join('');
  if(!photos.length)$('album').textContent=filterPhotos?'No photos pinned to this route.':'No photos yet.';
  $all('.foto').forEach(b=>b.onclick=()=>photo(t,+b.dataset.index));
@@ -182,25 +322,27 @@ function album(){
 }
 function choose(i,j=-1){
  const t=trip;
+ if(j>=0&&hasMapPoint(t.media[j]))mapPhotoChoice=true;
  selected=i;focusPhoto=j;mapZoom=1;panX=panY=0;filterPhotos=i>=0&&t.routes.length>1;
  const r=t.routes[selected],active=r||t;
- $('mapPanel').style.touchAction='pan-y';
+ routePanel.style.touchAction='pan-y';
  $('routeFile').textContent=r?'Download route GPX':'Download trip GPX';
  $('tripNote').textContent=t.temporary?'Session only. Save the HTML to keep this trip.':t.demo?(t.id==='corsica'?'Bikemap GPX tracks · Example photos':t.id==='mammoth'?'Piste data © OpenStreetMap contributors · Example photos':'Published GPX track · Example photos'):'';
+ if(t.notes)$('tripNote').textContent=[t.notes[i],t.credit].filter(Boolean).join('\n\n');
  $('downloadHere').hidden=!t.local;$('downloadHere').onclick=()=>saveOffline(t);
  $('legCount').textContent=r?({Skiing:'Run ',Biking:'Ride ',Hiking:'Hike ',Running:'Run '}[r.kind]||'Route ')+(selected+1)+' of '+t.routes.length:routeCount(t)+' · '+fmtMile(t,1);
  $('seeAll').hidden=!r;
  $('legList').innerHTML=t.routes.map((s,n)=>{
  const im=s.media.find(m=>!m.video);
- return `<button class="leg" data-leg="${n}" aria-pressed="${n===i}" style="--c:${s.color}"><span class="legPhoto"><img alt="" src="${esc(im?.src||heroSrc(t))}"><i>${n+1}</i></span><span class="legText"><strong>${esc(s.title)}</strong><small>${fmtMile(s,1)} <em></em> ${mediaCount(s)}</small></span>${icon('next')}</button>`
+ return `<button class="leg" data-leg="${n}" aria-pressed="${n===i}"><span class="legPhoto"><img loading="lazy" alt="" src="${esc(im?.thumb||im?.src||heroSrc(t))}"><i>${n+1}</i></span><span class="legText"><strong>${esc(s.title)}</strong><small>${fmtMile(s,1)} <em></em> ${mediaCount(s)}</small></span>${icon('next')}</button>`
  }).join('');
- $all('.leg[data-leg]').forEach((b,n)=>{b.onclick=()=>choose(i===n?-1:n);b.onmouseenter=()=>glow(n,true);b.onmouseleave=()=>glow(n,false)});
+ $all('.leg[data-leg]').forEach((b,n)=>{b.onclick=()=>choose(i===n?-1:n);bindRouteHighlight(b)});
  $('replayLabel').textContent=r?'Replay '+activityUnit(r):'Replay trip';
  $('replay').onclick=()=>viewer(active,true);
  const panel=$('highlight');
  if(r){
   panel.innerHTML=`<div class="strip">${r.media.slice(0,3).map((m,i)=>`<button aria-label="${esc(m.title)}" data-j="${i}">${visual(m)}</button>`).join('')}</div><div class="row"><button class="btn line" id="showDetails">${icon('route')} Route details</button>${r.media.length?'<button class="under" id="scrollPics">See photos</button>':''}</div>`;
-  $all('#highlight .strip button').forEach((b,k)=>b.onclick=()=>photo(t,t.media.findIndex(m=>m.src===r.media[k].src&&m.routeIndex===selected)));
+  $all('#highlight .strip button').forEach((b,k)=>b.onclick=()=>photo(t,r.media[k].albumIndex));
   $('showDetails').onclick=()=>viewer(r,false);
   if($('scrollPics'))$('scrollPics').onclick=()=>{$('photoHeading').scrollIntoView({block:'start',behavior:'smooth'})};
  }else{
@@ -211,37 +353,96 @@ function choose(i,j=-1){
 }
 $('allPics').onclick=()=>{filterPhotos=false;album()};
 function openTrip(t){
+ mapPhotoChoice=null;
  trip=groupTrip(t);$('landing').hidden=true;$('detail').hidden=false;
  $('tripImage').src=heroSrc(t);$('tripName').textContent=t.title;$('tripName').style.fontSize=t.title.length>20?'clamp(2.35rem,5vw,4.8rem)':t.title.length>11?'clamp(2.8rem,6.8vw,7.8rem)':'';
  $('tripMeta').innerHTML=lead(t);
  const photos=t.media.filter(m=>!m.video).slice(0,3);
  $('albumShortcut').hidden=!photos.length;
- $('albumShortcut').innerHTML='<span class="stack">'+photos.map((m,i)=>`<img alt="" src="${esc(m.src)}" style="--n:${i}">`).join('')+'</span><span>'+icon('photos')+' View photos</span>';
+ $('albumShortcut').innerHTML='<span class="stack">'+photos.map((m,i)=>`<img alt="" src="${esc(m.thumb||m.src)}" style="--n:${i}">`).join('')+'</span><span>'+icon('photos')+' View photos</span>';
  $('albumShortcut').onclick=()=>{filterPhotos=false;album();$('photoHeading').scrollIntoView({block:'start'})};
  $('tripStats').innerHTML=[[t.kind,routeCount(t)],['route',fmtMile(t,1)],['photos',mediaCount(t)]].map(([glyph,s])=>`<div class="stat">${icon(glyph)}${s}</div>`).join('');
- $('routeHeading').innerHTML=t.routes.length===1?'The <i>route</i>':'Our <i>routes</i>';
  $('editLocal').hidden=!t.local;$('editLocal').onclick=()=>editTrip(t);
  const chapters=tripIndex();
  $('another').hidden=chapters.length===1;$('another').onclick=()=>explore(chapters[(chapterIndex(t)+1)%chapters.length]);
  const back=document.querySelector('.crumb');
- if(t.lastDay&&back){
-  back.innerHTML=icon('prev')+(t.seasonal?' All seasons':' All trips');
+ const collection=collectionFor(t);
+ if(collection?.returns&&back&&!fromGallery(t)){
+  back.textContent='← '+collection.title;
+  back.href=visitsHash(collection)
+ }else if(back){
+  back.innerHTML=icon('prev')+(t.seasonal?' All seasons':' All adventures');
   back.href=t.seasonal?($('destinations')?'':'index.html')+'#places/'+encodeURIComponent(t.title):'#trips'
  }
  choose(-1)
 }
+function visitDate(t){
+ if(t.placeOnly)return shortDate(t);
+ const start=new Date(t.date+'T12:00:00'),end=new Date((t.lastDay||t.date)+'T12:00:00');
+ if(!Number.isFinite(+start)||!Number.isFinite(+end))return shortDate(t);
+ const fmt=new Intl.DateTimeFormat('en-US',{day:'numeric',month:'short',year:'numeric'});
+ return fmt.formatRange&&end>=start?fmt.formatRange(start,end):fmt.format(start)
+}
+function showVisits(group){
+ const panel=$('returnVisits');
+ if(wide)setWide(false);
+ for(const d of $all('dialog[open]'))d.close();
+ trip=null;selected=-1;focusPhoto=-1;filterPhotos=false;
+ current=chapterIndex(group);
+ $('landing').hidden=$('detail').hidden=true;
+ $('goMap').classList.remove('active');$('goTrips').classList.add('active');
+ const cards=group.returns.map(t=>{
+  const href=(globalThis.journalReview?'#album/':t.albumPhotos?'#photos/':'#trip/')+encodeURIComponent(t.id);
+  const s=t.summary;
+  const photos=s?.photos??t.media.filter(m=>!m.video).length;
+  const videos=s?.videos??t.media.filter(m=>m.video).length;
+  const info=t.placeOnly?t.region:[t.region,human(s?.routes??t.tracksCount,'route'),photos&&human(photos,'photo'),videos&&human(videos,'video')].filter(Boolean).join(' · ');
+  return `<a class="visitLink" href="${esc(href)}">
+    <div class="visitArt"><img alt="" loading="lazy" src="${esc(heroSrc(t))}">${!t.cover&&!t.placeOnly?silhouette(groupTrip(t)):''}<span>${icon('next')}</span></div>
+    <p>${esc(visitDate(t))}</p><h2>${esc(t.title)}</h2><span>${esc(info)}</span></a>`
+ }).join('');
+ panel.innerHTML=`<div class="tripHero"><img alt="" src="${esc(heroSrc(group))}"><div class="heroCopy">
+  <a class="visitsBack" href="#home">${icon('prev')} World map</a>
+  <div><div class="smallcaps">${esc([group.region,returnInfo(group)].filter(Boolean).join(' · '))}</div><h1 tabindex="-1">${esc(group.title)}</h1></div>
+  </div></div><div class="visitGrid">${cards}</div>`;
+ panel.hidden=false;
+ document.title=group.title+' · Fratamico Adventures';
+ window.scrollTo({top:0,behavior:'instant'});
+ panel.querySelector('h1').focus({preventScroll:true})
+}
 function navigate(scroll=true){
+ if(history.state?.adventureGrid)gridOrigin=history.state.adventureGrid;
+ if(!location.hash||location.hash==='#home')gridOrigin=null;
+ $('placeMap').hidden=$('returnVisits').hidden=true;
+ if(globalThis.journalReview?.navigate(scroll))return;
+ if(location.hash.startsWith('#photos/')){
+  const chapter=tripIndex().find(t=>t.id===location.hash.slice(8)&&t.albumPhotos);
+  if(chapter){showPhotoCollection(chapter);return}
+ }
+ if(location.hash.startsWith('#visits/')){
+  const group=returnGroups().find(t=>visitsHash(t)===location.hash);
+  if(group){showVisits(group);return}
+ }
  let id=location.hash.slice(6),t=location.hash.startsWith('#trip/')?data.find(a=>encodeURIComponent(a.id)===id):null;
  for(const d of $all('dialog[open]'))d.close();
  const atTrips=location.hash==='#trips';
  $('goMap').classList.toggle('active',!t&&!atTrips);$('goTrips').classList.toggle('active',!!t||atTrips);
  if(wide)setWide(false);
- if(t){openTrip(t)}
- else{const last=trip?chapterIndex(trip):current;trip=null;selected=-1;focusPhoto=-1;filterPhotos=false;$('landing').hidden=false;$('detail').hidden=true;feature(last<0?0:last)}
+ if(t?.placeOnly){showPlaceMap(t)}
+ else if(t){openTrip(t)}
+ else{const last=trip&&!globalThis.journalReview?chapterIndex(trip):current;trip=null;selected=-1;focusPhoto=-1;filterPhotos=false;$('landing').hidden=false;$('detail').hidden=true;feature(last<0?0:last)}
  document.title=t?t.title+' · Fratamico Adventures':'Fratamico Adventures • Our travel atlas';
- if(scroll){if(atTrips)$('trips').scrollIntoView({block:'start',behavior:'instant'});else window.scrollTo({top:0,behavior:'instant'})}
+ if(scroll){
+  if(atTrips){
+   if(!restoreGrid())$('trips').scrollIntoView({block:'start',behavior:'instant'})
+  }
+  else window.scrollTo({top:0,behavior:'instant'})
+ }
+ if(atTrips)gridOrigin=null
 }
+if('scrollRestoration' in history)history.scrollRestoration='manual';
 window.addEventListener('hashchange',()=>navigate());
-window.addEventListener('resize',()=>{if(trip)makeMap();else{worldZoom=1;wx=wy=0;drawDots();worldPins()}});
+window.addEventListener('resize',()=>{if(!$('placeMap').hidden)$('placeMap').drawMap?.();else if(trip)makeMap();else if(!$('landing').hidden){worldZoom=1;wx=wy=0;drawDots();worldPins()}});
+/* OPTIONAL_LOCAL_JOURNAL */
 cards();navigate(false);
 

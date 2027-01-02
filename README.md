@@ -2,6 +2,8 @@
 
 Open [index.html](index.html) in a browser to explore the family’s real trips. The site starts on the world map. Choose a destination for its visit maps, routes, and replays. Mammoth Lakes and San Diego also have seasonal heatmaps.
 
+In the updated gallery, choose a year on the left or swipe across years on a phone. After visiting an album, use Back or **All adventures** to return to the same card and search results.
+
 See [PROJECT.md](PROJECT.md) for current trip counts, grouping decisions, and the review queue.
 
 ## Updating the site

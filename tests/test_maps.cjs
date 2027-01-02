@@ -5,7 +5,7 @@ const path=require('node:path');
 const read=file=>fs.readFileSync(path.join(__dirname,'..','src',file),'utf8');
 const {mt:runs}=JSON.parse(read('routeData.json'));
 const maps=read('maps.js').replace('/* MOUNTAIN */{}',read('mammoth.json'));
-const [decode,map]=new Function(read('vector.js')+maps+'\nreturn [vectorTile,TrailMap]')();
+const [decode,map]=new Function('window',read('vector.js')+maps+'\nreturn [vectorTile,TrailMap]')({});
 
 // A minimal vector tile with a named place at tile coordinate (1, 2).
 const message=(tag,bytes)=>[8*tag+2,bytes.length,...bytes];
@@ -28,8 +28,14 @@ assert.deepEqual([...map.credits.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),[
 ]);
 assert.equal(map.credits.replace(/<[^>]*>/g,''),'© OpenStreetMap · © OpenMapTiles');
 assert.equal(map.controls.split(map.credits).length,2);
+assert.deepEqual([...map.controls.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map(m=>m[1]),['Retry']);
 assert.equal(JSON.parse(read('mammoth.json')).license,'https://opendatacommons.org/licenses/odbl/1-0/');
 const mountain=view(37.64,-119.02);
+const layers={'.geoBase':{},'.geoNames':{},'.mapState':{},'.mapRetry':{}};
+map.update({querySelector:selector=>layers[selector]},mountain,runs);
+assert.match(layers['.geoNames'].innerHTML,/Main Lodge/);
+assert.equal(layers['.mapRetry'].hidden,true);
+assert.equal(typeof layers['.mapRetry'].onclick,'function');
 const drawing=map.render(mountain,new Map(),runs,1);
 assert.match(drawing.labels,/Main Lodge/);
 assert.match(drawing.base,/stroke-dasharray/);
@@ -49,6 +55,20 @@ const cards=index([{title:'Mountain',seasonal:true,tracksCount:2},{title:'Island
                    {title:'Mountain',seasonal:true,tracksCount:3},{title:'Island'}]);
 assert.equal(cards.length,3);
 assert.equal(cards[0].visits.length,2);
+const trips=[
+ {title:'Island',destination:'Shore & Islands',date:'2025-05-01',lat:42,lon:9},
+ {title:'Port',date:'2024-04-12',lat:42,lon:9},
+ {title:'Island',destination:'Shore & Islands',date:'2022-02-04',lat:40,lon:10},
+ {title:'Cliffs',destination:'Coast',date:'2021-01-01',lat:45,lon:9}
+];
+const linked=index(trips);
+assert.deepEqual(linked,trips); // Every trip has its own original map center.
+const groups=new Function('data',code.slice(code.indexOf('let indexedSource'),code.indexOf('function changeScene'))+
+ ';return [returnGroups(),chapterIndex(data[2]),collectionFor(data[2])]')(trips);
+assert.equal(groups[0].length,1);
+assert.deepEqual(groups[0][0].returns,[trips[0],trips[2]]);
+assert.equal(groups[1],2);
+assert.equal(groups[2].title,'Shore & Islands');
 console.log('Map decoding, projection, attribution data, ski overlay, and trip grouping passed.');
 
 // These three trip centers are closer than one button width on a phone.
@@ -96,3 +116,118 @@ for(const [width,zoom,wide] of [[352,1,false],[768,1,false],[800,2,true]]){
   for(let i=0;i<places.length;i++)pinFixture(width,zoom,i,wide);
 }
 console.log('Separate world pins, fixed positions, pointer selection, and keyboard activation passed.');
+
+// Exercise the route panel's actual wheel listener and buttons, without fetching tiles.
+const detail=read('detail.js');
+const routeControls=new Function('$','requestAnimationFrame','TrailMap',[
+  read('home.js'),read('view.js'),read('import.js').split('async function readTracks')[0],
+  code.split('function sample(')[0],detail.split('function openTrip(')[0],
+  `const document={querySelectorAll:()=>[]},icon=()=>'',allowBasemaps=true;
+  function pan(){}
+  const trip=groupTrip(fromFeed({title:'Island',kind:'Hiking',
+    tracks:[[[42,9],[42.02,9.01]],[[42.02,9.01],[42.04,9.03]]]}));
+  let selected=-1;
+  return choose;`
+].join('\n'));
+for(const width of [390,1250]){
+  const elements={},frames=[];
+  let view;
+  const $=id=>elements[id]??={style:{},classList:{toggle(){}},clientWidth:width,clientHeight:500,
+    getBoundingClientRect:()=>({left:10,top:20,width,height:500}),
+    addEventListener(name,listener,options){this[name]=listener;assert.equal(options.passive,false)}};
+  const choose=routeControls($,fn=>frames.push(fn),{viewport:map.viewport,update:(_,v)=>view=v});
+  const flush=()=>frames.splice(0).forEach(fn=>fn());
+  const span=()=>view.e-view.west;
+  function wheel(deltaY,deltaMode=0){
+    let prevented=false;
+    $('mapPanel').wheel({deltaY,deltaMode,clientX:10+width*.7,clientY:170,preventDefault(){prevented=true}});
+    return prevented
+  }
+  choose(-1);
+  const initial=span();
+  const svg=$('geoLayer').innerHTML;
+  const lines=[...svg.matchAll(/class="colored" d="([^"]+)" stroke="currentColor"/g)];
+  assert.equal(lines.length,2);
+  assert.equal(svg.match(/class="tag"[^>]*><rect [^>]*rx=/g).length,2);
+  assert.equal(svg.match(/<rect class="tagHit"[^>]*rx=/g).length,2);
+  assert.equal($('toggleRoutePhotos').hidden,true);
+  assert.equal(svg.match(/class="routeHit"/g).length,2);
+  assert.doesNotMatch(svg,/<use\b/);
+  for(const [,d] of lines)assert.ok(svg.includes('d="'+d+'" role="button"'));
+  assert.ok(wheel(60)&&wheel(60));
+  assert.equal(frames.length,1);
+  flush();
+  assert.ok(span()>initial);
+  assert.deepEqual(view.project([42.02,9.015]).map(Math.round),[width/2,250]);
+  $('fit').onclick();
+  assert.equal(span(),initial);
+  choose(0);
+  const selectedSpan=span();
+  $('routeMinus').onclick();flush();
+  assert.ok(span()>selectedSpan);
+  for(let i=0;i<12;i++)wheel(1,2);
+  flush();
+  assert.ok($('routeMinus').disabled);
+  assert.equal(wheel(50),false);
+  const widest=span();
+  assert.ok(wheel(-3,1));flush();
+  assert.ok(span()<widest);
+  for(let i=0;i<12;i++)wheel(-200);
+  flush();
+  assert.ok($('routePlus').disabled);
+  assert.equal(wheel(-50),false);
+  $('fit').onclick();
+  assert.equal(span(),initial);
+  assert.equal($('mapPanel').style.touchAction,'pan-y');
+}
+console.log('Wheel zoom, route selection, zoom limits, and fit reset passed at both map widths.');
+
+// Coincident tracks still need distinct, opaque, reachable numbers.
+{
+ const badge=new Function('byDistance',detail.slice(detail.indexOf('function routeBadge('),detail.indexOf('function makeMap('))+
+  'return routeBadge')(()=>[175,195]);
+ const placed=[];
+ for(let n=0;n<4;n++){
+  const [x,y,dx,dy,crowded]=badge({},p=>p,placed,350,390,12);
+  assert.ok(!crowded);
+  assert.ok(placed.every(([u,v])=>Math.max(Math.abs(u-x-dx),Math.abs(v-y-dy))>=29));
+  placed.push([x+dx,y+dy]);
+ }
+ assert.ok(badge({},p=>p,placed,350,390,12)[4]);
+}
+
+// Raising a route moves the existing artwork. Its input targets must stay in place.
+{
+ const layer={classList:{toggle(_,on){this.dim=on}}};
+ const groups=['trace','tag','routeHit','tagHit','leg'].map(kind=>{
+  const nodes=[0,1].map(i=>({
+   dataset:{leg:String(i)},isConnected:true,
+   classList:{hovered:false,add(){this.hovered=true},remove(){this.hovered=false}},
+   matches:s=>s===':focus-visible'||s.split(',').includes('.'+kind),
+   get nextElementSibling(){return nodes[nodes.indexOf(this)+1]},
+   parentNode:{append(node){nodes.splice(nodes.indexOf(node),1);nodes.push(node)}}
+  }));
+  return nodes
+ });
+ const [lines,tags,hits,numbers,rows]=groups;
+ const all=selector=>groups.flat().filter(el=>selector==='[data-leg].hovered'?el.classList.hovered:
+   selector==='[data-leg="'+el.dataset.leg+'"]');
+ const bind=new Function('$','$all','selected',detail.slice(detail.indexOf('let pointedRoute='),detail.indexOf('const routePanel='))+
+   'return bindRouteHighlight')(()=>layer,all,1);
+ [...hits,...numbers,...rows].forEach(bind);
+ function check(i){
+  assert.ok(layer.classList.dim);
+  for(const nodes of groups)assert.deepEqual(nodes.filter(n=>n.classList.hovered).map(n=>+n.dataset.leg),[i]);
+  for(const nodes of [lines,tags])assert.equal(+nodes.at(-1).dataset.leg,i);
+  for(const nodes of [hits,numbers,rows])assert.deepEqual(nodes.map(n=>+n.dataset.leg),[0,1]);
+ }
+ for(const target of [rows[0],hits[0],numbers[0]]){
+  target.onmouseenter();check(0);
+  target.onmouseleave();check(1);
+ }
+ hits[0].onfocus();check(0);
+ rows[1].onmouseenter();check(1);
+ rows[1].onmouseleave();check(0);
+ hits[0].onblur();check(1);
+ console.log('A single foreground route follows pointer, keyboard focus, and selection.');
+}

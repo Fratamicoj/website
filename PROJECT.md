@@ -2,11 +2,11 @@
 
 **Open [index.html](index.html) at the top of the website repository.** The dotted world map opens with the most recent trip highlighted. The trip’s photo appears when available. Otherwise the cover shows an outline of its routes. Click a pin or use the arrows to preview another trip. Choose **Explore trip** to see its routes or **Explore seasons** for a recurring destination.
 
-This journal is for Mom and Dad’s hiking, biking, and skiing trips. Start with a place, choose a visit, and explore the recorded routes. A photo can open at the point where they took it, and the whole trip should also have a gallery with captions and videos.
+This journal is for John and Susan’s hiking, biking, and skiing trips. Start with a place, choose a visit, and explore the recorded routes. A photo can open at the point where they took it, and the whole trip should also have a gallery with captions and videos.
 
 ## Where things stand
 
-The last project review was December 31, 2026. The project lives in [Fratamicoj/website](https://github.com/Fratamicoj/website). On the Mac, `website/` and `TravelLibrary/` are siblings. The links into the library work locally.
+The last project review was January 1, 2027. The project lives in [Fratamicoj/website](https://github.com/Fratamicoj/website). On the Mac, `website/` and `TravelLibrary/` are siblings. The links into the library work locally.
 
 | Open | What it shows |
 | --- | --- |
@@ -23,7 +23,7 @@ Map credits sit at the lower right below each local map. The two links credit Op
 
 The family chose to publish the real trips and maps. An ordinary refresh updates the local preview and this summary. The [publication step](README.md#updating-the-site) prepares the repository homepage with precise map geometry and trip dates, omitting exact recording times and local media. The [Pages workflow](.github/workflows/pages.yml) deploys only that file after a push to `main`. The original 200 FIT files from commit `896818b` remain in the public repository. The local library has its own verified copies.
 
-The activity filters share [one icon set](src/icons.js) with the seasonal maps. All uses a grid, Mixed uses crossing arrows, Downhill shows a crouched skier, Cross-country shows a skier striding on flat terrain, and Snowshoe shows a bound snowshoe. Hiking and Biking use a hiker and a bicycle.
+The local preview includes 133 adventures. The public recording counts below cover the six original destination cards. The gallery shows its timeline when there are more than eight adventures across multiple years.
 
 ## Current library
 
@@ -71,6 +71,9 @@ The activity filters share [one icon set](src/icons.js) with the seasonal maps. 
 
 ## How the family wants to tell the stories
 
+- **The timeline follows the gallery.** Click a year or drag along the left edge of the gallery on a computer. On a phone, swipe across the years and tap one. A coral dot marks the current year. Each year starts with a large cover on phones, followed by smaller photos and titles.
+- **Returning to the gallery.** Open an album from a card and use browser Back or **All adventures** to restore that card, its position, and any search. Each history entry keeps its own place, including repeat visits such as Corsica. Albums opened from **All visits** still link to their destination. A changed screen size can shift a card to keep it visible.
+- **An album appears once**, in the year of its latest recorded day or its listed date. Undated stories follow the dated albums. Search shows matches across years in one grid. Clearing the search restores the timeline. These display rules leave the map, album membership, and return visits unchanged.
 - **Tandem logo.** The family chose D, with Susan riding behind John. Her short hair sweeps back. The header, footer, and destinations share [the two riders](src/tandem.svg). The [favicon](src/favicon.svg) uses thicker lines at 16 pixels. Both SVGs are embedded in the HTML. Keep option A, the bike from Sydney, as an alternate [logo](src/alternates/tandem-a.svg) and [favicon](src/alternates/tandem-a-favicon.svg).
 - **The homepage features trips.** Each standalone trip has one card, globe location, and album containing all its routes and photos. A return visit stays distinct unless the place uses the seasonal layout. Each seasonal destination has one card and one map location across all years. Every trip pin stays at its own map coordinates at all zoom levels. Nearby dots can overlap. Clicking an overlap selects the closest center. Use the arrows or keyboard to reach trips at the same point. The newest recorded local date sets the order. The next-trip button follows the same list.
 - **Mammoth Lakes** gets one destination page. Choose **Winter** or **Summer & fall**, then a year or all years, then a visit. A winter spans New Year. Keep a hike on a ski vacation in the same album as the ski days. The first recorded local day determines the season. The current rule starts winter in November and summer in May, with up to four days between recorded dates in one visit.
@@ -97,6 +100,9 @@ The activity filters share [one icon set](src/icons.js) with the seasonal maps. 
 **Data sources.** Garmin’s activity-list CSV can supply dates and titles. A map needs an actual track. The full Garmin archive was requested. Add it when available, then use Strava exports to fill gaps. [ImportWatch.command](../TravelLibrary/ImportWatch.command) attempts up to 100 GPS recordings still on a connected watch. The USB reader was tested with simulated transfers. [Journal.command](Journal.command) is a separate, optional private Strava reader with weekly sync. That sync is independent of the family website.
 
 ## Next work
+
+- Integrate the gallery source and tests with the next reviewed site build. Keep the existing public page until then. Preserve any verified CloudFront photos when rebuilding.
+- After deployment, repeat the gallery checks in a phone and desktop browser. Open Corsica in 2018, try Back, Forward, and Back again, then repeat from search using **All adventures**. Simulated history tests passed at 390 and 1250 pixels. The local album test also followed **All adventures** from the actual 2018 Corsica album and verified the same search, card, and scroll position on return.
 
 1. Confirm live basemap delivery on a networked browser. Local checks covered vector tile decoding, map alignment, offline ski features, credit links, overlapping world map pins, and navigation. Review the January 16, 2026 outing with the family. Both recordings indicate cross-country while one filename suggests snowshoe. If necessary set `kind` to `Snowshoe` for both rows in `Trips.csv`, then refresh. Check a few uphill sections against the original visit maps.
 2. Add the remaining activity history and the first set of family photos, captions, and videos. Check a shared outing, a repeat route, and a trip across New Year.
