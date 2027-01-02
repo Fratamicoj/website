@@ -519,8 +519,14 @@ function visitDate(t){
  if(t.placeOnly)return shortDate(t);
  const start=new Date(t.date+'T12:00:00'),end=new Date((t.lastDay||t.date)+'T12:00:00');
  if(!Number.isFinite(+start)||!Number.isFinite(+end))return shortDate(t);
- const fmt=new Intl.DateTimeFormat('en-US',{day:'numeric',month:'short',year:'numeric'});
+ const fmt=new Intl.DateTimeFormat('en-US',{day:'numeric',month:'short',year:start.getFullYear()===end.getFullYear()?undefined:'numeric'});
  return fmt.formatRange&&end>=start?fmt.formatRange(start,end):fmt.format(start)
+}
+function visitTitle(t){
+ const year=t.date?.slice(0,4);
+ if(!/^\d{4}$/.test(year))return t.title;
+ if(t.destination==='Tour de Palm Springs')return year+' Tour';
+ return year+' · '+t.title
 }
 function showVisits(group){
  const panel=$('returnVisits');
@@ -538,7 +544,7 @@ function showVisits(group){
   const info=[t.region,!t.placeOnly&&human(s?.routes??t.tracksCount,'route'),photos&&human(photos,'photo'),videos&&human(videos,'video')].filter(Boolean).join(' · ');
   return `<a class="visitLink" href="${esc(href)}">
     <div class="visitArt"><img alt="" loading="lazy" src="${esc(heroSrc(t))}">${!t.cover&&!t.placeOnly?silhouette(groupTrip(t)):''}<span>${icon('next')}</span></div>
-    <p>${esc(visitDate(t))}</p><h2>${esc(t.title)}</h2><span>${esc(info)}</span></a>`
+    <p>${esc(visitDate(t))}</p><h2>${esc(visitTitle(t))}</h2><span>${esc(info)}</span></a>`
  }).join('');
  panel.innerHTML=`<div class="tripHero"><img alt="" src="${esc(heroSrc(group))}"><div class="heroCopy">
   <a class="visitsBack" href="${fromGallery(group)?galleryHash():'#home'}">${icon('prev')} ${fromGallery(group)?'All adventures':'World map'}</a>

@@ -33,3 +33,14 @@ const shared=groupTrip(fromFeed({tracks:[leg],media:[
 assert.deepEqual(shared.routes[0].media.map(m=>shared.media[m.albumIndex].caption),['At sunrise','From the bridge']);
 new Function(read('adventures'));
 console.log('Source route, GPS-only, ambiguous replay, and unlocated gallery checks passed.');
+
+const detail=read('detail');
+const labels=detail.slice(detail.indexOf('function visitDate('),detail.indexOf('function showVisits('));
+const {visitTitle,visitDate}=new Function(labels+'return {visitTitle,visitDate}')();
+for(const year of [2026,2020,2019]){
+ const tour={destination:'Tour de Palm Springs',date:year+'-02-08',title:year===2026?'Cycling Palm Springs':'Tour de Palm Springs'};
+ assert.equal(visitTitle(tour),year+' Tour');
+ assert.equal(visitDate(tour),'Feb 8');
+}
+assert.equal(visitTitle({date:'2024-07-01',title:'Cycling Corsica'}),'2024 · Cycling Corsica');
+assert.match(visitDate({date:'2024-12-31',lastDay:'2025-01-02'}),/2024.*2025/);
