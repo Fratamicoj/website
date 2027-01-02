@@ -130,6 +130,8 @@ The January 1 offline check covered 133 adventures, 130 covers, and 13,784 photo
 
 - **Photo links.** Copy the address while viewing a photo. For example, `#adventure/east_africa/photo/12` opens the twelfth photo. Links count photos and local videos separately in album order. A selected route stays in the address. Arrows and swipes update the same history entry. Click or tap the dark background, use Close, or press Escape to return. Back closes an in-page viewer and Forward restores the last picture. A link opened in a new tab returns to its thumbnail when closed. After restarting the Mac preview, use the new local address with the same fragment.
 
+The [adventure title list](data/adventure-titles.csv) matches the starting month and original name in the family spreadsheet. It covers **Cycling Across America** and 45 more visits, including 36 cycling trips, eight hiking trips, and one ski trip. The 2018 trip is **Cycling the French Riviera**. The mixed 2024 trip remains **The French Riviera**. Keep the destination field unchanged so return visits stay connected. When renaming an adventure, update the matching cover key in the private `covers.json` and any entry in `src/highlights.json`. Refresh the albums and check the gallery and the map together.
+
 **Cycling Across America** covers the whole journey. Its local album also links to John’s ride. The family spreadsheet can still use the original title. The website calls bike trips **Cycling** and checks for ski days recorded as rides.
 
 Use the year timeline in **Our adventures** and **Through the seasons** to bookmark a year. Copy the adventure address to share a trip, or use **Where we went** to share its map. Open [PreviewHighlights.command](PreviewHighlights.command) to try the East Africa film on this Mac. The local player needs an HTTP address for YouTube to accept the video request.
@@ -140,7 +142,7 @@ Use the year timeline in **Our adventures** and **Through the seasons** to bookm
 
 - **Route history.** Offline tests at phone and desktop widths covered the Pfeiffer Big Sur hike from both California coast overviews. In a browser, open [California coast](index.html#adventure/california_coast), move the map, select the fifth route, and open a photo. Check that Back closes the photo, Back again restores the overview, and Forward reopens the hike. Repeat with a mapped trip after deployment.
 
-Check `#adventure/cycling_across_america`, the seasonal timelines, map links, and East Africa playback on a phone and a computer after deployment. This branch contains no private photo library. A push to this branch leaves GitHub Pages unchanged.
+Check `#adventure/cycling_the_california_coast`, `#adventure/cycling_the_ohio_to_erie_trail`, `#adventure/cycling_across_america`, the seasonal timelines, map links, and East Africa playback on a phone and a computer after deployment. This branch contains no private photo library. A push to this branch leaves GitHub Pages unchanged.
 
 - **Route maps.** Offline checks with the four Dana Point routes covered dragging, route selection, and **Fit all routes** at phone and desktop widths. In a browser, check [Dana Point](index.html#adventure/dana_point) on this Mac and a mapped trip on a phone. Drag before zooming, try again after zooming out, and tap a route number.
 

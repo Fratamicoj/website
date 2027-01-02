@@ -80,7 +80,7 @@ for(const entry of feed){
   assert.ok(all.has(card.cover));
   covers.add(card.cover);
  }else assert.equal(p,0);
- if(['Maui','Glens Falls'].includes(entry.title))console.log(entry.title,{routes:n,photos:p,videos:v});
+ if(['Hiking Maui','Glens Falls'].includes(entry.title))console.log(entry.title,{routes:n,photos:p,videos:v});
 }
 assert.equal(verified.size,Object.keys(albums).length);
 console.log({adventures:feed.length,distinctCovers:covers.size,verifiedAlbums:verified.size,routes,photos,videos,located,uniqueFiles:media.size});
@@ -157,6 +157,13 @@ async function checkGrid(){
   assert.equal($('enterTrip').innerHTML,place?'See adventures':'See adventure');
   $('enterTrip').onclick();
   assert.equal(location.hash,'#adventure/'+names.get(t.id));
+  if(['Cycling the California Coast','Cycling the Ohio to Erie Trail'].includes(t.title)){
+   const slug=t.title.includes('California')?'cycling_the_california_coast':'cycling_the_ohio_to_erie_trail';
+   assert.equal(location.hash,'#adventure/'+slug);
+   module.navigate(false);
+   await new Promise(resolve=>setImmediate(resolve));
+   assert.equal(module.album().title,t.title);
+  }
   if(t.title==='Bastrop & Austin'){
    assert.equal(location.hash,'#adventure/bastrop_and_austin');
    for(const hash of ['#album/'+t.id,'#album/bastrop_and_austin','#adventure/bastrop_and_austin']){
@@ -285,7 +292,7 @@ async function checkGrid(){
     assert.equal(location.hash,page);
    }
    console.log('East Africa · '+photos+' photos and '+videos+' videos opened by link and closed to the adventure.');
-  }else if(['Glens Falls','Maui'].includes(t.title)){
+  }else if(['Glens Falls','Hiking Maui'].includes(t.title)){
    module.search(t.title.toLowerCase());
    assert.ok($('years').hidden);
    assert.ok(visibleCards().some(b=>b.innerHTML.includes(t.title)));
@@ -295,7 +302,7 @@ async function checkGrid(){
    const expected=fromFeed(payload(albums[t.id],'album')).media;
    assert.deepEqual(module.album().media,expected,'Changing the image source must preserve all photo details');
    assert.equal(module.album().routes.length,t.summary.routes)
-  }else if(t.title==='Corsica'&&t.date.startsWith('2018')){
+  }else if(t.destination==='Corsica'&&t.date.startsWith('2018')){
    module.search('Corsica');
    const card=visibleCards().find(b=>b.innerHTML.includes('Corsica</h3>')&&b.innerHTML.includes('2018'));
    assert.ok(card);
@@ -304,7 +311,7 @@ async function checkGrid(){
    viewport.scrollY=400;
    card.getBoundingClientRect=()=>({top:526-viewport.scrollY});
    card.onclick();
-   assert.equal(location.hash,'#adventure/corsica_2018');
+   assert.equal(location.hash,'#adventure/cycling_corsica_2018');
    module.navigate();
    await new Promise(resolve=>setImmediate(resolve));
    assert.equal(module.album().id,t.id);

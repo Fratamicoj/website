@@ -18,8 +18,6 @@ FIELDS = ("place","latitude","longitude","radius_km","timezone","layout","winter
 LAYOUTS = {"trip","seasonal","local","archive"}
 REGIONS = {"Mammoth Lakes":"California", "San Diego":"California",
            "Washington DC":"D.C. · Maryland · Virginia"}
-# The family spreadsheet still uses the original title.
-ADVENTURE_TITLES = {"Across America": "Cycling Across America"}
 
 
 def key(text):
@@ -104,6 +102,24 @@ def date_of(t,rule):
     return dt.datetime.fromtimestamp(t.start,rule["zone"] if rule else UTC).date()
 
 
+@lru_cache(maxsize=1)
+def adventure_titles():
+    """Keep an editorial name specific to one visit, even for repeat destinations."""
+    path = Path(__file__).resolve().parents[1] / "data/adventure-titles.csv"
+    names = {}
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        for row in csv.DictReader(stream):
+            key = row["month"], row["original"]
+            if key in names or not row["title"].strip():
+                raise ValueError(f"Check the adventure title for {key}")
+            names[key] = row["title"].strip()
+    return names
+
+
+def adventure_title(name, start):
+    return adventure_titles().get((start.strftime("%Y-%m"), name), name)
+
+
 def journeys(root):
     with (root/"Journeys.csv").open(encoding="utf-8-sig",newline="") as f:
         for row in csv.DictReader(f):
@@ -114,7 +130,7 @@ def journeys(root):
             end=dt.date.fromisoformat(row["through"])
             if not locations or not row["trip"].strip() or end<start:
                 raise ValueError("Check trip, dates and places in Journeys.csv")
-            yield (row["trip"].strip(),start,end,locations)
+            yield (adventure_title(row["trip"].strip(),start),start,end,locations)
 
 
 def adventures(root):
@@ -128,7 +144,6 @@ def adventures(root):
                 continue
             try:
                 name = row["title"].strip()
-                name = ADVENTURE_TITLES.get(name, name)
                 begin, end = (dt.date.fromisoformat(row[k].strip()) for k in ("from", "through"))
                 center = float(row["latitude"]), float(row["longitude"])
                 radius = float(row["radius_km"])
@@ -142,7 +157,7 @@ def adventures(root):
                 if not (name and begin <= end and abs(center[0]) <= 90 and abs(center[1]) <= 180
                         and 0 < radius <= 20040 and section in ("feature","trip","note")):
                     raise ValueError("Check title, dates, coordinates, radius and section")
-                yield dict(title=name, begin=begin, end=end, center=center, radius=radius*1000,
+                yield dict(title=adventure_title(name, begin), begin=begin, end=end, center=center, radius=radius*1000,
                            section=section, region=(row.get("region") or "").strip(),
                            destination=(row.get("destination") or "").strip(),pin=pin or None)
             except (KeyError, ValueError, TypeError, AttributeError) as e:

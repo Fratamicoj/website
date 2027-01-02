@@ -245,8 +245,33 @@ class AdventureTests(TestCase):
         self.assertEqual(s["parts"][0]["sport"],"Cycling")
         self.assertEqual(len(albums),1)
 
+    def test_sport_titles_apply_to_the_reviewed_visit_only(self):
+        def title(name, month):
+            return cluster.adventure_title(name, dt.date.fromisoformat(month + "-01"))
+        self.assertEqual(title("California coast","2023-09"),"Cycling the California Coast")
+        self.assertEqual(title("Ohio to Lake Erie","2026-09"),"Cycling the Ohio to Erie Trail")
+        self.assertEqual(title("Across America","2026-06"),"Cycling Across America")
+        self.assertEqual(title("California Coast Classic","2019-09"),"California Coast Classic")
+        self.assertEqual(title("The French Riviera","2018-10"),"Cycling the French Riviera")
+        self.assertEqual(title("The French Riviera","2024-07"),"The French Riviera")
+        self.assertEqual(title("Lake Tahoe","2022-03"),"Skiing Lake Tahoe")
+        self.assertEqual(title("Lake Tahoe","2022-08"),"Lake Tahoe")
+        self.assertEqual(title("East Africa","2024-05"),"East Africa")
+
+    def test_sport_title_preserves_the_route_and_destination(self):
+        self.plans.write_text("title,from,through,latitude,longitude,radius_km,section,region,destination,map_pin\n"
+                              "Corsica,2024-07-18,2024-07-25,42,9,90,feature,France,Corsica,42 9\n")
+        self.save(0,1,name="Calvi loop")
+        feed,albums,_,_ = a.catalog(self.root,self.people)
+        trip, = feed
+        self.assertEqual((trip["title"],trip["destination"]),("Cycling Corsica","Corsica"))
+        album = preview.album(albums[trip["id"]])
+        self.assertEqual(album["title"],trip["title"])
+        self.assertEqual(album["routeNames"],["Jul 22 · Calvi loop"])
+        self.assertEqual(album["media"][0]["caption"],"Lunch")
+
     def test_across_america_uses_johns_name_and_only_his_rides(self):
-        self.plans.write_text(self.plans.read_text().replace("Island,", "Across America,"))
+        self.plans.write_text(self.plans.read_text().replace("Island,", "Cycling Across America,"))
         self.save(0,1,day=22)
         self.save(1,2,day=23)
         feed,albums,_,_ = a.catalog(self.root,self.people)

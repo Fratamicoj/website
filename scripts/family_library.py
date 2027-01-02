@@ -519,7 +519,7 @@ def albums(groups, photos):
                 d=dt.date.fromisoformat(names["localday"])
                 place=names.get("stop","")
                 label=t.discipline if t.discipline!="Other" else ("Outing" if sport=="Other" else sport)
-                name=" · ".join(p for p in (place if place!=title else "",label,d.strftime("%b %d").replace(" 0"," ")) if p)
+                name=" · ".join(p for p in (place if place not in (title or "") else "",label,d.strftime("%b %d").replace(" 0"," ")) if p)
             name=name or t.title
             for i,leg in enumerate(t.legs):
                 trip["tracks"].append(preview_leg(leg))

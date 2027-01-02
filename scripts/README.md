@@ -35,7 +35,7 @@ See [PHOTO_RELEASE.md](PHOTO_RELEASE.md) for account checks, release steps, veri
 2. Double-click [ReviewPhotos.command](../ReviewPhotos.command). This checks all the active albums and sizes their pictures offline. It leaves the original files and the site alone. The private plan contains hashes, a snapshot identifier, and the same expiry as the local album session. Rerun after changing the albums.
 3. Check the picture count and size, then review the caption, activity title, GPS, and capture time counts. **Stop here for a dry run.** Nothing is uploaded, and no account is needed.
 
-For a quick inventory run `/usr/bin/python3 -B scripts/index_photos.py --inventory`. A trial with `--album "Central Europe"` measures a single adventure without replacing the full plan. The full command without either option does the same work as the launcher.
+For a quick inventory run `/usr/bin/python3 -B scripts/index_photos.py --inventory`. A trial with `--album "Cycling Central Europe"` measures a single adventure without replacing the full plan. The full command without either option does the same work as the launcher.
 
 The full plan also checks the three **About us** web copies in `data/about/` when that folder is present. Keep `sydney.jpg`, `cliffs.jpg`, and `lakeside.jpg` together when moving the site to another Mac. The first is a 1,280-pixel cover and the others are 480-pixel thumbnails. These images have no embedded metadata and stay outside the trip counts. The uploader checks the same three files against the plan. Only a verified photo build adds their CloudFront references to the published page. The originals in `pics/` stay local.
 

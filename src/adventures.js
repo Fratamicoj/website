@@ -172,11 +172,11 @@ globalThis.journalReview=(()=>{
    const owner=all.find(t=>t.id===item.id);
    const t=fromFeed(item);
    t.notes=item.notes;
-   if(owner.title==='Corsica'){
+   if(owner.destination==='Corsica'||owner.title==='Corsica'){
     t.backdrop='corsica';t.credit='Coastline © gregoiredavid/france-geojson, Licence Ouverte · Relief by Demis'
    }else if(owner.title==='Mammoth Lakes'&&t.kind==='Downhill'){
     t.backdrop='mammoth';t.credit='Pistes © OpenStreetMap contributors · ODbL 1.0 · Trailcheat'
-   }else if(owner.title==='Tour du Mont Blanc')t.backdrop='mont-blanc';
+   }else if(owner.title==='Hiking the Tour du Mont Blanc')t.backdrop='mont-blanc';
    t.region=[owner.region,owner.summary.parts.find(p=>p.id===id)?.season].filter(Boolean).join(' · ');
    t.cover=t.cover||owner.cover;
    const ride=owner.summary.ride;
