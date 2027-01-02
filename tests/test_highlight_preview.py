@@ -70,6 +70,18 @@ class PlayerTests(unittest.TestCase):
             self.assertIn(b"206", headers)
             self.assertEqual(body, b"exa")
 
+    def test_reload_reads_current_template_without_reopening_the_library(self):
+        index = self.root / "index.html"
+        page = index.read_text()
+        index.write_text(page.replace("<title>", "<title>Updated ", 1))
+        self.assertIn(b"<title>Updated ", self.respond(self.site.prefix)[1])
+        self.assertNotIn(b" on the map'", self.respond(self.site.prefix+"index.html")[1])
+        index.write_text("invalid")
+        self.assertIn(b"404", self.respond(self.site.prefix)[0])
+        index.unlink()
+        index.symlink_to(self.data / "library.js")
+        self.assertIn(b"404", self.respond(self.site.prefix)[0])
+
     def test_private_paths_and_expired_files_are_denied(self):
         prefix = self.site.prefix
         self.assertIn(b"404", self.respond(prefix, "example.org")[0])

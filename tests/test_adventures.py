@@ -33,7 +33,7 @@ class AdventureTests(TestCase):
         pts = [[lat,9,None,None],[lat+.01,9.01,None,None],[lat+.015,9.02,None,None]]
         if reverse:
             pts.reverse()
-        entry = dict(sport=sport,loaded=1,name=name,description="Note",date=f"2024-07-{day}")
+        entry = dict(id=str(index),sport=sport,loaded=1,name=name,description="Note",date=f"2024-07-{day}")
         shot = dict(caption="Lunch",src="data:image/jpeg;base64,YWJj",lat=lat,lon=9)
         trip = dict(tracks=[pts],routeNames=["Local"],media=[shot])
         f.write_bytes(gzip.compress(json.dumps(dict(entries=[entry],trips=[trip]),
@@ -70,6 +70,66 @@ class AdventureTests(TestCase):
         corrected = [r.name for r in rows if r.previous_kind]
         self.assertEqual(corrected,["Morning ski"])
         self.assertEqual(sum(r.kind=="Cycling" for r in rows),5)
+
+    def test_review_applies_before_tags_and_pairing_and_keeps_originals(self):
+        path = self.save(0,1,sport="Ride",name="Walk after patrol")
+        original = path.read_bytes()
+        self.save(1,2,sport="Walk",name="Evening walk")
+        self.save(0,3,sport="Ride",name="Walk after patrol",day=23)
+        self.save(1,4,sport="Ride",day=24)
+        review = self.root/"review.csv"
+        review.write_text("date,person,recording_id,recorded_sport,reviewed_sport\n"
+                          "2024-07-22,Susan,1,Ride,Walk\n"
+                          "2024-07-23,Susan,3,Ride,\n"
+                          "2024-07-24,John,4,Run,Hike\n")
+        _,albums,rows,stats = a.catalog(self.root,self.people,review_path=review)
+        self.assertEqual((stats["reviewed"],stats["paired"]),(1,1))
+        self.assertNotIn("patrol",rows[0].tags)
+        self.assertIn("patrol",rows[2].tags)
+        album = preview.album(albums["c0"])
+        self.assertEqual(album["routeKinds"],["Hiking","Cycling","Cycling"])
+        self.assertEqual([m["routeIndex"] for m in album["media"]],[0,0,1,2])
+        self.assertEqual(path.read_bytes(),original)
+
+    def test_new_seasonal_sport_keeps_old_slots_and_ambiguous_redirects_out(self):
+        rules = self.root/"Places.csv"
+        rules.write_text(rules.read_text()+"Peak,42,9,30,Europe/Paris,seasonal,5,11,3\n")
+        self.save(0,1,sport="Workout")
+        self.save(0,2,sport="Workout",day=23)
+        self.save(1,3,sport="Ride",day=24)
+        review = self.root/"review.csv"
+        review.write_text("date,person,recording_id,recorded_sport,reviewed_sport\n"
+                          "2024-07-22,Susan,1,Workout,Snowshoe\n"
+                          "2024-07-23,Susan,2,Workout,NordicSki\n")
+        feed,albums,_,_ = a.catalog(self.root,self.people,review_path=review)
+        parts = feed[0]["summary"]["parts"]
+        self.assertEqual([(p["sport"],p["id"]) for p in parts],
+                         [("Snowshoe","c0-2"),("Cross-country","c0-3"),("Cycling","c0-1")])
+        self.assertNotIn("c0-0",albums)
+        self.assertFalse(any("aliases" in p for p in parts))
+
+    def test_shared_decisions_work_without_the_private_review(self):
+        self.save(0,1,sport="Ride")
+        self.save(0,2,sport="Ride")
+        data = self.root/"data"
+        data.mkdir()
+        (data/"stories.json").write_text("{}")
+        review = data/"activity-corrections.csv"
+        review.write_text("date,person,recording_key,recorded_sport,reviewed_sport\n"
+                          f"2024-07-22,Susan,{a.recording_key('1')},Ride,Walk\n")
+        with patch.object(a,"LIBRARY",self.root), patch.object(a,"SRC",self.root/"src"):
+            _,_,rows,stats = a.catalog(self.root,self.people)
+        self.assertEqual(stats["reviewed"],1)
+        self.assertEqual([r.kind for r in rows],["Hiking","Cycling"])
+
+    def test_review_does_not_silently_drop_media_or_accept_typos(self):
+        self.save(0,1)
+        review = self.root/"review.csv"
+        header = "date,person,recording_id,recorded_sport,reviewed_sport\n"
+        for value in ("Elliptical","Snowshe","Walk\n2024-07-22,Susan,1,Ride,Hike"):
+            review.write_text(header+"2024-07-22,Susan,1,Ride,"+value+"\n")
+            with self.assertRaises(ValueError):
+                a.catalog(self.root,self.people,review_path=review)
 
     def test_ordered_rules_and_regrouping(self):
         plans = list(cluster.adventures(self.root))

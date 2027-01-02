@@ -14,6 +14,8 @@ assert.ok(local.includes("location.protocol!=='file:'"));
 assert.ok(local.includes("library.expires>Date.now()"));
 assert.doesNotMatch(html,/id="filters"|class="(?:tripStamp|cardMap)"|\bactiveFilter\b/);
 assert.ok(!local.includes('/* LOCAL_BROWSER */'));
+// The local adventure loader must not append a second, partial photo total.
+assert.doesNotMatch(local,/\$\('tripStats'\)\.append| of ['"].*on the map/);
 const manifest='data/development/library.js';
 if(!fs.existsSync(path.join(root,manifest))){
  console.log('No local build present. Checked the optional loader only.');
@@ -333,7 +335,9 @@ async function checkGrid(){
   if(p.sport==='Cycling')assert.match(name,/_cycling$/);
   for(const alias of p.aliases||[]){
    assert.ok(!albums[alias.id]);
-   const oldName=name.replace(/_[a-z]+$/,'_'+alias.sport.toLowerCase());
+   const suffix=p.sport.toLowerCase().replace(/-/g,'_');
+   assert.ok(name.endsWith('_'+suffix));
+   const oldName=name.slice(0,-suffix.length)+alias.sport.toLowerCase().replace(/-/g,'_');
    for(const key of [alias.id,oldName.replace(/_cycling$/,'_biking')]){
     history.state=null;
     location.hash='#album/'+key;

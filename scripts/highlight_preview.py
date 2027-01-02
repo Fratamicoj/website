@@ -49,11 +49,7 @@ class AlbumPreview:
     def __init__(self, root):
         self.root = root.resolve()
         self.prefix = "/" + secrets.token_urlsafe(24) + "/"
-        page = (self.root / "index.html").read_text(encoding="utf-8")
-        if page.count(MARKER) != 1:
-            raise ValueError("Rebuild index.html before opening the preview.")
-        self.target = first_highlight(page)
-        self.page = page.replace(MARKER, "true", 1).encode()
+        self.target = first_highlight(self.read_page())
         self.media = set()
         self.library = self.root / BASE / "library.js"
         self.manifest = None
@@ -69,9 +65,19 @@ class AlbumPreview:
                         if entry and entry.get("cover"):
                             self.media.add(entry["cover"])
 
+    def read_page(self):
+        # A refresh should pick up website edits. The approved album set stays fixed.
+        path = self.root / "index.html"
+        if path.is_symlink():
+            raise ValueError("Expected a local index.html file.")
+        page = path.read_text(encoding="utf-8")
+        if page.count(MARKER) != 1:
+            raise ValueError("Rebuild index.html before opening the preview.")
+        return page.replace(MARKER, "true", 1)
+
     def resource(self, name):
         if name in ("", "index.html"):
-            return "text/html; charset=utf-8", self.page
+            return "text/html; charset=utf-8", self.read_page().encode()
         if name in {f"data/about/{key}.jpg" for key in ABOUT}:
             return self.asset(name, "jpg")
         if (not self.manifest or time.time() * 1000 >= self.manifest["expires"]

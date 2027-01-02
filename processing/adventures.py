@@ -3,9 +3,11 @@ from __future__ import annotations
 
 from bisect import bisect_left
 from collections import Counter, defaultdict
+import csv
 from dataclasses import dataclass, replace
 import datetime as dt
 import gzip
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -15,6 +17,7 @@ from . import cluster
 from .tracks import dist
 
 SRC = Path(__file__).resolve().parents[1] / "src"
+LIBRARY = SRC.parent.parent / "TravelLibrary"
 KINDS = {"AlpineSki":"Downhill", "NordicSki":"Cross-country", "Snowshoe":"Snowshoe",
          "Snowboard":"Snowboarding", "Hike":"Hiking", "Walk":"Hiking", "Run":"Running"}
 MILE = 1609.344
@@ -61,11 +64,43 @@ class Recording:
         return self.points[round(f*(len(self.points)-1))]
 
 
-def recording(source, path, entry, points):
-    sport = entry["sport"]
+def recording_key(recording_id):
+    # Match a recording without including a link to the source account in Git.
+    return hashlib.sha256(str(recording_id).encode("utf-8")).hexdigest()[:16]
+
+
+def activity_review(path):
+    """Use the shared recording key or the original ID in the local review."""
+    decisions = {}
+    if path is None or not path.exists():
+        return decisions
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        for row in csv.DictReader(f):
+            sport = row["reviewed_sport"].strip()
+            if not sport:
+                continue
+            source = {"John":"dad", "Susan":"mom"}[row["person"]]
+            token = row.get("recording_key")
+            if token is None and row.get("recording_id"):
+                token = recording_key(row["recording_id"])
+            key = (source, token, row["date"], row["recorded_sport"])
+            if not re.fullmatch("[0-9a-f]{16}", token or "") or key in decisions or sport not in {*KINDS, "Ride", "Kayaking", "Other", "Elliptical"}:
+                raise ValueError(f"Check the activity review for {row['date']}")
+            decisions[key] = sport
+    return decisions
+
+
+def category(sport):
+    return "Cycling" if sport.endswith("Ride") else KINDS.get(sport, "Other")
+
+
+def recording(source, path, entry, points, reviewed_sport=None):
+    sport = reviewed_sport or entry["sport"]
+    if reviewed_sport == "Elliptical" and entry["loaded"]:
+        raise ValueError("Review the media before excluding this indoor recording")
     if sport.startswith("Virtual") or sport == "Elliptical" or len(points) < 2:
         return None
-    kind = "Cycling" if sport.endswith("Ride") else KINDS.get(sport, "Other")
+    kind = category(sport)
     distance = [0.]
     for a,b in zip(points, points[1:]):
         distance.append(distance[-1] + dist(a,b))
@@ -95,8 +130,10 @@ def recording(source, path, entry, points):
     if source == "dad" and kind == "Cycling" and dt.date(2020,3,30) <= day <= dt.date(2020,9,20):
         if re.search(r"\bmitoc\b|last human cycling",words):
             tags.add("mitoc")
+    original = category(entry["sport"])
     return Recording(source, path, day, kind, name, note, length, samples,
-                     entry["loaded"]-videos, videos, tags)
+                     entry["loaded"]-videos, videos, tags,
+                     previous_kind=original if original != kind else "")
 
 
 def correct_ski_rides(rows):
@@ -106,7 +143,7 @@ def correct_ski_rides(rows):
         if r.kind == "Downhill":
             downhill[r.day].append(r)
     for r in rows:
-        if r.kind != "Cycling" or not re.search(r"\bski(?:ing)?\b", r.name, re.I):
+        if r.previous_kind or r.kind != "Cycling" or not re.search(r"\bski(?:ing)?\b", r.name, re.I):
             continue
         if re.search(r"\b(?:bik\w*|cycl\w*|ride|riding|mtb|nordic|xc|cross.country|backcountry)\b", r.name, re.I):
             continue
@@ -328,30 +365,28 @@ def chapter(g, uid, stories, albums):
                 block.update(add(uid+"-"+card["key"],card["title"],subset))
             summary["stories"].append(block)
         parts = defaultdict(list)
-        moved = {}
+        original = defaultdict(set)
         for o in items:
             sport = o[0].kind
             season, year = cluster.season(o[0].day,g["rule"])
             parts[year,season,sport].append(o)
             for r in o:
-                if r.previous_kind:
-                    moved[year,season,r.previous_kind] = (year,season,sport)
-        # Preserve the old numeric bookmarks, including the slots for albums
-        # that emptied when their last ski day moved to Downhill.
+                original[year,season,r.previous_kind or sport].add((year,season,sport))
+        # Keep old numeric slots even when a correction creates a new album.
+        # Redirect an empty slot only if all its outings moved together.
         def legacy_order(key):
             year,season,sport = key
             return year,season,"Biking" if sport == "Cycling" else sport
-        keys = sorted(parts.keys() | moved.keys(), key=legacy_order, reverse=True)
-        ids = {key:f"{uid}-{n}" for n,key in enumerate(keys)}
-        for key in keys:
-            if key not in parts:
-                continue
+        slots = sorted(original, key=legacy_order, reverse=True)
+        slots.extend(sorted(parts.keys() - original.keys(), key=legacy_order, reverse=True))
+        ids = {key:f"{uid}-{n}" for n,key in enumerate(slots)}
+        for key in sorted(parts, key=legacy_order, reverse=True):
             year,season,sport = key
             label = f"{title} · {sport}"
             block = add(ids[key],label,parts[key])
             block.update(year=year,season=season,sport=sport)
-            for old,target in moved.items():
-                if target == key and old not in parts:
+            for old,targets in original.items():
+                if old not in parts and targets == {key}:
                     block.setdefault("aliases",[]).append(dict(id=ids[old],sport=old[2]))
             summary["parts"].append(block)
     else:
@@ -362,7 +397,12 @@ def chapter(g, uid, stories, albums):
                 tracks=[representative.points],summary=summary)
 
 
-def catalog(root, sessions, originals=None):
+def catalog(root, sessions, originals=None, *, review_path=None):
+    decisions = activity_review(review_path)
+    if review_path is None and root == LIBRARY:
+        # The shared list is authoritative. Local notes may add decisions for new entries.
+        decisions = activity_review(SRC.parent/"data/development/activity-review.csv")
+        decisions.update(activity_review(SRC.parent/"data/activity-corrections.csv"))
     plans, rules = list(cluster.adventures(root)), list(cluster.places(root))
     stories = json.loads((SRC.parent/"data/stories.json").read_bytes())
     if (root/"Stories.json").is_file():
@@ -372,11 +412,19 @@ def catalog(root, sessions, originals=None):
         for path in sorted(folder.glob("*.route")):
             if path.is_symlink() or not path.is_file():
                 continue
+            reviewed = None
             try:
-                row = recording(source,path,*header(path))
+                entry,points = header(path)
+                key = (source, recording_key(entry.get("id","")), entry["date"], entry["sport"])
+                reviewed = decisions.get(key)
+                row = recording(source,path,entry,points,reviewed)
             except (OSError,ValueError,KeyError,EOFError,IndexError,TypeError):
+                if reviewed:
+                    raise
                 skipped["unreadable"] += 1
                 continue
+            if reviewed:
+                skipped["reviewed"] += 1
             if row:
                 rows.append(row)
             else:

@@ -135,11 +135,17 @@ The [adventure title list](data/adventure-titles.csv) matches the starting month
 
 **Cycling Across America** covers the whole journey. Its local album also links to John’s ride. The family spreadsheet can still use the original title. The website calls bike trips **Cycling** and checks for ski days recorded as rides.
 
+The local journal applies [38 reviewed activity decisions](data/activity-corrections.csv) before pairing outings and selecting stories. Match by person, date, original sport, and a stable key derived from the recording ID. The optional local `data/development/activity-review.csv` holds working notes and can supplement the shared decisions. Leave `reviewed_sport` blank for uncertain entries. The shared list takes precedence. The importer preserves original titles, captions, and coordinates. When a seasonal album empties, its old link follows the recordings if they all went to one album.
+
+Refresh the browser to see template changes in the Mac preview. Restart the preview after rebuilding the local albums.
+
 Use the year timeline in **Our adventures** and **Through the seasons** to bookmark a year. Copy the adventure address to share a trip, or use **Where we went** to share its map. Open [PreviewHighlights.command](PreviewHighlights.command) to try the East Africa film on this Mac. The local player needs an HTTP address for YouTube to accept the video request.
 
 ## Next work
 
 - **Back to top.** Check the arrow on a phone and a computer in **Our adventures**, **Through the seasons**, and a long trip gallery. Verify that it clears the phone’s bottom edge, disappears in the viewer, and returns to the header without adding a browser history entry.
+
+- **Activity labels.** Recheck the private review after the next import. Confirm that winter 2019–20 opens under Downhill and that both people’s photos stay on shared routes. Resolve the seven uncertain journal entries and check the January 16, 2026 watch classification against the two snowshoe journal entries before editing the permanent catalog.
 
 - **Photo links.** The offline check opened all 68 photos and eight clips in East Africa by link. On a phone and computer, check an outside tap, swipe, refresh, Back, and Forward from both an adventure and a selected route. Check a copied photo link again after publication or any change to album order.
 
@@ -159,7 +165,7 @@ Verify that the About us panel uses the album cover until the three verified ima
 
 - Follow the [photo release guide](scripts/PHOTO_RELEASE.md) to confirm the named AWS profile, verify the CloudFront assets, and check the deployed homepage. Keep the maps-only build until the upload succeeds.
 
-1. Confirm live basemap delivery on a networked browser. Local checks covered vector tile decoding, map alignment, offline ski features, credit links, overlapping world map pins, and navigation. Review the January 16, 2026 outing with the family. Both recordings indicate cross-country while one filename suggests snowshoe. If necessary set `kind` to `Snowshoe` for both rows in `Trips.csv`, then refresh. Check a few uphill sections against the original visit maps. Check the selected and expanded map on phone and desktop after deployment. In this maps-only build, Mammoth Lakes and San Diego span 2025–2026. Washington, D.C., has no published visit date. Check both Corsica trips separately.
+1. Confirm live basemap delivery on a networked browser. Local checks covered vector tile decoding, map alignment, offline ski features, credit links, overlapping world map pins, and navigation. Check a few uphill sections against the original visit maps. Check the selected and expanded map on phone and desktop after deployment. In this maps-only build, Mammoth Lakes and San Diego span 2025–2026. Washington, D.C., has no published visit date. Check both Corsica trips separately.
 2. Add the remaining activity history and the first set of family photos, captions, and videos. Check a shared outing, a repeat route, and a trip across New Year. Confirm that Cycling Across America links to John’s rides and that the Mission Trails and W&OD stories credit Susan.
 3. Verify the tandem in the live header, footer, destinations, and browser tab after deployment. Choose which photos to publish and revisit visibility of the original recordings.
 

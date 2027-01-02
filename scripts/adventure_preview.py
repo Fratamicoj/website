@@ -21,11 +21,10 @@ import sys
 if not __package__:
     sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 
-from processing.adventures import SRC, catalog, totals
+from processing.adventures import LIBRARY, SRC, catalog, totals
 import strava_sync as journal
 from strava_sync import feed_html
 
-LIBRARY = SRC.parent.parent / "TravelLibrary"
 CACHE = Path.home() / "Library/Caches/TheLongWaySync"
 STARTS = {"mom":"10:13:11", "dad":"10:14:06"}
 # Older checkouts have the standalone importer only. They can still build
