@@ -81,6 +81,9 @@ The activity filters share [one icon set](src/icons.js) with the seasonal maps. 
 - **San Diego** has a single seasonal destination like Mammoth, with a gap of up to three days between activities in a visit. Select **Summer & fall** to compare biking and walking routes. Both places use the local calendar in California. To add another recurring place, set its layout to `seasonal` in `Places.csv`.
 - **One shared outing gets one route.** Keep both parents’ original recordings and combine their photos. Exact file copies collapse automatically. Compare timing, overlap, distance, sport, and path shape for different recordings. Keep uncertain pairs separate for review. Repeating a favorite route on another day counts as another outing.
 
+- **The header follows the selected adventure.** A lighter tint lets the cover photo show through behind the dotted world map on wider screens. On phones the map sits below the photo. The pictures in `pics/` stay separate from the header and albums.
+- **About us** opens with John and Susan and their tandem at Sydney Harbour Bridge. Two smaller photos show them riding past red cliffs and beside the water. On phones these sit below the Sydney picture. The three web copies in `data/about/` load when the panel opens. Keep this folder with the local site and the originals in `pics/`. If the photos are unavailable, the panel uses the first adventure cover.
+
 ## Photos for the public site
 
 Follow [the release guide](scripts/PHOTO_RELEASE.md) for the AWS access check, upload, GitHub Pages deployment, live verification, and recovery. Use the named family profile only. The family profile `fratamico-adventures` is configured on Lauren’s Mac in `us-east-2`. The read-only `--check-access` command checks identity, bucket ownership, and one planned key in S3. The release confirms write access by uploading one missing approved photo and verifying its exact bytes through CloudFront before uploading the rest. A failed simulation alone does not establish a bucket policy problem.
@@ -113,6 +116,8 @@ The January 1 offline check covered 133 adventures, 130 covers, and 13,784 photo
 **Data sources.** Garmin’s activity-list CSV can supply dates and titles. A map needs an actual track. The full Garmin archive was requested. Add it when available, then use Strava exports to fill gaps. [ImportWatch.command](../TravelLibrary/ImportWatch.command) attempts up to 100 GPS recordings still on a connected watch. The USB reader was tested with simulated transfers. [Journal.command](Journal.command) is a separate, optional private Strava reader with weekly sync. That sync is independent of the family website.
 
 ## Next work
+
+Verify that the About us panel uses the album cover until the three verified images are available.
 
 - Follow the [photo release guide](scripts/PHOTO_RELEASE.md) to confirm the named AWS profile, verify the CloudFront assets, and check the deployed homepage. Keep the maps-only build until the upload succeeds.
 
