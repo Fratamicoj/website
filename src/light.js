@@ -5,7 +5,8 @@ function photo(t,index){
  let list=t.media.slice();if(t.cover&&(!t.routes||!t.media.length)&&!t.media.some(m=>m.src===t.cover||m.poster===t.cover))list.push({src:t.cover,title:t.title,at:0});
  let p=list[(index+list.length)%list.length];if(!p)return;
  let i=list.indexOf(p);
- $('big').innerHTML='<'+(p.video?'video controls playsinline':'img alt="'+esc(p.title)+'"')+' style="width:100%;height:min(62svh,609px);object-fit:contain;background:#10211e" src="'+esc(p.src)+'">'+(p.video?'</video>':'');
+ setPhotoLink(t,p,i);
+ $('big').innerHTML='<'+(p.video?'video controls playsinline':'img alt="'+esc(p.title)+'"')+' src="'+esc(p.src)+'">'+(p.video?'</video>':'');
  const activity=p.activityTitle&&p.activityTitle!==p.title?p.activityTitle:'';
  const details=[(i+1)+' of '+list.length,t.title];
  if(real(p.time)&&Number.isFinite(new Date(+p.time).getTime())){
@@ -30,7 +31,71 @@ function photo(t,index){
  }
  $('back').onclick=()=>photo(t,i-1);$('forward').onclick=()=>photo(t,i+1);if(!$('light').open)$('light').showModal()
 }
-$('light').onclose=()=>$('big').replaceChildren();
+// Use the album order, even in a filtered route or replay. Private video clips
+// must not change the numbering of the photos in the hosted gallery.
+let photoView=null;
+function setPhotoLink(t,p,i){
+ const album=p.albumIndex!=null?trip:t;
+ const index=p.albumIndex??i;
+ if(!album?.media[index])return;
+ const current=photoPath(location.hash);
+ let page=current?.page||location.hash;
+ if(!/^#(?:adventure|where_we_went|replay)\//.test(page)){
+  if(!album.id)return;
+  page=mapHash(album)
+ }
+ let number=0;
+ for(let j=0;j<=index;j++)if(!!album.media[j].video===!!p.video)number++;
+ const hash=page+(p.video?'/video/':'/photo/')+number;
+ photoView={page,album,parent:current?history.state?.photoParent:location.hash};
+ // Browsing changes one history entry. Back returns to the untouched page.
+ if(current)replaceHash(hash);
+ else try{history.pushState({...history.state,photoParent:location.hash},'',hash)}catch{}
+}
+function openLinkedPhoto(t,restorePosition=true){
+ const link=photoPath(location.hash);
+ if(!link)return;
+ const album=t.albumPhotos&&!t.media.length?{...t,cover:'',media:t.albumPhotos}:t;
+ let number=0;
+ const index=album.media.findIndex(m=>!!m.video===link.video&&String(++number)===link.number);
+ if(index<0){
+  replaceHash(link.page);
+  light.close();
+  return
+ }
+ // On a fresh link, closing should leave the viewer beside that thumbnail.
+ if(restorePosition&&link.page.startsWith('#adventure/')){
+  const selector=t.albumPhotos?'#returnVisits [data-image="'+index+'"]':'#album [data-index="'+index+'"]';
+  const tile=document.querySelector(selector);
+  tile?.scrollIntoView({block:'center',behavior:'instant'});
+  tile?.focus({preventScroll:true})
+ }
+ photo(album,index)
+}
+function syncPhotoView(previousHash){
+ if(!photoView)return false;
+ const before=photoPath(previousHash),link=photoPath(location.hash);
+ const samePage=hash=>hash===photoView.page||hash===photoView.parent;
+ if(link?.page===photoView.page&&samePage(before?.page||previousHash))openLinkedPhoto(photoView.album,false);
+ else if(before?.page===photoView.page&&samePage(location.hash))light.close();
+ else{photoView=null;return false}
+ return true
+}
+const light=$('light');
+light.onclose=()=>{
+ if(light.open)return;
+ $('big').replaceChildren();
+ const link=photoPath(location.hash);
+ if(!link||link.page!==photoView?.page)return;
+ if(history.state?.photoParent!=null)history.back();
+ else replaceHash(link.page)
+};
+// The dialog receives backdrop clicks. The empty margins around an image
+// belong to its frame, so taps there also dismiss it without catching controls.
+const outsidePhoto=target=>target===light||target===$('big');
+let outsideStart=false;
+light.onpointerdown=e=>{outsideStart=outsidePhoto(e.target)};
+light.onclick=e=>{if(outsideStart&&outsidePhoto(e.target))light.close()};
 $('light').onkeydown=e=>{if(e.key==='ArrowLeft')$('back').click();if(e.key==='ArrowRight')$('forward').click()};
 let slideStart=null;
 $('big').addEventListener('touchstart',e=>{

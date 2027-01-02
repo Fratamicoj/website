@@ -91,7 +91,9 @@ async function checkGrid(){
  const noop=()=>{};
  const elements={};
  const make=tag=>({tag,style:{},children:[],classList:{add:noop,remove:noop,toggle:noop},get firstElementChild(){return this.children[0]},value:'',
-  append(...items){this.children.push(...items)},before:noop,remove:noop,
+  append(...items){this.children.push(...items)},before:noop,remove:noop,addEventListener:noop,
+  showModal(){this.open=true},close(){if(this.open){this.open=false;this.onclose?.()}},
+  scrollIntoView(){this.scrolled=true},focus(){this.focused=true},
   querySelector:()=>({}),replaceChildren(){this.children=[]},setAttribute:noop});
  const $=key=>elements[key]??=make(key);
  let reads=0;
@@ -108,7 +110,8 @@ async function checkGrid(){
  const detail=source('detail');
  const navigate=detail.slice(detail.indexOf('function routeLinks('),detail.indexOf('function openTrip('))+
   detail.slice(detail.indexOf('function navigate('),detail.indexOf("window.addEventListener('hashchange'"));
- const functions=[code,source('places'),source('home'),selectors,cards,local,navigate].join('\n');
+ const viewer=source('light').slice(source('light').indexOf('function photo('));
+ const functions=[code,source('places'),source('home'),selectors,cards,viewer,local,navigate].join('\n');
  const location={protocol:'https:',hash:''};
  const history={replaceState(state,_,hash){this.state=structuredClone(state);location.hash=hash},
   pushState(state,_,hash){this.replaceState(state,_,hash)}};
@@ -258,6 +261,30 @@ async function checkGrid(){
    }
    viewport.innerWidth=390;
    console.log(t.title+' · '+parts.length+' seasonal albums across '+years.length+' years, with direct and filtered year links.');
+  }else if(t.title==='East Africa'){
+   const page='#adventure/east_africa';
+   history.state=null;
+   location.hash=page+'/photo/12';
+   module.navigate(false);
+   await new Promise(resolve=>setImmediate(resolve));
+   const list=module.album().media;
+   assert.equal($('light').open,true);
+   const target=list.filter(m=>!m.video)[11];
+   assert.ok($('big').innerHTML.includes(target.src));
+   const tile=$('#album [data-index="'+list.indexOf(target)+'"]');
+   assert.ok(tile.focused&&tile.scrolled);
+   let photos=0,videos=0;
+   for(const m of list){
+    const hash=page+(m.video?'/video/'+(++videos):'/photo/'+(++photos));
+    location.hash=hash;
+    module.navigate(false);
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(location.hash,hash);
+    assert.ok($('big').innerHTML.includes(m.src));
+    $('light').close();
+    assert.equal(location.hash,page);
+   }
+   console.log('East Africa · '+photos+' photos and '+videos+' videos opened by link and closed to the adventure.');
   }else if(['Glens Falls','Maui'].includes(t.title)){
    module.search(t.title.toLowerCase());
    assert.ok($('years').hidden);

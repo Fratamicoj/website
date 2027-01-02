@@ -375,7 +375,8 @@ function choose(i,j=-1){
  const t=trip;
  // Keep route selections shareable without adding a Back step per click.
  if(t.routeLinks&&(i>=0||mapPath(location.hash)?.[2])){
-  replaceHash(t.routeLinks[i]||t.mapLink)
+  const next=t.routeLinks[i]||t.mapLink;
+  if(next!==pageHash())replaceHash(next)
  }
  if(j>=0&&hasMapPoint(t.media[j]))mapPhotoChoice=true;
  selected=i;focusPhoto=j;mapZoom=1;panX=panY=0;filterPhotos=i>=0&&t.routes.length>1;
@@ -446,7 +447,7 @@ function openTrip(t,base=mapHash(t)){
  }
  t.mapLink=base;
  t.routeLinks=routeLinks(t.routes,base);
- choose(t.routeLinks.indexOf(location.hash))
+ choose(t.routeLinks.indexOf(pageHash()))
 }
 function visitDate(t){
  if(t.placeOnly)return shortDate(t);
@@ -496,16 +497,21 @@ function navigate(scroll=true){
   const name=(publishedMaps||albumLinks()).names.get(location.hash.slice(8));
   if(name)replaceHash('#adventure/'+name)
  }
- if(globalThis.journalReview?.navigate(scroll))return;
- const album=namedAlbum(location.hash);
- if(album)replaceHash(adventureHash(album.id));
- if(album?.albumPhotos){showPhotoCollection(album);return}
+ const linked=photoPath(location.hash),hash=linked?.page||location.hash;
+ if(globalThis.journalReview?.navigate(hash))return;
+ const album=namedAlbum(hash);
+ if(album&&hash!==adventureHash(album.id))replaceHash(adventureHash(album.id));
+ if(album?.albumPhotos){
+  showPhotoCollection(album);
+  if(linked)openLinkedPhoto(album);
+  return
+ }
  if(album?.visits){location.replace('#places/'+encodeURIComponent(album.title));return}
  if(location.hash.startsWith('#visits/')){
   const group=returnGroups().find(t=>visitsHash(t)===location.hash);
   if(group){showVisits(group);return}
  }
- const map=mapPath(location.hash);
+ const map=mapPath(hash);
  const t=album||legacy||(map&&(publishedMaps?.maps.get(map[1])||albumLinks().maps.get(map[1])));
  for(const d of $all('dialog[open]'))d.close();
  const gallery=location.hash.match(/^#(?:adventures|trips)(?:\/(\d{4}))?$/);
@@ -525,10 +531,11 @@ function navigate(scroll=true){
   }
   else window.scrollTo({top:0,behavior:'instant'})
  }
- if(atTrips)gridOrigin=null
+ if(atTrips)gridOrigin=null;
+ if(t&&linked)openLinkedPhoto(t)
 }
 if('scrollRestoration' in history)history.scrollRestoration='manual';
-window.addEventListener('hashchange',()=>navigate());
+window.addEventListener('hashchange',e=>{if(!syncPhotoView(new URL(e.oldURL).hash))navigate()});
 window.addEventListener('resize',()=>{if(!$('placeMap').hidden)$('placeMap').drawMap?.();else if(trip)makeMap();else if(!$('landing').hidden){worldZoom=1;wx=wy=0;drawDots();worldPins()}});
 /* OPTIONAL_LOCAL_JOURNAL */
 cards();navigate(false);

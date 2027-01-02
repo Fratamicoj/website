@@ -173,6 +173,11 @@ function albumName(id){return albumLinks().names.get(id)}
 function adventureHash(id){return '#adventure/'+albumName(id)}
 function mapHash(t){return '#where_we_went/'+(albumLinks().mapNames.get(t.id)||publishedMaps?.mapNames.get(t.id))}
 function mapPath(hash){return hash.match(/^#where_we_went\/([a-z0-9_]+)(?:\/([a-z0-9_]+))?$/)}
+function photoPath(hash){
+ const match=hash.match(/^(#(?:(?:adventure|replay)\/[a-z0-9_]+|where_we_went\/[a-z0-9_]+(?:\/[a-z0-9_]+)?))\/(photo|video)\/([^/]*)$/);
+ return match&&{page:match[1],video:match[2]==='video',number:match[3]}
+}
+function pageHash(){return photoPath(location.hash)?.page||location.hash}
 function replaceHash(hash){
  if(location.hash!==hash)try{history.replaceState(history.state,'',hash)}catch{}
 }

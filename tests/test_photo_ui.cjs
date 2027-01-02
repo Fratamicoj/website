@@ -13,7 +13,7 @@ const source = [
   function pan(){}
   const lead=()=>'',tripHighlights=()=>'';
   let trip=groupTrip(fromFeed(raw)),data=[trip],searching=false,selected=-1;
-  return {cards,makeMap,drawMapPhotos,choose,album,photo,viewer,trip,safeSource,openTrip,selection:()=>selected};`
+  return {cards,makeMap,drawMapPhotos,choose,album,photo,viewer,trip,safeSource,openTrip,openLinkedPhoto,syncPhotoView,selection:()=>selected};`
 ].join('\n');
 const url = n => 'https://d1sv1htalr3poi.cloudfront.net/photos/v1/'+String(n).repeat(64)+'.jpg';
 const raw = {id:'family-visit-example',title:'Island',date:'2025-06-15',kind:'Hiking',region:'West',
@@ -25,7 +25,7 @@ const raw = {id:'family-visit-example',title:'Island',date:'2025-06-15',kind:'Hi
 for(const width of [390, 1250]){
   const elements = {};
   const make = () => ({classList:{add(){},toggle(){}},style:{},children:[],clientWidth:width,focus(){},
-    clientHeight:500,setAttribute(k,v){this[k]=v},addEventListener(){},querySelector(selector){
+    clientHeight:500,setAttribute(k,v){this[k]=v},addEventListener(name,fn){this[name]=fn},querySelector(selector){
       if(selector!=='.mapStrip')return null;
       const buttons=[...this.innerHTML.matchAll(/<button type="button" data-(leg|index)="(\d+)"/g)]
         .map(([,key,value])=>({dataset:{[key]:value}}));
@@ -34,10 +34,28 @@ for(const width of [390, 1250]){
       this.strip={children:[make(),rail,make()],buttons};
       return this.strip
     },querySelectorAll(){return []},
-    append(child){this.children.push(child)},replaceChildren(){this.children=[]},showModal(){this.open=true}});
+    append(child){this.children.push(child)},replaceChildren(){this.children=[];this.innerHTML=''},
+    showModal(){this.open=true},close(){if(this.open){this.open=false;this.onclose?.()}},
+    click(){this.onclick()},scrollIntoView(){this.scrolled=true}});
   const $ = id => elements[id] ??= make();
-  const document = {createElement:make,querySelectorAll:()=>[]};
-  const api = new Function('document','$','raw',source)(document,$,raw);
+  const document = {createElement:make,querySelector:()=>null,querySelectorAll:()=>[]};
+  const page='#adventure/island',location={hash:page};
+  const entries=[{hash:page,state:{saved:true}}];
+  let index=0,active;
+  const history={
+    get state(){return entries[index].state},
+    pushState(state,_,hash){entries.splice(++index,Infinity,{hash,state:structuredClone(state)});location.hash=hash},
+    replaceState(state,_,hash){entries[index]={hash,state:structuredClone(state)};location.hash=hash},
+    traverse(step){
+      const previous=location.hash;
+      index+=step;
+      location.hash=entries[index].hash;
+      assert.ok(active.syncPhotoView(previous))
+    },
+    back(){this.traverse(-1)},forward(){this.traverse(1)}
+  };
+  const build=raw=>active=new Function('document','$','location','history','raw',source)(document,$,location,history,raw);
+  const api=build(raw);
   for(const bad of ['https://other.example/photos/v1/a.jpg',url(2)+'?secret',url(2).replace('https','http'),
                     url(2).replace('/v1/', '/v1/../'),url(2).replace('.net/','.net.example/')]){
     assert.equal(api.safeSource(bad),'');
@@ -65,6 +83,8 @@ for(const width of [390, 1250]){
   for(const id of [2,5])assert.ok($('album').innerHTML.includes(url(id)));
   for(const id of [1,4])assert.ok(!$('album').innerHTML.includes(url(id)));
   api.photo(api.trip,0);
+  assert.equal(location.hash,page+'/photo/1');
+  assert.equal(history.state.saved,true);
   assert.ok($('big').innerHTML.includes(url(1)));
   assert.match($('caption').innerHTML,/Lunch &#60;here&#62;/);
   assert.match($('caption').innerHTML,/The harbor &#38; back/);
@@ -73,9 +93,48 @@ for(const width of [390, 1250]){
   assert.equal($('caption').children.at(-1).textContent,'Show on map');
   $('caption').children=[];
   $('forward').onclick();
+  assert.equal(location.hash,page+'/photo/2');
+  assert.equal(entries.length,2);
   assert.ok($('big').innerHTML.includes(url(4)));
   assert.equal($('caption').children.length,1);
   assert.equal($('caption').children.at(-1).textContent,'See route');
+  const light=$('light');
+  light.onkeydown({key:'ArrowLeft'});
+  assert.equal(location.hash,page+'/photo/1');
+  $('big').touchstart({target:{tagName:'IMG'},touches:[{clientX:180,clientY:70}]});
+  $('big').touchend({changedTouches:[{clientX:80,clientY:73}]});
+  assert.equal(location.hash,page+'/photo/2');
+  assert.equal(entries.length,2);
+  const click=(target,start=target)=>{light.onpointerdown({target:start});light.onclick({target})};
+  for(const target of [{tagName:'IMG'},$('caption'),$('forward'),$('back')])click(target);
+  click(light,{tagName:'IMG'}); // A drag that started inside is not a backdrop click.
+  assert.equal(light.open,true);
+  click(light);
+  assert.equal(light.open,false);
+  assert.equal(location.hash,page);
+  assert.deepEqual(history.state,{saved:true});
+  history.forward();
+  assert.equal(light.open,true);
+  assert.ok($('big').innerHTML.includes(url(4)));
+  history.back();
+  assert.equal(light.open,false);
+  history.forward();
+  click($('big'));
+  assert.equal(light.open,false);
+  assert.equal(location.hash,page);
+  // A fresh tab has no parent history entry. Closing stays on the same adventure.
+  const hosted={media:[],albumPhotos:[raw.media[0],{...raw.media[0],title:'Another caption'}]};
+  location.hash=page+'/photo/2';
+  api.openLinkedPhoto(hosted);
+  assert.match($('caption').innerHTML,/Another caption/);
+  light.close();
+  assert.equal(location.hash,page);
+  for(const bad of ['0','3','-1','1e0','abc']){
+    location.hash=page+'/photo/'+bad;
+    api.openLinkedPhoto(hosted);
+    assert.equal(location.hash,page);
+    assert.equal(light.open,false);
+  }
   api.viewer(api.trip);
   assert.equal($('plot').innerHTML.match(/class="stop"/g).length,1);
   assert.ok($('moments').innerHTML.includes(url(2)));
@@ -83,12 +142,7 @@ for(const width of [390, 1250]){
   assert.ok($('frame').innerHTML.includes(url(1)));
   assert.equal($('desc').hidden,false);
   assert.equal($('desc').textContent,'Lunch <here>');
-  const location={hash:'#adventure/island'},history={state:{saved:true},replaceState(state,_,hash){
-    assert.equal(state,this.state);
-    location.hash=hash
-  }};
-  document.querySelector=()=>null;
-  const multi=new Function('document','$','location','history','raw',source)(document,$,location,history,{...raw,
+  const multi=build({...raw,
     routeNames:['Café & Pier','Café & Pier'],
     tracks:[...raw.tracks,[[42.02,9.01],[42.04,9.02]]],
     media:[{...raw.media[0],at:.25},{...raw.media[1],routeIndex:1}]});
@@ -109,6 +163,14 @@ for(const width of [390, 1250]){
   assert.doesNotMatch(pins.innerHTML,/geoPhoto|<circle/);
   pins.strip.buttons[0].onclick();
   assert.ok($('big').innerHTML.includes(url(4)));
+  assert.equal(location.hash,copied+'/photo/2');
+  multi.openTrip(multi.trip);
+  assert.equal(multi.selection(),1);
+  assert.equal(location.hash,copied+'/photo/2');
+  multi.openLinkedPhoto(multi.trip);
+  assert.ok($('big').innerHTML.includes(url(4)));
+  light.close();
+  assert.equal(location.hash,copied);
   multi.choose(0);
   assert.equal(location.hash,'#where_we_went/island/cafe_and_pier');
   location.hash=copied;
@@ -120,6 +182,19 @@ for(const width of [390, 1250]){
   multi.choose(-1);
   assert.equal(location.hash,'#where_we_went/island');
   assert.equal(toggle['aria-checked'],'false');
+  multi.photo(multi.trip,0);
+  // The native dialog's close event arrives after the map button handler.
+  const onclose=light.onclose;
+  light.onclose=null;
+  $('caption').children.at(-1).click();
+  light.onclose=onclose;
+  light.onclose();
+  assert.equal(location.hash,'#where_we_went/island/cafe_and_pier');
+  assert.equal(multi.selection(),0);
+  assert.equal(toggle['aria-checked'],'true');
+  assert.ok($('mapPanel').scrolled);
+  toggle.onclick();
+  multi.choose(-1);
   const place={placeOnly:true,media:[],albumPhotos:[{...raw.media[0],at:null},raw.media[1]]};
   multi.drawMapPhotos(place,()=>[width/2,250],width,500,[]);
   $('toggleAreaPhotos').onclick();
@@ -130,12 +205,13 @@ for(const width of [390, 1250]){
   assert.match($('areaPhotos').innerHTML,/aria-label="Trip photos"/);
   $('areaPhotos').strip.buttons[0].onclick();
   assert.ok($('big').innerHTML.includes(url(4)));
+  light.close();
   multi.drawMapPhotos(place,()=>[-10,-10],width,500,[]);
   assert.equal($('toggleAreaPhotos').hidden,true);
   assert.equal($('areaPhotos').innerHTML,'');
 
   // A known outing with no timed points still has photos, but no fabricated pins.
-  const untimed=new Function('document','$','raw',source)(document,$,{...raw,
+  const untimed=build({...raw,
     tracks:Array(14).fill(raw.tracks[0]),media:[
       ...Array.from({length:14},(_,routeIndex)=>({...raw.media[1],routeIndex})).filter(m=>m.routeIndex!==8),
       {routeIndex:1,src:'media/test.mp4',video:true,title:'Clip'}
@@ -164,6 +240,9 @@ for(const width of [390, 1250]){
   assert.equal(pins.strip.buttons.length,2);
   pins.strip.buttons[1].onclick();
   assert.match($('big').innerHTML,/video controls.*media\/test.mp4/);
+  assert.equal(location.hash,'#where_we_went/island/video/1');
+  $('forward').onclick();
+  assert.equal(location.hash,'#where_we_went/island/photo/1');
   assert.ok(untimed.trip.media.every(m=>m.at===null));
   toggle.onclick();
   untimed.choose(8);

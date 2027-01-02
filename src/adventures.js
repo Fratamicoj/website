@@ -205,27 +205,29 @@ globalThis.journalReview=(()=>{
     a.textContent='John’s coast-to-coast ride   ·   '+fmt(ride.miles)+' recorded miles across '+ride.days+' days on the bike →';
     $('detail').querySelector('.tripHero').after(a)
    }
-   if(mapPath(location.hash))scrollToRoutes();
-   if(replay)viewer(t,true)
+   if(mapPath(pageHash()))scrollToRoutes();
+   const linked=photoPath(location.hash);
+   if(replay)viewer(t,!linked);
+   if(linked)openLinkedPhoto(t)
   }catch(e){
    if(n!==sequence)return;
    panel.hidden=false;$('detail').hidden=true;
    panel.innerHTML='<section class="shelf wait">This adventure couldn’t open. Refresh the page and try again. <a href="#adventures">All adventures →</a></section>'
   }
  }
- function navigate(){
+ function navigate(hash=pageHash()){
   ++sequence;pending?.abort();
   trackShelf=null;
   const origin=history.state?.seasonShelf||returnShelf;
   returnShelf=null;
   panel.hidden=true;
-  const timeline=location.hash.match(/^#seasons\/([^/?]+)(?:\/(\d{4}))?(?:\?(.*))?$/);
-  const map=mapPath(location.hash);
+  const timeline=hash.match(/^#seasons\/([^/?]+)(?:\/(\d{4}))?(?:\?(.*))?$/);
+  const map=mapPath(hash);
   // Public routes can have shorter titles than the same outings on this Mac.
   // Let the map page handle an exact link to one of its published routes.
   const visit=map?.[2]&&publishedMaps?.maps.get(map[1]);
-  if(visit&&!visit.placeOnly&&routeLinks(groupTrip(visit).routes,mapHash(visit)).includes(location.hash))return false;
-  const match=timeline||map||location.hash.match(/^#(adventure|place|album|replay)\/([a-z0-9_-]+)$/);
+  if(visit&&!visit.placeOnly&&!photoPath(location.hash)&&routeLinks(groupTrip(visit).routes,mapHash(visit)).includes(hash))return false;
+  const match=timeline||map||hash.match(/^#(adventure|place|album|replay)\/([a-z0-9_-]+)$/);
   if(!match)return false;
   // Only resolve known album names or exact IDs in this library. A URL
   // must never supply a filename or a new album endpoint.
@@ -237,9 +239,11 @@ globalThis.journalReview=(()=>{
   if(!owner)return false;
   const id=timeline?owner.id:target;
   const replay=!timeline&&!map&&match[1]==='replay';
-  if(map)replaceHash('#where_we_went/'+albumName(id)+(map[2]?'/'+map[2]:''));
-  else if(replay)replaceHash('#replay/'+albumName(id));
-  else if(!timeline)replaceHash(adventureHash(id));
+  if(!timeline){
+   const canonical=map?'#where_we_went/'+albumName(id)+(map[2]?'/'+map[2]:''):
+    replay?'#replay/'+albumName(id):adventureHash(id);
+   if(hash!==canonical)replaceHash(canonical)
+  }
   if(wide)setWide(false);
   for(const d of $all('dialog[open]'))d.close();
   current=Math.max(0,chapterIndex(owner));

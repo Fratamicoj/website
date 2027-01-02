@@ -679,8 +679,9 @@ footer .row{gap:24px}
 #caption b{font:400 1.74rem/1.25 var(--serif);white-space:pre-wrap}
 #caption .activityTitle{margin:.32rem 0 .2rem;white-space:pre-wrap}
 .foto .albumLabel{overflow-wrap:anywhere;max-height:100%;overflow:hidden}
-#big img,#big video{background:#091212!important}
-#big img{touch-action:pan-y pinch-zoom}
+#big{height:min(62svh,609px);display:flex;align-items:center;justify-content:center;background:#091212}
+#big img{max-height:100%;touch-action:pan-y pinch-zoom}
+#big video{width:100%;height:100%;object-fit:contain}
 #visit,#about,#credits{border-radius:15px}
 #visit .vHead h2{line-height:1.06}
 #desc{font-size:1.8rem}
@@ -782,7 +783,7 @@ footer p{order:3;width:100%}
 #caption b{font-size:1.3rem}
 #light .note,#light .under{font-size:.78rem}
 #light .under{display:block;margin:6px auto 0}
-#big img{height:min(50svh,459px)!important}
+#big:has(img){height:min(50svh,459px)}
 footer{gap:15px;padding:23px 0 30px}
 footer .row{gap:16px}
 }
@@ -1258,7 +1259,8 @@ function photo(t,index){
  let list=t.media.slice();if(t.cover&&(!t.routes||!t.media.length)&&!t.media.some(m=>m.src===t.cover||m.poster===t.cover))list.push({src:t.cover,title:t.title,at:0});
  let p=list[(index+list.length)%list.length];if(!p)return;
  let i=list.indexOf(p);
- $('big').innerHTML='<'+(p.video?'video controls playsinline':'img alt="'+esc(p.title)+'"')+' style="width:100%;height:min(62svh,609px);object-fit:contain;background:#10211e" src="'+esc(p.src)+'">'+(p.video?'</video>':'');
+ setPhotoLink(t,p,i);
+ $('big').innerHTML='<'+(p.video?'video controls playsinline':'img alt="'+esc(p.title)+'"')+' src="'+esc(p.src)+'">'+(p.video?'</video>':'');
  const activity=p.activityTitle&&p.activityTitle!==p.title?p.activityTitle:'';
  const details=[(i+1)+' of '+list.length,t.title];
  if(real(p.time)&&Number.isFinite(new Date(+p.time).getTime())){
@@ -1283,7 +1285,71 @@ function photo(t,index){
  }
  $('back').onclick=()=>photo(t,i-1);$('forward').onclick=()=>photo(t,i+1);if(!$('light').open)$('light').showModal()
 }
-$('light').onclose=()=>$('big').replaceChildren();
+// Use the album order, even in a filtered route or replay. Private video clips
+// must not change the numbering of the photos in the hosted gallery.
+let photoView=null;
+function setPhotoLink(t,p,i){
+ const album=p.albumIndex!=null?trip:t;
+ const index=p.albumIndex??i;
+ if(!album?.media[index])return;
+ const current=photoPath(location.hash);
+ let page=current?.page||location.hash;
+ if(!/^#(?:adventure|where_we_went|replay)\//.test(page)){
+  if(!album.id)return;
+  page=mapHash(album)
+ }
+ let number=0;
+ for(let j=0;j<=index;j++)if(!!album.media[j].video===!!p.video)number++;
+ const hash=page+(p.video?'/video/':'/photo/')+number;
+ photoView={page,album,parent:current?history.state?.photoParent:location.hash};
+ // Browsing changes one history entry. Back returns to the untouched page.
+ if(current)replaceHash(hash);
+ else try{history.pushState({...history.state,photoParent:location.hash},'',hash)}catch{}
+}
+function openLinkedPhoto(t,restorePosition=true){
+ const link=photoPath(location.hash);
+ if(!link)return;
+ const album=t.albumPhotos&&!t.media.length?{...t,cover:'',media:t.albumPhotos}:t;
+ let number=0;
+ const index=album.media.findIndex(m=>!!m.video===link.video&&String(++number)===link.number);
+ if(index<0){
+  replaceHash(link.page);
+  light.close();
+  return
+ }
+ // On a fresh link, closing should leave the viewer beside that thumbnail.
+ if(restorePosition&&link.page.startsWith('#adventure/')){
+  const selector=t.albumPhotos?'#returnVisits [data-image="'+index+'"]':'#album [data-index="'+index+'"]';
+  const tile=document.querySelector(selector);
+  tile?.scrollIntoView({block:'center',behavior:'instant'});
+  tile?.focus({preventScroll:true})
+ }
+ photo(album,index)
+}
+function syncPhotoView(previousHash){
+ if(!photoView)return false;
+ const before=photoPath(previousHash),link=photoPath(location.hash);
+ const samePage=hash=>hash===photoView.page||hash===photoView.parent;
+ if(link?.page===photoView.page&&samePage(before?.page||previousHash))openLinkedPhoto(photoView.album,false);
+ else if(before?.page===photoView.page&&samePage(location.hash))light.close();
+ else{photoView=null;return false}
+ return true
+}
+const light=$('light');
+light.onclose=()=>{
+ if(light.open)return;
+ $('big').replaceChildren();
+ const link=photoPath(location.hash);
+ if(!link||link.page!==photoView?.page)return;
+ if(history.state?.photoParent!=null)history.back();
+ else replaceHash(link.page)
+};
+// The dialog receives backdrop clicks. The empty margins around an image
+// belong to its frame, so taps there also dismiss it without catching controls.
+const outsidePhoto=target=>target===light||target===$('big');
+let outsideStart=false;
+light.onpointerdown=e=>{outsideStart=outsidePhoto(e.target)};
+light.onclick=e=>{if(outsideStart&&outsidePhoto(e.target))light.close()};
 $('light').onkeydown=e=>{if(e.key==='ArrowLeft')$('back').click();if(e.key==='ArrowRight')$('forward').click()};
 let slideStart=null;
 $('big').addEventListener('touchstart',e=>{
@@ -1761,6 +1827,11 @@ function albumName(id){return albumLinks().names.get(id)}
 function adventureHash(id){return '#adventure/'+albumName(id)}
 function mapHash(t){return '#where_we_went/'+(albumLinks().mapNames.get(t.id)||publishedMaps?.mapNames.get(t.id))}
 function mapPath(hash){return hash.match(/^#where_we_went\/([a-z0-9_]+)(?:\/([a-z0-9_]+))?$/)}
+function photoPath(hash){
+ const match=hash.match(/^(#(?:(?:adventure|replay)\/[a-z0-9_]+|where_we_went\/[a-z0-9_]+(?:\/[a-z0-9_]+)?))\/(photo|video)\/([^/]*)$/);
+ return match&&{page:match[1],video:match[2]==='video',number:match[3]}
+}
+function pageHash(){return photoPath(location.hash)?.page||location.hash}
 function replaceHash(hash){
  if(location.hash!==hash)try{history.replaceState(history.state,'',hash)}catch{}
 }
@@ -3057,7 +3128,8 @@ function choose(i,j=-1){
  const t=trip;
  // Keep route selections shareable without adding a Back step per click.
  if(t.routeLinks&&(i>=0||mapPath(location.hash)?.[2])){
-  replaceHash(t.routeLinks[i]||t.mapLink)
+  const next=t.routeLinks[i]||t.mapLink;
+  if(next!==pageHash())replaceHash(next)
  }
  if(j>=0&&hasMapPoint(t.media[j]))mapPhotoChoice=true;
  selected=i;focusPhoto=j;mapZoom=1;panX=panY=0;filterPhotos=i>=0&&t.routes.length>1;
@@ -3128,7 +3200,7 @@ function openTrip(t,base=mapHash(t)){
  }
  t.mapLink=base;
  t.routeLinks=routeLinks(t.routes,base);
- choose(t.routeLinks.indexOf(location.hash))
+ choose(t.routeLinks.indexOf(pageHash()))
 }
 function visitDate(t){
  if(t.placeOnly)return shortDate(t);
@@ -3178,16 +3250,21 @@ function navigate(scroll=true){
   const name=(publishedMaps||albumLinks()).names.get(location.hash.slice(8));
   if(name)replaceHash('#adventure/'+name)
  }
- if(globalThis.journalReview?.navigate(scroll))return;
- const album=namedAlbum(location.hash);
- if(album)replaceHash(adventureHash(album.id));
- if(album?.albumPhotos){showPhotoCollection(album);return}
+ const linked=photoPath(location.hash),hash=linked?.page||location.hash;
+ if(globalThis.journalReview?.navigate(hash))return;
+ const album=namedAlbum(hash);
+ if(album&&hash!==adventureHash(album.id))replaceHash(adventureHash(album.id));
+ if(album?.albumPhotos){
+  showPhotoCollection(album);
+  if(linked)openLinkedPhoto(album);
+  return
+ }
  if(album?.visits){location.replace('#places/'+encodeURIComponent(album.title));return}
  if(location.hash.startsWith('#visits/')){
   const group=returnGroups().find(t=>visitsHash(t)===location.hash);
   if(group){showVisits(group);return}
  }
- const map=mapPath(location.hash);
+ const map=mapPath(hash);
  const t=album||legacy||(map&&(publishedMaps?.maps.get(map[1])||albumLinks().maps.get(map[1])));
  for(const d of $all('dialog[open]'))d.close();
  const gallery=location.hash.match(/^#(?:adventures|trips)(?:\/(\d{4}))?$/);
@@ -3207,10 +3284,11 @@ function navigate(scroll=true){
   }
   else window.scrollTo({top:0,behavior:'instant'})
  }
- if(atTrips)gridOrigin=null
+ if(atTrips)gridOrigin=null;
+ if(t&&linked)openLinkedPhoto(t)
 }
 if('scrollRestoration' in history)history.scrollRestoration='manual';
-window.addEventListener('hashchange',()=>navigate());
+window.addEventListener('hashchange',e=>{if(!syncPhotoView(new URL(e.oldURL).hash))navigate()});
 window.addEventListener('resize',()=>{if(!$('placeMap').hidden)$('placeMap').drawMap?.();else if(trip)makeMap();else if(!$('landing').hidden){worldZoom=1;wx=wy=0;drawDots();worldPins()}});
 // Only the Mac preview server turns this flag on in its in-memory copy.
 // Public pages never request private album data.
@@ -3494,27 +3572,29 @@ globalThis.journalReview=(()=>{
     a.textContent='John’s coast-to-coast ride   ·   '+fmt(ride.miles)+' recorded miles across '+ride.days+' days on the bike →';
     $('detail').querySelector('.tripHero').after(a)
    }
-   if(mapPath(location.hash))scrollToRoutes();
-   if(replay)viewer(t,true)
+   if(mapPath(pageHash()))scrollToRoutes();
+   const linked=photoPath(location.hash);
+   if(replay)viewer(t,!linked);
+   if(linked)openLinkedPhoto(t)
   }catch(e){
    if(n!==sequence)return;
    panel.hidden=false;$('detail').hidden=true;
    panel.innerHTML='<section class="shelf wait">This adventure couldn’t open. Refresh the page and try again. <a href="#adventures">All adventures →</a></section>'
   }
  }
- function navigate(){
+ function navigate(hash=pageHash()){
   ++sequence;pending?.abort();
   trackShelf=null;
   const origin=history.state?.seasonShelf||returnShelf;
   returnShelf=null;
   panel.hidden=true;
-  const timeline=location.hash.match(/^#seasons\/([^/?]+)(?:\/(\d{4}))?(?:\?(.*))?$/);
-  const map=mapPath(location.hash);
+  const timeline=hash.match(/^#seasons\/([^/?]+)(?:\/(\d{4}))?(?:\?(.*))?$/);
+  const map=mapPath(hash);
   // Public routes can have shorter titles than the same outings on this Mac.
   // Let the map page handle an exact link to one of its published routes.
   const visit=map?.[2]&&publishedMaps?.maps.get(map[1]);
-  if(visit&&!visit.placeOnly&&routeLinks(groupTrip(visit).routes,mapHash(visit)).includes(location.hash))return false;
-  const match=timeline||map||location.hash.match(/^#(adventure|place|album|replay)\/([a-z0-9_-]+)$/);
+  if(visit&&!visit.placeOnly&&!photoPath(location.hash)&&routeLinks(groupTrip(visit).routes,mapHash(visit)).includes(hash))return false;
+  const match=timeline||map||hash.match(/^#(adventure|place|album|replay)\/([a-z0-9_-]+)$/);
   if(!match)return false;
   // Only resolve known album names or exact IDs in this library. A URL
   // must never supply a filename or a new album endpoint.
@@ -3526,9 +3606,11 @@ globalThis.journalReview=(()=>{
   if(!owner)return false;
   const id=timeline?owner.id:target;
   const replay=!timeline&&!map&&match[1]==='replay';
-  if(map)replaceHash('#where_we_went/'+albumName(id)+(map[2]?'/'+map[2]:''));
-  else if(replay)replaceHash('#replay/'+albumName(id));
-  else if(!timeline)replaceHash(adventureHash(id));
+  if(!timeline){
+   const canonical=map?'#where_we_went/'+albumName(id)+(map[2]?'/'+map[2]:''):
+    replay?'#replay/'+albumName(id):adventureHash(id);
+   if(hash!==canonical)replaceHash(canonical)
+  }
   if(wide)setWide(false);
   for(const d of $all('dialog[open]'))d.close();
   current=Math.max(0,chapterIndex(owner));

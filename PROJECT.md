@@ -124,11 +124,15 @@ The January 1 offline check covered 133 adventures, 130 covers, and 13,784 photo
 
 ## Adventure names and links
 
+- **Photo links.** Copy the address while viewing a photo. For example, `#adventure/east_africa/photo/12` opens the twelfth photo. Links count photos and local videos separately in album order. A selected route stays in the address. Arrows and swipes update the same history entry. Click or tap the dark background, use Close, or press Escape to return. Back closes an in-page viewer and Forward restores the last picture. A link opened in a new tab returns to its thumbnail when closed. After restarting the Mac preview, use the new local address with the same fragment.
+
 **Cycling Across America** covers the whole journey. Its local album also links to John’s ride. The family spreadsheet can still use the original title. The website calls bike trips **Cycling** and checks for ski days recorded as rides.
 
 Use the year timeline in **Our adventures** and **Through the seasons** to bookmark a year. Copy the adventure address to share a trip, or use **Where we went** to share its map. Open [PreviewHighlights.command](PreviewHighlights.command) to try the East Africa film on this Mac. The local player needs an HTTP address for YouTube to accept the video request.
 
 ## Next work
+
+- **Photo links.** The offline check opened all 68 photos and eight clips in East Africa by link. On a phone and computer, check an outside tap, swipe, refresh, Back, and Forward from both an adventure and a selected route. Check a copied photo link again after publication or any change to album order.
 
 Check `#adventure/cycling_across_america`, the seasonal timelines, map links, and East Africa playback on a phone and a computer after deployment. This branch contains no private photo library. A push to this branch leaves GitHub Pages unchanged.
 
