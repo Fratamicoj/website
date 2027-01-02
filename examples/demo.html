@@ -2162,7 +2162,7 @@ function changeScene(t){
  }else if(t.lastDay){
   const date=recurring?adventureYears(t):shortDate({...t,date:t.lastDay});
   const preview=recentPhoto?'<img src="'+esc(recentPhoto)+'" alt="">':silhouette(t);
-  const kicker=recurring||(current===0?'Most recent':'From the journal')+' <i></i> '+esc(date);
+  const kicker=recurring||(current===0?'Most recent <i></i> ':'')+esc(date);
   const label=[t.region,recurring&&date].filter(Boolean).join(' · ')||'Trip journal';
   $('coverType').innerHTML='<div class="coverDetails '+tier+'"><div class="kicker"><span class="dash"></span>'+kicker+'</div><h2>'+esc(t.title)+'</h2><div class="tripPreview">'+preview+'<span>'+esc(chapterInfo(t))+'<small>'+esc(label)+'</small></span></div></div>';
   $('enterTrip').innerHTML=icon('map')+(t.visits?'See adventures':'See adventure');
