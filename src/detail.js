@@ -355,6 +355,7 @@ $('allPics').onclick=()=>{filterPhotos=false;album()};
 function openTrip(t){
  mapPhotoChoice=null;
  trip=groupTrip(t);$('landing').hidden=true;$('detail').hidden=false;
+ $('albumHighlights').innerHTML=tripHighlights(t);
  $('tripImage').src=heroSrc(t);$('tripName').textContent=t.title;$('tripName').style.fontSize=t.title.length>20?'clamp(2.35rem,5vw,4.8rem)':t.title.length>11?'clamp(2.8rem,6.8vw,7.8rem)':'';
  $('tripMeta').innerHTML=lead(t);
  const photos=t.media.filter(m=>!m.video).slice(0,3);
@@ -411,6 +412,8 @@ function showVisits(group){
  panel.querySelector('h1').focus({preventScroll:true})
 }
 function navigate(scroll=true){
+ // Hiding a chapter does not stop audio from a playing embed.
+ $all('.tripHighlights').forEach(section=>section.remove());
  if(history.state?.adventureGrid)gridOrigin=history.state.adventureGrid;
  if(!location.hash||location.hash==='#home')gridOrigin=null;
  $('placeMap').hidden=$('returnVisits').hidden=true;

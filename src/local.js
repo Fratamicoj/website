@@ -1,12 +1,13 @@
-// A local file can load ordinary scripts and images from its own folder.
-// A hosted copy never looks for the development library.
+// Only the Mac preview server turns this flag on in its in-memory copy.
+// Public pages never request private album data.
 async function useLocalAlbums(){
+ const preview=/* MAC_PREVIEW */false;
  const galleries=JSON.parse($('photoFeed')?.textContent||'[]');
  const hasPhotos=!!galleries.cards;
  const webPhoto=key=>typeof key==='string'&&/^[0-9a-f]{64}$/.test(key)
   ?safeSource(galleries.base+key+'.jpg'):'';
  if(galleries.about)aboutSources=galleries.about.map(webPhoto);
- else if(location.protocol==='file:')aboutSources=['sydney','cliffs','lakeside'].map(name=>'data/about/'+name+'.jpg');
+ else if(preview||location.protocol==='file:')aboutSources=['sydney','cliffs','lakeside'].map(name=>'data/about/'+name+'.jpg');
  function hosted(){
   if(!hasPhotos)return;
   for(const t of tripIndex()){
@@ -18,7 +19,7 @@ async function useLocalAlbums(){
    }))
   }
  }
- if(location.protocol!=='file:'){hosted();return}
+ if(location.protocol!=='file:'&&!preview){hosted();return}
  function read(src,kind,signal){
   return new Promise((resolve,reject)=>{
    const el=document.createElement('script');

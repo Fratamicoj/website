@@ -78,6 +78,14 @@ def family_page(journal, index, *, public=False):
     # Keep frame navigation pointed at the file the reader actually opened.
     index = index.replace("Journal.html", "index.html" if public else "Preview.html")
     if public:
+        # Only the family homepage includes curated links. The shared demo and
+        # individual offline journals must not inherit unlisted video IDs.
+        highlights = json.loads((src / "highlights.json").read_text(encoding="utf-8"))
+        slot = '<script id="highlightFeed" type="application/json">[]</script>'
+        if journal.count(slot) != 1:
+            raise ValueError("Rebuild the journal template with node build.cjs.")
+        payload = json.dumps(highlights, allow_nan=False, separators=(",", ":")).replace("<", r"\u003c")
+        journal = journal.replace(slot, slot.replace("[]", payload), 1)
         index = index.replace("Private preview · GPS tracks from the family library", "Fratamico Adventures")
         index = index.replace('Import GPS recordings from the <a href="Library.html">library</a> to see destinations.', 'No destinations yet.')
         # Load the private data only when the family opens the local HTML file.

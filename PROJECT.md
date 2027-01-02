@@ -71,6 +71,9 @@ The local preview includes 133 adventures. The public recording counts below cov
 
 ## How the family wants to tell the stories
 
+- **Trip highlights** appears above the photos or below the regional map when there is no gallery. Play starts the video inside the adventure. Leaving the adventure stops playback. John’s *Gorilla Rwanda 2024* has a square frame. Set `"shape": "square"` for square films to avoid adding side bars. Other highlights default to widescreen. Some shots have borders in the recording itself.
+- **Adding a highlight.** In [highlights.json](src/highlights.json), use the exact `trip` name, starting `month` in YYYY-MM format, and a `title`. Supply either the 11-character `youtube` ID or the `powerpoint` URL from the iframe's `src` in PowerPoint for the web under **File → Share → Embed this Presentation**. Use a OneDrive embed or SharePoint embed view that visitors can open without signing in. Entries appear in file order. The normal homepage build includes these links separately from the photo feed. Public Git history and the published page expose every listed URL, including unlisted videos.
+- **On this Mac**, double-click [PreviewHighlights.command](PreviewHighlights.command) and keep Terminal open. The preview uses a private address on this Mac so YouTube receives the required web referrer. When opened directly from disk, a video shows a still and instructions to avoid Error 153.
 - **The timeline follows the gallery.** Click a year or drag along the left edge of the gallery on a computer. On a phone, swipe across the years and tap one. A coral dot marks the current year. Each year starts with a large cover on phones, followed by smaller photos and titles.
 - **Returning to the gallery.** Open an album from a card and use browser Back or **All adventures** to restore that card, its position, and any search. Each history entry keeps its own place, including repeat visits such as Corsica. Albums opened from **All visits** still link to their destination. A changed screen size can shift a card to keep it visible.
 - **An album appears once**, in the year of its latest recorded day or its listed date. Undated stories follow the dated albums. Search shows matches across years in one grid. Clearing the search restores the timeline. These display rules leave the map, album membership, and return visits unchanged.
@@ -101,6 +104,7 @@ The local preview includes 133 adventures. The public recording counts below cov
 
 ## Next work
 
+- Include the highlights source in the next reviewed homepage build. The preview worked with East Africa on the Mac. Run `node tests/test_highlights.cjs` and `python3 -B -m unittest -q tests.test_highlight_preview`. Check inline play, full screen, and stopping on navigation on phone and desktop after deployment. The source branch leaves the published homepage unchanged.
 - Integrate the gallery source and tests with the next reviewed site build. Keep the existing public page until then. Preserve any verified CloudFront photos when rebuilding.
 - After deployment, repeat the gallery checks in a phone and desktop browser. Open Corsica in 2018, try Back, Forward, and Back again, then repeat from search using **All adventures**. Simulated history tests passed at 390 and 1250 pixels. The local album test also followed **All adventures** from the actual 2018 Corsica album and verified the same search, card, and scroll position on return.
 

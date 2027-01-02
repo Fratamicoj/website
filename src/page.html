@@ -169,6 +169,7 @@ footer{flex-wrap:wrap}footer p{order:3}
 <aside id="legs"><div class="row"><strong id="legCount"></strong><button id="seeAll" class="under">Show all</button></div><div id="legList"></div><div id="highlight" aria-live="polite"></div></aside>
 </div>
 <div class="sourceRow"><span id="tripNote"></span><button class="under" id="downloadHere" hidden>Save trip as HTML</button><button class="under" id="routeFile">Download trip GPX</button></div>
+<div id="albumHighlights"></div>
 <div class="row sectionTop albumTop"><h2 id="photoHeading">Trip photos</h2><div class="row"><button id="allPics" class="under">View all photos</button><span class="note" id="albumTotal"></span></div></div>
 <div id="album"></div>
 <div class="row endLinks"><a href="#home" class="btn line"><i data-icon="map"></i>World map</a><button id="another" class="btn primary">Next trip</button></div>
@@ -188,6 +189,7 @@ footer{flex-wrap:wrap}footer p{order:3}
 <!-- DIALOGS -->
 <script id="tripFeed" type="application/json">[]</script>
 <script id="photoFeed" type="application/json">[]</script>
+<script id="highlightFeed" type="application/json">[]</script>
 <script id="mapFeed" type="application/json">[]</script>
 <script>
 "use strict";
