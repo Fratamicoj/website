@@ -117,13 +117,14 @@ for(const [width,zoom,wide] of [[352,1,false],[768,1,false],[800,2,true]]){
 }
 console.log('Separate world pins, fixed positions, pointer selection, and keyboard activation passed.');
 
-// Exercise the route panel's actual wheel listener and buttons, without fetching tiles.
+// Exercise the route panel's pointer, wheel, and button handlers without fetching tiles.
 const detail=read('detail.js');
+assert.match(read('atlas.css'),/#geoLayer\s*\{[^}]*touch-action:\s*none/);
 const routeControls=new Function('$','requestAnimationFrame','TrailMap',[
   read('home.js'),read('view.js'),read('import.js').split('async function readTracks')[0],
+  code.slice(code.indexOf('function pan('),code.indexOf("$('more').onclick")),
   code.split('function sample(')[0],detail.split('function openTrip(')[0],
   `const document={querySelectorAll:()=>[]},icon=()=>'',allowBasemaps=true;
-  function pan(){}
   const trip=groupTrip(fromFeed({title:'Island',kind:'Hiking',
     tracks:[[[42,9],[42.02,9.01]],[[42.02,9.01],[42.04,9.03]]]}));
   let selected=-1;
@@ -133,12 +134,30 @@ for(const width of [390,1250]){
   const elements={},frames=[];
   let view;
   const $=id=>elements[id]??={style:{},classList:{toggle(){}},clientWidth:width,clientHeight:500,
-    setAttribute(name,value){this[name]=value},
+    hasPointerCapture(id){return this.captured===id},setPointerCapture(id){this.captured=id},
     setAttribute(k,v){this[k]=v},getBoundingClientRect:()=>({left:10,top:20,width,height:500}),
-    addEventListener(name,listener,options){this[name]=listener;assert.equal(options.passive,false)}};
+    addEventListener(name,listener,options){this[name]=listener;if(name==='wheel')assert.equal(options.passive,false)}};
   const choose=routeControls($,fn=>frames.push(fn),{viewport:map.viewport,update:(_,v)=>view=v});
   const flush=()=>frames.splice(0).forEach(fn=>fn());
   const span=()=>view.e-view.west;
+  const panel=$('mapPanel');
+  function pointer(type,x,y,control=false){
+    panel[type]({target:{closest:()=>control},pointerId:1,button:0,
+      pointerType:width===390?'touch':'mouse',clientX:x,clientY:y});
+    if(type==='pointerup'||type==='pointercancel')delete panel.captured
+  }
+  function drag(){
+    const point=[42.02,9.015],before=view.project(point);
+    pointer('pointerdown',100,200);
+    pointer('pointermove',125,190);
+    pointer('pointermove',150,160);
+    assert.equal(panel.captured,1);
+    pointer('pointerup',150,160);
+    pointer('pointermove',200,220);
+    assert.equal(frames.length,1);
+    flush();
+    assert.deepEqual(view.project(point).map((x,i)=>Math.round(x-before[i])),[50,-40])
+  }
   function wheel(deltaY,deltaMode=0){
     let prevented=false;
     $('mapPanel').wheel({deltaY,deltaMode,clientX:10+width*.7,clientY:170,preventDefault(){prevented=true}});
@@ -156,15 +175,32 @@ for(const width of [390,1250]){
   assert.equal(svg.match(/class="routeHit"/g).length,2);
   assert.doesNotMatch(svg,/<use\b/);
   for(const [,d] of lines)assert.ok(svg.includes('d="'+d+'" role="button"'));
+  // A tap with slight movement must still reach the route or its number.
+  pointer('pointerdown',100,200);
+  pointer('pointermove',101,202);
+  assert.equal(panel.captured,undefined);
+  pointer('pointerup',101,202);
+  pointer('pointerdown',100,200,true);
+  pointer('pointermove',180,220);
+  pointer('pointerup',180,220);
+  assert.equal(frames.length,0);
+  drag();
+  assert.notEqual($('geoLayer').innerHTML,svg);
+  $('fit').onclick();
+  assert.equal($('geoLayer').innerHTML,svg);
   assert.ok(wheel(60)&&wheel(60));
   assert.equal(frames.length,1);
   flush();
   assert.ok(span()>initial);
   assert.deepEqual(view.project([42.02,9.015]).map(Math.round),[width/2,250]);
+  drag();
+  $('routeMinus').onclick();flush();
+  assert.deepEqual(view.project([42.02,9.015]).map(Math.round),[width/2+34,223]);
   $('fit').onclick();
   assert.equal(span(),initial);
   choose(0);
   const selectedSpan=span();
+  drag();
   $('routeMinus').onclick();flush();
   assert.ok(span()>selectedSpan);
   for(let i=0;i<12;i++)wheel(1,2);
@@ -178,11 +214,12 @@ for(const width of [390,1250]){
   flush();
   assert.ok($('routePlus').disabled);
   assert.equal(wheel(-50),false);
+  drag();
   $('fit').onclick();
   assert.equal(span(),initial);
-  assert.equal($('mapPanel').style.touchAction,'pan-y');
+  assert.equal($('geoLayer').innerHTML,svg);
 }
-console.log('Wheel zoom, route selection, zoom limits, and fit reset passed at both map widths.');
+console.log('Dragging, wheel zoom, route selection, zoom limits, and fit reset passed at both map widths.');
 
 // Coincident tracks still need distinct, opaque, reachable numbers.
 {

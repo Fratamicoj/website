@@ -582,11 +582,24 @@ function zoomWorld(s,px,py){
 function pan(el,allowed,delta){
  let p=null;
  el.addEventListener('pointerdown',e=>{
-  if(!allowed()||e.target.closest('button,a')||e.button!==0)return;
-  p=[e.clientX,e.clientY];el.setPointerCapture(e.pointerId)
+  if(p||!allowed()||e.target.closest('button,a')||e.button!==0)return;
+  p=e
  });
- el.addEventListener('pointermove',e=>{if(!p)return;delta(e.clientX-p[0],e.clientY-p[1]);p=[e.clientX,e.clientY]});
- el.addEventListener('lostpointercapture',()=>p=null)
+ el.addEventListener('pointermove',e=>{
+  if(e.pointerId!==p?.pointerId)return;
+  const dx=e.clientX-p.clientX,dy=e.clientY-p.clientY;
+  // Keep clicks on the original route or number until a drag actually starts.
+  if(!el.hasPointerCapture(e.pointerId)){
+   if(Math.hypot(dx,dy)<4)return;
+   el.setPointerCapture(e.pointerId)
+  }
+  p=e;delta(dx,dy)
+ });
+ const end=e=>{if(e.pointerId===p?.pointerId)p=null};
+ el.addEventListener('pointerup',end);
+ el.addEventListener('pointercancel',end);
+ el.addEventListener('pointerleave',end);
+ el.addEventListener('lostpointercapture',e=>{if(e.target===el)end(e)})
 }
 $('more').onclick=()=>zoomWorld(1.6,...pos(tripIndex()[current]));$('less').onclick=()=>zoomWorld(1/1.6,...pos(tripIndex()[current]));$('reset').onclick=()=>feature(current);
 pan($('atlas'),()=>worldZoom>1,(dx,dy)=>{let d=dims();wx=clamp(wx+dx,d.w-d.w*worldZoom,0);wy=clamp(wy+dy,d.h-d.h*worldZoom,0);worldPins()});

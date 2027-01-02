@@ -1,6 +1,6 @@
 
 let mapZoom=1,panX=0,panY=0,filterPhotos=false,focusPhoto=-1;
-let minMapZoom=1/16,zoomFrame=0;
+let minMapZoom=1/16,mapFrame=0;
 const maxMapZoom=12;
 function extent(points){
  let s=90,n=-90,w=180,e=-180;
@@ -325,20 +325,19 @@ function highlightRoute(){
  })
 }
 const routePanel=$('mapPanel');
-function setMapPan(x,y){
- // Keep the whole route centered whenever it fits in the panel.
- const extra=Math.max(0,mapZoom-1)/2;
- const dx=routePanel.clientWidth*extra,dy=routePanel.clientHeight*extra;
- panX=clamp(x,-dx,dx);panY=clamp(y,-dy,dy)
+function redrawMap(){
+ if(!mapFrame)mapFrame=requestAnimationFrame(()=>{mapFrame=0;makeMap()})
 }
 function zoomMap(factor,x=0,y=0){
  const z=clamp(mapZoom*factor,minMapZoom,maxMapZoom);
  if(z===mapZoom)return false;
  const ratio=z/mapZoom;
  mapZoom=z;
- setMapPan(x+(panX-x)*ratio,y+(panY-y)*ratio);
- routePanel.style.touchAction=z>1?'none':'pan-y';
- if(!zoomFrame)zoomFrame=requestAnimationFrame(()=>{zoomFrame=0;makeMap()});
+ // Zoom out from a fresh overview centrally, but keep a panned view under the pointer.
+ if(z>1||panX||panY){
+  panX=x+(panX-x)*ratio;panY=y+(panY-y)*ratio
+ }
+ redrawMap();
  return true
 }
 routePanel.addEventListener('wheel',e=>{
@@ -352,8 +351,8 @@ routePanel.addEventListener('wheel',e=>{
 },{passive:false});
 $('routePlus').onclick=()=>zoomMap(1.48);$('routeMinus').onclick=()=>zoomMap(1/1.48);
 $('fit').onclick=$('seeAll').onclick=()=>choose(-1);
-pan(routePanel,()=>mapZoom>1,(dx,dy)=>{
- setMapPan(panX+dx,panY+dy);makeMap()
+pan(routePanel,()=>true,(dx,dy)=>{
+ panX+=dx;panY+=dy;redrawMap()
 });
 function visual(m){
  const src=esc(m.thumb||m.src);
@@ -381,7 +380,6 @@ function choose(i,j=-1){
  if(j>=0&&hasMapPoint(t.media[j]))mapPhotoChoice=true;
  selected=i;focusPhoto=j;mapZoom=1;panX=panY=0;filterPhotos=i>=0&&t.routes.length>1;
  const r=t.routes[selected],active=r||t;
- routePanel.style.touchAction='pan-y';
  $('routeFile').textContent=r?'Download route GPX':'Download trip GPX';
  $('tripNote').textContent=t.temporary?'Session only. Save the HTML to keep this trip.':t.demo?(t.id==='corsica'?'Bikemap GPX tracks · Example photos':t.id==='mammoth'?'Piste data © OpenStreetMap contributors · Example photos':'Published GPX track · Example photos'):'';
  if(t.notes)$('tripNote').textContent=[t.notes[i],t.credit].filter(Boolean).join('\n\n');

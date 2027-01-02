@@ -206,8 +206,9 @@ select{appearance:none;background:white url("data:image/svg+xml,%3Csvg xmlns='ht
 .routeTop,.albumTop{margin:35px 0 21px}
 .routeTop h2,.albumTop h2{font-size:clamp(2rem,3vw,3.4rem)}
 .itinerary{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(322px,1fr);gap:clamp(22px,3vw,56px);align-items:start}
-#mapPanel{height:clamp(465px,40vw,670px);overflow:hidden;border-radius:16px;isolation:isolate;position:relative;background:#e9efe5;box-shadow:0 0 0 1px #1e413314 inset;touch-action:pan-y;cursor:grab}
+#mapPanel{height:clamp(465px,40vw,670px);overflow:hidden;border-radius:16px;isolation:isolate;position:relative;background:#e9efe5;box-shadow:0 0 0 1px #1e413314 inset;cursor:grab}
 #mapPanel:active{cursor:grabbing}
+#geoLayer{touch-action:none;user-select:none}
 #geoLayer,#geoLayer>svg{position:absolute;inset:0;width:100%;height:100%}
 #geoLayer>svg{overflow:hidden}
 #mapPanel .mapControls{left:16px;top:16px;right:auto;bottom:auto}
@@ -2236,11 +2237,24 @@ function zoomWorld(s,px,py){
 function pan(el,allowed,delta){
  let p=null;
  el.addEventListener('pointerdown',e=>{
-  if(!allowed()||e.target.closest('button,a')||e.button!==0)return;
-  p=[e.clientX,e.clientY];el.setPointerCapture(e.pointerId)
+  if(p||!allowed()||e.target.closest('button,a')||e.button!==0)return;
+  p=e
  });
- el.addEventListener('pointermove',e=>{if(!p)return;delta(e.clientX-p[0],e.clientY-p[1]);p=[e.clientX,e.clientY]});
- el.addEventListener('lostpointercapture',()=>p=null)
+ el.addEventListener('pointermove',e=>{
+  if(e.pointerId!==p?.pointerId)return;
+  const dx=e.clientX-p.clientX,dy=e.clientY-p.clientY;
+  // Keep clicks on the original route or number until a drag actually starts.
+  if(!el.hasPointerCapture(e.pointerId)){
+   if(Math.hypot(dx,dy)<4)return;
+   el.setPointerCapture(e.pointerId)
+  }
+  p=e;delta(dx,dy)
+ });
+ const end=e=>{if(e.pointerId===p?.pointerId)p=null};
+ el.addEventListener('pointerup',end);
+ el.addEventListener('pointercancel',end);
+ el.addEventListener('pointerleave',end);
+ el.addEventListener('lostpointercapture',e=>{if(e.target===el)end(e)})
 }
 $('more').onclick=()=>zoomWorld(1.6,...pos(tripIndex()[current]));$('less').onclick=()=>zoomWorld(1/1.6,...pos(tripIndex()[current]));$('reset').onclick=()=>feature(current);
 pan($('atlas'),()=>worldZoom>1,(dx,dy)=>{let d=dims();wx=clamp(wx+dx,d.w-d.w*worldZoom,0);wy=clamp(wy+dy,d.h-d.h*worldZoom,0);worldPins()});
@@ -2753,7 +2767,7 @@ const TrailMap=(()=>{
 
 
 let mapZoom=1,panX=0,panY=0,filterPhotos=false,focusPhoto=-1;
-let minMapZoom=1/16,zoomFrame=0;
+let minMapZoom=1/16,mapFrame=0;
 const maxMapZoom=12;
 function extent(points){
  let s=90,n=-90,w=180,e=-180;
@@ -3078,20 +3092,19 @@ function highlightRoute(){
  })
 }
 const routePanel=$('mapPanel');
-function setMapPan(x,y){
- // Keep the whole route centered whenever it fits in the panel.
- const extra=Math.max(0,mapZoom-1)/2;
- const dx=routePanel.clientWidth*extra,dy=routePanel.clientHeight*extra;
- panX=clamp(x,-dx,dx);panY=clamp(y,-dy,dy)
+function redrawMap(){
+ if(!mapFrame)mapFrame=requestAnimationFrame(()=>{mapFrame=0;makeMap()})
 }
 function zoomMap(factor,x=0,y=0){
  const z=clamp(mapZoom*factor,minMapZoom,maxMapZoom);
  if(z===mapZoom)return false;
  const ratio=z/mapZoom;
  mapZoom=z;
- setMapPan(x+(panX-x)*ratio,y+(panY-y)*ratio);
- routePanel.style.touchAction=z>1?'none':'pan-y';
- if(!zoomFrame)zoomFrame=requestAnimationFrame(()=>{zoomFrame=0;makeMap()});
+ // Zoom out from a fresh overview centrally, but keep a panned view under the pointer.
+ if(z>1||panX||panY){
+  panX=x+(panX-x)*ratio;panY=y+(panY-y)*ratio
+ }
+ redrawMap();
  return true
 }
 routePanel.addEventListener('wheel',e=>{
@@ -3105,8 +3118,8 @@ routePanel.addEventListener('wheel',e=>{
 },{passive:false});
 $('routePlus').onclick=()=>zoomMap(1.48);$('routeMinus').onclick=()=>zoomMap(1/1.48);
 $('fit').onclick=$('seeAll').onclick=()=>choose(-1);
-pan(routePanel,()=>mapZoom>1,(dx,dy)=>{
- setMapPan(panX+dx,panY+dy);makeMap()
+pan(routePanel,()=>true,(dx,dy)=>{
+ panX+=dx;panY+=dy;redrawMap()
 });
 function visual(m){
  const src=esc(m.thumb||m.src);
@@ -3134,7 +3147,6 @@ function choose(i,j=-1){
  if(j>=0&&hasMapPoint(t.media[j]))mapPhotoChoice=true;
  selected=i;focusPhoto=j;mapZoom=1;panX=panY=0;filterPhotos=i>=0&&t.routes.length>1;
  const r=t.routes[selected],active=r||t;
- routePanel.style.touchAction='pan-y';
  $('routeFile').textContent=r?'Download route GPX':'Download trip GPX';
  $('tripNote').textContent=t.temporary?'Session only. Save the HTML to keep this trip.':t.demo?(t.id==='corsica'?'Bikemap GPX tracks · Example photos':t.id==='mammoth'?'Piste data © OpenStreetMap contributors · Example photos':'Published GPX track · Example photos'):'';
  if(t.notes)$('tripNote').textContent=[t.notes[i],t.credit].filter(Boolean).join('\n\n');
