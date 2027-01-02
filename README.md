@@ -1,6 +1,6 @@
 # Fratamico Adventures
 
-[Open the website](https://fratamicoadventures.com/) · [Project decisions](PROJECT.md) · [Import folders](data/README.md) · [Release guide](scripts/PHOTO_RELEASE.md)
+[Open the website](https://fratamicoadventures.com/) · [Project decisions](PROJECT.md) · [Import folders](data/README.md) · [Media publishing](scripts/MEDIA_PUBLISHING.md)
 
 ## First checkout
 
@@ -31,7 +31,7 @@ cp -R public-albums "$preview/" &&
 /usr/bin/python3 -m http.server 8000 --bind 127.0.0.1 --directory "$preview"
 ```
 
-**To rebuild**, restore the family's backed-up `../TravelLibrary/` including its rules, and the matching private `private/photo-plan/verified.json` from the publishing Mac. Keep the existing `public-albums/index.json` with its album files. For gallery work restore private cover choices, About us originals, and valid source albums as described in the [release guide](scripts/PHOTO_RELEASE.md). Set up personal sign-ins locally. GitHub access, Strava authorization, and AWS access are separate. A clone alone can run the public tests without any of them.
+**To rebuild**, restore the family's backed-up `../TravelLibrary/` including its rules, and the matching private `private/photo-plan/verified.json` from the publishing Mac. Keep the existing `public-albums/index.json` with its album files. For gallery work restore private cover choices, About us originals, and valid source albums as described in the [release guide](scripts/MEDIA_PUBLISHING.md). Set up personal sign-ins locally. GitHub access, Strava authorization, and AWS access are separate. A clone alone can run the public tests without any of them.
 
 ## Monthly refresh on the Mac
 
@@ -46,7 +46,7 @@ Use the checkout beside the family’s `TravelLibrary`. A fresh clone contains t
 
 For a single FIT, GPX, or TCX file, use `../TravelLibrary/Tracks/dad/strava/` for John or `../TravelLibrary/Tracks/mom/strava/` for Susan. Skip Fetch when importing offline. Keep older exports, use distinct batch names, and preserve modification times. Run Process and check the expected dates, titles, route count, and shared photos before proceeding.
 
-**Publishing a new trip takes a separate step.** Process refreshes the permanent collection. The hosted galleries use a verified album snapshot. With both private journals current, run `./Adventures.command` and check the new trip in the combined preview. If sessions expired, consult [Strava setup](scripts/STRAVA.md) and refresh both accounts. If the trip or previous galleries are missing, resolve that before releasing. Follow [photo and route publication](scripts/PHOTO_RELEASE.md) including `--videos --routes` to replace the snapshot. Reusing the old receipt alone keeps the old albums.
+**Publishing a new trip takes a separate step.** Process refreshes the permanent collection. The hosted galleries use a verified album snapshot. With both private journals current, run `./Adventures.command` and check the new trip in the combined preview. If sessions expired, consult [Strava setup](scripts/STRAVA.md) and refresh both accounts. If the trip or previous galleries are missing, resolve that before releasing. Follow [photo and route publication](scripts/MEDIA_PUBLISHING.md) including `--videos --routes` to replace the snapshot. Reusing the old receipt alone keeps the old albums.
 
 The list check needs both profiles connected in [Journal.command](Journal.command). It only reports counts. It cannot request a full account archive, detect every edit to an existing post, or verify media availability. Export each account separately for durable originals, including for title and photo changes. The import works offline without sign-in. Neither command publishes anything.
 
@@ -87,7 +87,7 @@ The [workflow](.github/workflows/pages.yml) deploys prepared files on pushes to 
 
 1. Preview the changed pages, update PROJECT.md, and run verification. Use `git status --short` and stage explicit paths with `git add --` followed by those paths. Include changed source, tests, documentation, regenerated template, homepage, and affected album files as applicable. Keep account exports, local photos, receipts, and credentials private.
 2. Review `git diff --cached --stat`, `git diff --cached`, and `git diff --cached --check`. Commit with a descriptive message. Fetch again and review `git log --oneline origin/main..HEAD`. When authorized to publish from synchronized main, run `git push origin main`.
-3. Check [Publish travel journal](https://github.com/Fratamicoj/website/actions/workflows/pages.yml) for that commit. After success, run both checks below and open the affected links on [the live site](https://fratamicoadventures.com/). If a release breaks the site, follow the [rollback instructions](scripts/PHOTO_RELEASE.md#build-and-release).
+3. Check [Publish travel journal](https://github.com/Fratamicoj/website/actions/workflows/pages.yml) for that commit. After success, run both checks below and open the affected links on [the live site](https://fratamicoadventures.com/). If a release breaks the site, follow the [rollback instructions](scripts/MEDIA_PUBLISHING.md#build-and-release).
 
 ```sh
 node tests/test_photo_delivery.cjs index.html --videos --live

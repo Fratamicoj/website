@@ -25,9 +25,9 @@ Open [index.html](../index.html) directly to see the combined site. The private 
 
 Back up the private library before moving computers. Restore it next to the checkout before rebuilding the homepage. Use [PROJECT.md](../PROJECT.md) for decisions, review items, and verification commands.
 
-## Reviewing and publishing photos
+## Publishing photos, videos, and route albums
 
-See [PHOTO_RELEASE.md](PHOTO_RELEASE.md) for account checks, release steps, verification, and recovery.
+See [MEDIA_PUBLISHING.md](MEDIA_PUBLISHING.md) for account checks, release steps, verification, and recovery.
 
 ### John’s trip update
 

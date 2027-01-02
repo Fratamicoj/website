@@ -1,6 +1,6 @@
-# Publishing family photos and videos
+# Publishing photos, videos, and route albums
 
-Use this guide when updating the photo gallery on [Fratamico Adventures](https://fratamicoadventures.com). An upload makes the files publicly accessible through CloudFront. A push to `main` separately deploys the prepared homepage. Verify both operations before reporting a release. Never publish a maps-only rebuild over a live gallery by accident.
+Use this guide when updating the galleries or route albums on [Fratamico Adventures](https://fratamicoadventures.com). An upload makes the files publicly accessible through CloudFront. A push to `main` separately deploys the prepared homepage and referenced route albums. Verify both operations before reporting a release. Never publish a maps-only rebuild over a live gallery by accident.
 
 ## What belongs where
 
