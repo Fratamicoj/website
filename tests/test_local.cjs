@@ -99,15 +99,20 @@ async function checkGrid(){
  const atlas=source('atlas');
  const selectors=atlas.slice(atlas.indexOf('let indexedSource'),atlas.indexOf('function drawDots('));
  const cards=atlas.slice(atlas.indexOf('function cards()'),atlas.indexOf("$('searchNav').onclick"));
- const functions=code+'\n'+source('places')+'\n'+source('home')+'\n'+selectors+'\n'+cards+'\n'+local;
+ const detail=source('detail');
+ const navigate=detail.slice(detail.indexOf('function navigate('),detail.indexOf("window.addEventListener('hashchange'"));
+ const functions=[code,source('places'),source('home'),selectors,cards,local,navigate].join('\n');
  const location={protocol:'https:',hash:''};
- const module=new Function('document','$','location','addEventListener','setInterval','window',functions+`
+ const history={replaceState(state,_,hash){this.state=structuredClone(state);location.hash=hash}};
+ const viewport={innerWidth:390,innerHeight:844,scrollY:0,
+  scrollTo({top}){this.scrollY=top},scrollBy({top}){this.scrollY+=top}};
+ const module=new Function('document','$','location','addEventListener','setInterval','window','history',functions+`
   let data=[],searching=false,wide=false,current=0,trip,selected,focusPhoto,filterPhotos;
   const fmtMile=()=>'',displayCover=()=>'',silhouette=()=>'',lead=()=>'',travelStats=()=>'';
-  const icon=()=>'',openTrip=t=>{trip=groupTrip(t)};
-  return {useLocalAlbums,cards,preview:i=>changeScene(data[i]),search(q){searching=true;$('find').value=q;cards()},
+  const icon=()=>'',openTrip=t=>{trip=groupTrip(t)},feature=()=>{};
+  return {useLocalAlbums,cards,navigate,preview:i=>changeScene(data[i]),search(q){searching=true;$('find').value=q;cards()},
    album:()=>trip,groups:returnGroups,open:i=>{explore(data[i]);location.hash='#'+location.hash;journalReview.navigate()}};
- `)(document,$,location,noop,noop,{scrollTo:noop});
+ `)(document,$,location,noop,noop,viewport,history);
  await module.useLocalAlbums();
  assert.equal(reads,0);
  location.protocol='file:';
@@ -147,18 +152,28 @@ async function checkGrid(){
    assert.deepEqual(module.album().media,expected,'Changing the image source must preserve all photo details');
    assert.equal(module.album().routes.length,t.summary.routes)
   }else if(t.title==='Corsica'&&t.date.startsWith('2018')){
-   module.search('');
+   module.search('Corsica');
    const card=visibleCards().find(b=>b.innerHTML.includes('Corsica</h3>')&&b.innerHTML.includes('2018'));
    assert.ok(card);
-   card.getBoundingClientRect=()=>({top:126});
+   let focused;
+   card.focus=()=>{focused=card};
+   viewport.scrollY=400;
+   card.getBoundingClientRect=()=>({top:526-viewport.scrollY});
    card.onclick();
    assert.equal(location.hash,'album/'+t.id);
    location.hash='#'+location.hash;
-   globalThis.journalReview.navigate();
+   module.navigate();
    await new Promise(resolve=>setImmediate(resolve));
    assert.equal(module.album().id,t.id);
    assert.equal($('.crumb').href,'#trips');
-   console.log('The 2018 Corsica card opens the correct local album and links back to the gallery.')
+   assert.equal(viewport.scrollY,0);
+   location.hash=$('.crumb').href;
+   history.state=null; // A new link, not a history traversal.
+   module.navigate();
+   assert.equal(focused,card);
+   assert.equal(card.getBoundingClientRect().top,126);
+   assert.equal($('find').value,'Corsica');
+   console.log('The 2018 Corsica album returned to the selected search result at its original offset.')
   }
  }
  module.search('');

@@ -124,7 +124,7 @@ The January 1 offline check covered 133 adventures, 130 covers, and 13,784 photo
 
 ## Next work
 
-The integration rehearsal includes the tandem, John and Susan, the About us collage, timeline history, route styling, and photo switch. It reconciles the routes release with 127 additional map pins. The 27 published visits retain their original routes and support existing links. The generated page in this snapshot has maps only. Before publishing, compare the current GitHub branches, review the final changes, and rebuild with verified photos for the photo release. Check gallery returns, existing visit links, and the map switch on a phone and a computer.
+The integration rehearsal includes the tandem, John and Susan, the About us collage, timeline history, route styling, and photo switch. It reconciles the routes release with 127 additional map pins. The 27 published visits retain their original routes and support existing links. The generated page in this snapshot has maps only. Before publishing, compare the current GitHub branches, review the final changes, and rebuild with verified photos for the photo release. The local album test verified that returning from Corsica in 2018 restores the search, the selected card, and its position. Repeat this check on a phone and a computer after publication, including Back, Forward, and **All adventures**. Check existing visit links and the map switch there too.
 
 Verify that the About us panel uses the album cover until the three verified images are available.
 
