@@ -10,7 +10,7 @@ visitors to see. Remove sensitive sections and strip EXIF before publishing.
 A non-empty feed replaces all demos. Use a stable id for each grouped trip.
 
 [
-  {"id":"corsica-2026","title":"Corsica","kind":"Biking","region":"Piana, France",
+  {"id":"corsica-2026","title":"Corsica","kind":"Cycling","region":"Piana, France",
    "date":"2026-06-08","cover":"photos/bay.jpg",
    "routeNames":["Piana to the coast"],"tracks":[[[42.23,8.64,352,"2026-06-08T08:00:00Z"],
               [42.231,8.641,371,"2026-06-08T08:03:20Z"]]],
@@ -19,18 +19,18 @@ A non-empty feed replaces all demos. Use a stable id for each grouped trip.
 ]
 Each track is an array of [latitude, longitude, meters above sea level, ISO UTC
 or epoch milliseconds]. Missing elevation or time may be null. Use one track
-per leg in chronological order. Supply a matching routeNames array. Kind is Hiking, Biking, or Skiing. A media
+per leg in chronological order. Supply a matching routeNames array. Kind is Hiking, Cycling, or Skiing. A media
 object can supply at (0 to 1 along total distance), lat and lon, and/or time.
 An unmatched photo is kept in the gallery without a fabricated map location.
 */
 const stamp=x=>typeof x==='number'&&isFinite(x)?x:Date.parse(x)||null;
 const real=x=>x!==null&&x!==undefined&&x!==''&&Number.isFinite(+x);
 const valid=p=>Array.isArray(p)&&real(p[0])&&real(p[1])&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180;
-const describe=kind=>/ski|snowboard/i.test(kind)?'Skiing':/rid|bik|cycl/i.test(kind)?'Biking':'Hiking';
+const describe=kind=>/ski|snowboard/i.test(kind)?'Skiing':/rid|bik|cycl/i.test(kind)?'Cycling':'Hiking';
 function normalize(tracks){
  return tracks.flatMap((leg,i)=>leg.filter(valid).map(p=>[+p[0],+p[1],real(p[2])?+p[2]:null,stamp(p[3]),i]))
 }
-function matchMedia(m,points,dist){
+function matchRouteMedia(m,points,dist){
  if(real(m.at)&&+m.at>=0&&+m.at<=1)return {at:+m.at,how:m.how||'Pinned'};
  const gps=valid([m.lat,m.lon]),time=stamp(m.time);
  if(!gps&&!time)return {at:null,how:'Unpinned'};
@@ -64,7 +64,7 @@ function buildTrip(values,points,items){
  // When the source route is known, another day's closer pass cannot win.
  const legs=new Map();
  function locate(m){
-  if(m.at!=null||m.routeIndex==null)return matchMedia(m,points,stats.dist);
+  if(m.at!=null||m.routeIndex==null)return matchRouteMedia(m,points,stats.dist);
   if(!legs.has(m.routeIndex)){
    const start=points.findIndex(p=>p[4]===m.routeIndex);
    if(start<0)return {at:null,how:'Unpinned'};
@@ -74,7 +74,7 @@ function buildTrip(values,points,items){
    legs.set(m.routeIndex,{segment,dist:measure(segment).dist,start,end})
   }
   const {segment,dist,start,end}=legs.get(m.routeIndex);
-  const found=matchMedia({...m,at:m.routeAt},segment,dist);
+  const found=matchRouteMedia({...m,at:m.routeAt},segment,dist);
   if(found.at!=null)found.at=line(stats.dist[start],stats.dist[end-1],found.at);
   return found
  }

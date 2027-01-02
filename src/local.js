@@ -1,12 +1,13 @@
-// A local file can load ordinary scripts and images from its own folder.
-// A hosted copy never looks for the development library.
+// Only the Mac preview server turns this flag on in its in-memory copy.
+// Public pages never request private album data.
 async function useLocalAlbums(){
+ const preview=/* MAC_PREVIEW */false;
  const galleries=JSON.parse($('photoFeed')?.textContent||'[]');
  const hasPhotos=!!galleries.cards;
  const webPhoto=key=>typeof key==='string'&&/^[0-9a-f]{64}$/.test(key)
   ?safeSource(galleries.base+key+'.jpg'):'';
  if(galleries.about)aboutSources=galleries.about.map(webPhoto);
- else if(location.protocol==='file:')aboutSources=['sydney','cliffs','lakeside'].map(name=>'data/about/'+name+'.jpg');
+ else if(preview||location.protocol==='file:')aboutSources=['sydney','cliffs','lakeside'].map(name=>'data/about/'+name+'.jpg');
  function hosted(){
   if(!hasPhotos)return;
   for(const t of tripIndex()){
@@ -18,7 +19,7 @@ async function useLocalAlbums(){
    }))
   }
  }
- if(location.protocol!=='file:'){hosted();return}
+ if(location.protocol!=='file:'&&!preview){hosted();return}
  function read(src,kind,signal){
   return new Promise((resolve,reject)=>{
    const el=document.createElement('script');
@@ -46,13 +47,9 @@ async function useLocalAlbums(){
  }
  const raw=library.feed;
  const full=raw.map(fromFeed);
- const previous=tripForHash(location.hash);
- const match=previous&&full.find(t=>t.title===previous.title&&(!previous.destination||
-   t.date.slice(0,7)===previous.date.slice(0,7)));
- if(match){
-  const prefix=raw[full.indexOf(match)].summary.section==='place'?'place':'album';
-  location.replace('#'+prefix+'/'+match.id)
- }
+ // Retain the published routes so a copied map link still selects the exact
+ // dated visit when the Mac loads a more comprehensive local collection.
+ publishedMaps=albumLinks();
  globalThis.readLocalAlbum=async(id,signal)=>{
   const src=library.albums[id];
   if(Date.now()>=library.expires||!/^data\/development\/albums\/[a-f0-9]{64}\.js$/.test(src))
@@ -80,5 +77,5 @@ async function useLocalAlbums(){
 }
 useLocalAlbums().finally(()=>{
  cards();
- navigate(location.hash==='#trips');
+ navigate(location.hash==='#adventures'||location.hash==='#trips');
 });

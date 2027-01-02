@@ -98,7 +98,7 @@ function drawHeat(art,rows,uphill,focus,origin){
 function recurring(vs){
  const node=document.createElement('section');node.className='frequent';node.place=vs[0].name;
  const parts=vs[0].name.split(' '),last=parts.pop(),seasons=[...new Set(vs.map(v=>v.season))];
- node.innerHTML='<div class="wrap feature"><div><div class="eyebrow">'+(vs[0].region?h(vs[0].region)+' &nbsp; · &nbsp; ':'')+'Through the seasons &nbsp; / &nbsp; '+qty(count(vs),'outing')+'</div><h1>'+h(parts.join(' '))+' <i>'+h(last)+'</i></h1><div class="select"></div><div class="sports" role="group" aria-label="Activity"></div><div class="count" aria-live="polite"></div><div class="visits"></div></div><div class="heatBox"><div class="heatTop"><span>Days on the trail</span><label><input type="checkbox"> Include uphill sections</label></div><div class="art heroArt"></div>'+TrailMap.controls+'<div class="heatLegend"></div><div class="artcaption"></div></div></div>';
+ node.innerHTML='<div class="wrap feature"><div><div class="eyebrow">'+(vs[0].region?h(vs[0].region)+' &nbsp; · &nbsp; ':'')+'Through the seasons &nbsp; / &nbsp; '+qty(count(vs),'outing')+'</div><h1>'+h(parts.join(' '))+' <i>'+h(last)+'</i></h1><div class="mapPeriods"><div class="mapSeasons" role="group" aria-label="Season"></div><div class="mapYears" role="group" aria-label="Season year"></div></div><div class="sports" role="group" aria-label="Activity"></div><div class="count" aria-live="polite"></div><div class="visits"></div></div><div class="heatBox"><div class="heatTop"><span>Days on the trail</span><label><input type="checkbox"> Include uphill sections</label></div><div class="art heroArt"></div>'+TrailMap.controls+'<div class="heatLegend"></div><div class="artcaption"></div></div></div>';
  const highlights=vs[0].highlights;
  if(highlights){
   const intro=document.createElement('p');intro.className='placeIntro';intro.textContent=highlights.intro;
@@ -107,10 +107,30 @@ function recurring(vs){
   stories.innerHTML=highlights.stories.map((story,i)=>'<article><small>0'+(i+1)+'</small><h2>'+h(story.title)+'</h2><p>'+h(story.body)+'</p></article>').join('');
   node.append(stories)
  }
- const el=s=>node.querySelector(s),field=el('.select'),sports=el('.sports'),art=el('.heroArt'),list=el('.visits');
+ const el=s=>node.querySelector(s),field=el('.mapSeasons'),timeline=el('.mapYears'),sports=el('.sports'),art=el('.heroArt'),list=el('.visits');
  const up=el('input'),caption=el('.artcaption');
- let season=seasons.includes('Winter')?'Winter':seasons[0],year='',sport='Downhill';
- const order=['Downhill','Cross-country','Snowshoe','Hike & walk','Biking'];
+ const defaultSeason=seasons.includes('Winter')?'Winter':seasons[0];
+ let season=defaultSeason,year='',sport='Downhill';
+ const placeKey=encodeURIComponent(node.place);
+ function periodRoute(period){
+  const query=new URLSearchParams({season,sport});
+  if(period)query.set('year',String(period).slice(0,4));
+  return 'places/'+placeKey+'?'+query
+ }
+ function savePeriod(){
+  const familyRoute=periodRoute(year);
+  if(window.name==='familyPlaces'&&parent!==window)parent.postMessage({familyRoute},'*');
+  else location.hash=familyRoute
+ }
+ node.openPeriod=query=>{
+  const params=new URLSearchParams(query);
+  const next=seasons.includes(params.get('season'))?params.get('season'):defaultSeason;
+  const period=vs.find(v=>v.season===next&&String(v.year).slice(0,4)===params.get('year'))?.year||'';
+  const activity=params.get('sport')==='Biking'?'Cycling':params.get('sport')||'Downhill';
+  if(season===next&&year===period&&sport===activity)return;
+  season=next;year=period;sport=activity;draw()
+ };
+ const order=['Downhill','Cross-country','Snowshoe','Hike & walk','Cycling'];
  el('.heatLegend').innerHTML=bands.map(([n,color],i)=>'<span><i style="background:'+color+'"></i>'+(i===0?'1':i===bands.length-1?n+'+':n+'–'+(bands[i+1][0]-1))+'</span>').join('')+' days';
  function draw(){
   const group=vs.filter(v=>v.season===season),years=[...new Set(group.map(v=>v.year))];
@@ -119,15 +139,28 @@ function recurring(vs){
   available.sort((a,b)=>(order.indexOf(a)+1||99)-(order.indexOf(b)+1||99));
   if(available.length===1||!available.includes(sport))sport='All';
   const keys=available.length>1?['All',...available]:['All'];
-  field.innerHTML=seasons.map(s=>'<button aria-pressed="'+(s===season)+'">'+(s==='Summer'?'Summer & fall':s)+'</button>').join('')+'<select aria-label="Season year"><option value="">All years</option>'+years.map(y=>'<option '+(y===year?'selected':'')+'>'+h(y)+'</option>').join('')+'</select>';
-  field.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{season=seasons[i];year='';sport='All';draw();field.querySelectorAll("button")[i].focus({preventScroll:true})});
-  field.querySelector('select').onchange=e=>{year=e.target.value;draw();field.querySelector("select").focus({preventScroll:true})};
+  field.innerHTML=seasons.map(s=>'<button aria-pressed="'+(s===season)+'">'+(s==='Summer'?'Summer &amp; fall':h(s))+'</button>').join('');
+  field.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{
+   season=seasons[i];year='';sport='All';draw();savePeriod();
+   field.children[i].focus({preventScroll:true})
+  });
+  const periods=['',...years];
+  const page=window.name==='familyPlaces'?'Journal.html':'';
+  timeline.innerHTML=periods.map(y=>'<a href="'+page+'#'+h(periodRoute(y))+'"'+(y===year?' aria-current="location"':'')+'>'+h(y||'All years')+'</a>').join('');
+  timeline.querySelectorAll('a').forEach((link,i)=>link.onclick=e=>{
+   if(e.button>0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+   e.preventDefault();
+   year=periods[i];draw();savePeriod();
+   timeline.children[i].focus({preventScroll:true})
+  });
+  const active=timeline.children[periods.indexOf(year)];
+  timeline.scrollLeft=active.offsetLeft+(active.offsetWidth-timeline.clientWidth)/2;
   sports.innerHTML=keys.map(s=>{
    const label=available.length===1?available[0]:s;
    const symbol=label==='Hike & walk'?'Hiking':label;
    return '<button aria-pressed="'+(sport===s)+'">'+icon(symbol)+h(label)+'</button>'
   }).join('');
-  sports.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{sport=keys[i];draw();sports.querySelectorAll('button')[i].focus({preventScroll:true})});
+  sports.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{sport=keys[i];draw();savePeriod();sports.querySelectorAll('button')[i].focus({preventScroll:true})});
   const selected=choice.map(v=>{
    const rows=v.heat.filter(a=>sport==='All'||a.sport===sport);
    return {...v,heat:rows,outings:rows.length}

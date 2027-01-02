@@ -11,7 +11,7 @@ Downhill:'<circle cx="15.7" cy="4.2" r="2.15" fill="currentColor" stroke="none"/
 'Cross-country':'<circle cx="14.1" cy="3.6" r="2.1" fill="currentColor" stroke="none"/><path d="m12.3 7-2.9 6.2L4 18.5m5.4-5.3 5.5 2.2 1.6 5M6.5 10.2 12.3 7l3.6 3.3 4.4-3.1M6.5 10.2 1.5 16M20.3 7.2 18.6 17M6 20.5h14.4q1.6 0 2.2-1.5"/>',
 Snowshoe:'<g transform="rotate(28 12 12)"><path d="M6.1 8.4C6.1 4 8.4 1.6 12 1.6S17.9 4 17.9 8.4c0 6.8-2.5 10.2-5.9 14-3.4-3.8-5.9-7.2-5.9-14Z"/><path d="M6.2 8h11.6M8 15h8M8.4 8l7.2 7M15.6 8l-7.2 7"/></g>',
 Hiking:'<circle cx="13.3" cy="3.6" r="2.1" fill="currentColor" stroke="none"/><path d="m11.8 7-1.4 7.6-4.2 7m4.2-7 4.5 2.4.7 5M11.8 7l3.6 4.5h4.1M18.7 8l1.5 14M8 6l-2.4.8L4 13l3.2.7L9 6.3Z"/>',
-Biking:'<circle cx="5.2" cy="16.4" r="4"/><circle cx="18.8" cy="16.4" r="4"/><path d="m5.2 16.4 4-8.1 3.5 8.1H5.2Zm7.5 0 4-8.1H9.2m9.6 8.1-3-11.7h-3M6.9 5.3h4"/>',
+Cycling:'<circle cx="5.2" cy="16.4" r="4"/><circle cx="18.8" cy="16.4" r="4"/><path d="m5.2 16.4 4-8.1 3.5 8.1H5.2Zm7.5 0 4-8.1H9.2m9.6 8.1-3-11.7h-3M6.9 5.3h4"/>',
 Skiing:'<path d="M6 21 16 4q1.2-2 3.8-2M18 21 8 4Q6.8 2 4.2 2M4.8 17l5.1 3M14.1 20l5.1-3"/>',
 Snowboarding:'<circle cx="14.7" cy="4.2" r="2" fill="currentColor" stroke="none"/><path d="M3 9l9-2 4 3 5 1M12 7l-2 5-4 2-1 3m5-5 6 2-1 5M2 16.2q-1 2 2 2.6l14.4 3q3 .5 3.5-2.3"/>',
 Running:'<circle cx="15" cy="4" r="2" fill="currentColor" stroke="none"/><path d="M3 13l5-5 5 1 4 4h5M13 9l-4 6 5 2 2 5M9 15l-3 4H1"/>',

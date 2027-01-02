@@ -1,7 +1,7 @@
 
 const geo=/* GEODATA */{};
 const human=(n,s,m=s+'s')=>n+' '+(n===1?s:m);
-const activityUnit=t=>({Hiking:'hike',Biking:'ride',Skiing:'run'})[t.kind]||'route';
+const activityUnit=t=>({Hiking:'hike',Cycling:'ride',Skiing:'run'})[t.kind]||'route';
 const mediaCount=t=>human(t.media.length,t.media.some(p=>p.video)?'item':'photo');
 const routeCount=t=>human(t.routes.length,activityUnit(t));
 const heroSrc=t=>t.cover||(t.placeOnly?placeCover(t):fallbackCover(t));
@@ -17,7 +17,7 @@ function groupTrip(t){
   const {start,end,points}=part;
   const items=t.media.filter(m=>m.routeIndex!=null?m.routeIndex===j:(m.at!=null&&m.at>=start&&(m.at<end||(j===parts.length-1&&m.at<=end))));
   const media=items.map(m=>{m.routeIndex=j;return {...m,albumIndex:positions.get(m),at:m.at==null?null:clamp((m.at-start)/(end-start||1))}});
-  const title=t.names?.[j]||(parts.length===1?t.title:(t.kind==='Biking'?'Ride ':t.kind==='Hiking'?'Hike ':'Run ')+(j+1));
+  const title=t.names?.[j]||(parts.length===1?t.title:(t.kind==='Cycling'?'Ride ':t.kind==='Hiking'?'Hike ':'Run ')+(j+1));
   const r=buildTrip({title,kind:t.routeKinds?.[j]||t.kind,region:t.region,date:t.date,demo:t.demo,cover:media.find(m=>!m.video)?.src||(t.media.some(m=>m.poster)?'':t.cover)},points,media);
   return {...r,start,end,routeIndex:j}
  });
@@ -38,7 +38,7 @@ function sample(id,title,region,kind,date,cover,defs,lat,lon){
  return groupTrip(buildTrip({id,title,region,kind,date,cover:asset(cover),names,sources,demo:true,lat,lon},points,moments))
 }
 const samples=[
-sample('corsica','Corsica','France','Biking','2025-06-12','t0',[
+sample('corsica','Corsica','France','Cycling','2025-06-12','t0',[
  ['tour1','Porto-Vecchio to Bastia',[['c0','Morning in Porto-Vecchio',.015],['c1','A stop on the east coast',.53],['c2','The old harbor in Bastia',.99]]],
  ['tour2','Bastia to Ajaccio',[['c3','Into the mountains',.28],['c4','The citadel at Corte',.45],['c5','Coffee in Ajaccio',.98]]],
  ['tour3','Ajaccio to Calvi',[['c6','The red cliffs of Piana',.45],['c7','Looking out over Porto',.52],['c8','The last light in Calvi',.993]]]
@@ -84,10 +84,11 @@ const lead=(t)=>`<span class="dash"></span>${[t.region,t.season,shortDate(t)].fi
 const travelStats=t=>[[t.kind,routeCount(t)],['route',fmtMile(t,1)],['photos',mediaCount(t)]].map(([glyph,s])=>`<span class="stat">${icon(glyph)}${s}</span>`).join('');
 // The globe and carousel show every trip. Only seasonal story pages have
 // one pin per place. Return visits stay together in a separate collection.
-let indexedSource,chapters,collections;
+let indexedSource,chapters,collections,albumNames,publishedMaps;
 function tripIndex(){
  if(indexedSource===data)return chapters;
  indexedSource=data;
+ albumNames=null;
  const byPlace=new Map();
  collections=new Map();
  chapters=[];
@@ -113,18 +114,86 @@ function tripIndex(){
  for(const [key,group] of collections)if(group.returns.length<2)collections.delete(key);
  return chapters
 }
+// Public links describe the album. Only the loader needs the current import's ID.
+function albumSlug(text){
+ return text.normalize('NFKD').toLowerCase().replace(/\p{M}/gu,'')
+  .replace(/[’'ʻ]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'adventure'
+}
+function albumLinks(){
+ const trips=tripIndex();
+ if(albumNames)return albumNames;
+ const names=new Map(),ids=new Map();
+ function add(id,base){
+  // Reserve the old c2, c10, ... namespace for existing bookmarks.
+  if(/^c\d+$/.test(base))base='album_'+base;
+  let name=base,n=2;
+  while(ids.has(name))name=base+'_'+n++;
+  names.set(id,name);
+  ids.set(name,id)
+ }
+ // Include only as much of the start date as needed to distinguish adventures.
+ const counts=new Map();
+ const rows=trips.map(t=>{
+  const base=albumSlug(t.title),options=[base];
+  const date=/^\d{4}(?:-\d{2}){0,2}$/.test(t.date)?t.date.split('-'):[];
+  for(const part of date)options.push(options.at(-1)+'_'+part);
+  for(const option of options)counts.set(option,(counts.get(option)||0)+1);
+  return {t,options}
+ });
+ for(const {t,options} of rows)add(t.id,options.find(s=>counts.get(s)===1)||options.at(-1));
+ for(const t of trips){
+  if(!t.summary)continue;
+  const parent=names.get(t.id);
+  for(const p of t.summary.parts){
+   const partName=sport=>parent+'_'+albumSlug([p.season,p.year,sport].join(' '));
+   add(p.id,partName(p.sport));
+   for(const alias of p.aliases||[]){
+    ids.set(alias.id,p.id);
+    ids.set(partName(alias.sport),p.id)
+   }
+  }
+  for(const s of t.summary.stories)if(s.id)add(s.id,parent+'_'+albumSlug(s.title));
+  if(t.summary.ride)add(t.summary.ride.id,albumSlug(t.summary.ride.title))
+ }
+ // Each seasonal overview contains several distinct GPS visits. The first
+ // visit shares its ID with the overview, so maps need their own lookup.
+ const maps=new Map(),mapNames=new Map();
+ for(const t of trips){
+  for(const visit of t.visits||[t]){
+   const base=names.get(t.id)+(t.visits?'_'+albumSlug(visit.date):'');
+   let name=base,n=2;
+   while(maps.has(name)||t.visits&&ids.has(name))name=base+'_'+n++;
+   maps.set(name,visit);
+   mapNames.set(visit.id,name)
+  }
+ }
+ return albumNames={names,ids,maps,mapNames,source:data}
+}
+function albumName(id){return albumLinks().names.get(id)}
+function adventureHash(id){return '#adventure/'+albumName(id)}
+function mapHash(t){return '#where_we_went/'+(albumLinks().mapNames.get(t.id)||publishedMaps?.mapNames.get(t.id))}
+function mapPath(hash){return hash.match(/^#where_we_went\/([a-z0-9_]+)(?:\/([a-z0-9_]+))?$/)}
+function replaceHash(hash){
+ if(location.hash!==hash)try{history.replaceState(history.state,'',hash)}catch{}
+}
+function namedAlbum(hash){
+ const match=hash.match(/^#(?:adventure|album|place)\/([a-z0-9_]+)$/);
+ if(!match)return null;
+ const id=albumLinks().ids.get(match[1]);
+ return id?tripIndex().find(t=>t.id===id):null
+}
 // These published links used the first recording before the trips had fixed names.
-function tripForHash(hash){
+function tripForHash(hash,source=data){
  if(!hash.startsWith('#trip/'))return null;
  const id=hash.slice(6);
- const trip=data.find(t=>encodeURIComponent(t.id)===id);
+ const trip=source.find(t=>encodeURIComponent(t.id)===id);
  if(trip)return trip;
  const alias={
   'family-visit-33d4e65efb07ecaa':'family-visit-a41ec84bda24043a', // Bastrop & Austin
   'family-visit-e8cd267688008c12':'family-visit-c9c624686f778c53', // Bogotá
   'family-visit-5f5f1c027baee5d7':'family-visit-c52a581d29efffb1'  // Paso Robles
  }[id];
- return alias?data.find(t=>t.id===alias):null
+ return alias?source.find(t=>t.id===alias):null
 }
 function returnGroups(){tripIndex();return [...collections.values()]}
 function collectionFor(t){tripIndex();return collections.get(t.destination)}
@@ -137,7 +206,9 @@ const chapterInfo=t=>t.visits?visitCount(t)+' · '+human(t.visits.reduce((n,v)=>
 function explore(t){
  if(t.returns){location.hash=visitsHash(t);return}
  if(globalThis.journalReview)return journalReview.explore(t);
- if(t.albumPhotos){location.hash='photos/'+t.id;return}
+ if(t.albumPhotos||t.placeOnly||(!t.seasonal&&t.id.startsWith('family-visit-'))){
+  location.hash=adventureHash(t.id);return
+ }
  if(!t.visits){go(t);return}
  const group='#places/'+encodeURIComponent(t.title);
  if($('destinations'))location.hash=group;else location.href='index.html'+group
@@ -312,7 +383,7 @@ function cards(){
  galleryCards.clear();
  gridOrigin=null;
  $('find').hidden=$('searchbar').hidden=!searching;
- const term=searching?$('find').value.trim().toLowerCase():'';
+ const term=searching?$('find').value.trim().toLowerCase().replace(/^biking$/,'cycling'):'';
  const visible=tripIndex().filter(c=>!term||(c.visits||[c]).some(t=>{
   const s=t.summary;
   return [t.title,t.destination,t.region,t.date,t.lastDay,t.kind,...(t.routeKinds||[]),
@@ -339,24 +410,25 @@ function cards(){
    group.className='yearGroup';
    group.setAttribute('role','group');
    group.setAttribute('aria-label',year||'Undated adventures');
-   trips.forEach(t=>addCard(group,t));
+   trips.forEach(t=>addCard(group,t,year));
    grid.append(group);
    if(!year)continue;
-   const mark=document.createElement('button');
+   const mark=document.createElement('a');
    mark.textContent=year;
    mark.setAttribute('aria-label',year+' · '+human(trips.length,'adventure'));
-   mark.onclick=()=>{
+   linkYear(mark,'#adventures/'+year,()=>{
+    $('goMap').classList.remove('active');$('goTrips').classList.add('active');
     group.scrollIntoView({behavior:'instant',block:'start'});
     group.firstElementChild.focus({preventScroll:true});
     selectYear(mark)
-   };
+   });
    rail.append(mark)
   }
   rail.firstElementChild.setAttribute('aria-current','location');
   rail.onpointerdown=dragYears
  }
  grid.setAttribute('data-count',visible.length);
- function addCard(row,t){
+ function addCard(row,t,year){
   groupTrip(t);
   const b=document.createElement('button');b.className='card';
   const stamp=t.summary?journalReview.stamp(t):t.visits?chapterInfo(t):shortDate(t);
@@ -367,10 +439,11 @@ function cards(){
   b.innerHTML=`<div class="cardImg"><div class="cardArt${picture?'':' withoutPhoto'}">${picture}</div><div class="legend"><span>${esc([t.region,stamp].filter(Boolean).join(' · '))}</span><h3>${esc(t.title)}</h3>${record?'<div class="record">'+esc(record)+'</div>':''}</div></div>`;
   galleryCards.set(t.id,b);
   b.onclick=()=>{
-   gridOrigin={id:t.id,top:b.getBoundingClientRect().top,width:window.innerWidth,
+   gridOrigin={id:t.id,hash:year&&!searching?'#adventures/'+year:'#adventures',
+    top:b.getBoundingClientRect().top,width:window.innerWidth,
     height:window.innerHeight,search:searching?$('find').value:null};
    // A visitor may have scrolled straight down from the world map.
-   rememberGrid('#trips');
+   rememberGrid(galleryHash());
    explore(t);
    rememberGrid(location.hash)
   };
@@ -386,6 +459,10 @@ function rememberGrid(hash){
  catch{} // File viewers may restrict history. The in-memory return still works.
 }
 function fromGallery(t){return gridOrigin?.id===t.id}
+function galleryHash(){
+ const year=gridOrigin?.hash?.match(/^#(?:adventures|trips)\/(\d{4})$/)?.[1];
+ return year?'#adventures/'+year:'#adventures'
+}
 function restoreGrid(){
  const origin=gridOrigin;
  if(!origin)return false;
@@ -402,8 +479,40 @@ function restoreGrid(){
  window.scrollBy({top:card.getBoundingClientRect().top-offset,behavior:'instant'});
  card.focus({preventScroll:true});
  gridOrigin=origin;
- rememberGrid('#trips');
+ rememberGrid(galleryHash());
  if(!$('years').hidden)followYear({type:'resize'});
+ return true
+}
+function setTimelineHash(hash,replace=false){
+ if(location.hash===hash)return;
+ // Preserve the outer gallery's return card, never a different year's album.
+ const state=hash.startsWith('#adventures/')?null:{adventureGrid:gridOrigin};
+ try{
+  if(replace)history.replaceState(state,'',hash);
+  else history.pushState(state,'',hash)
+ }catch{location.hash=hash}
+}
+// Real links support copy, keyboard navigation and opening a year in another tab.
+// Jump in place on a normal click so the timeline stays mounted during a drag.
+function linkYear(mark,hash,jump){
+ mark.href=hash;
+ mark.draggable=false;
+ mark.jumpToYear=jump;
+ mark.visitYear=replace=>{
+  setTimelineHash(hash,replace);
+  jump()
+ };
+ mark.onclick=e=>{
+  if(e&&(e.button>0||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey))return;
+  e?.preventDefault();
+  mark.visitYear(false)
+ }
+}
+function showGalleryYear(year){
+ if(searching){searching=false;$('find').value='';cards()}
+ const mark=Array.from($('years').children).find(a=>a.textContent===year);
+ if(!mark)return false;
+ mark.jumpToYear();
  return true
 }
 // Keep touch scrolling native. On a vertical scale a mouse can also scrub
@@ -412,7 +521,7 @@ function dragYears(e){
  const rail=e.currentTarget;
  if(e.pointerType!=='mouse'||e.button!==0||!matchMedia('(min-width:801px)').matches)return;
  const top=rail.getBoundingClientRect().top-rail.scrollTop,step=rail.firstElementChild.offsetHeight;
- let last=e.target;
+ let last=e.target,dragged=false;
  rail.onpointermove=move=>{
   if(move.pointerId!==e.pointerId||move.buttons!==1)return;
   const i=clamp(Math.floor((move.clientY-top)/step),0,rail.children.length-1);
@@ -420,12 +529,13 @@ function dragYears(e){
   if(last===mark)return;
   rail.setPointerCapture(e.pointerId);
   last=mark;
-  mark.click()
+  mark.visitYear(dragged);
+  dragged=true
  };
  rail.onpointerup=rail.onpointercancel=rail.onlostpointercapture=()=>{rail.onpointermove=null}
 }
-function selectYear(mark,recenter=false){
- const rail=$('years'),previous=rail.querySelector('[aria-current]');
+function selectYear(mark,recenter=false,rail=$('years')){
+ const previous=rail.querySelector('[aria-current]');
  if(previous===mark&&!recenter)return;
  previous?.removeAttribute('aria-current');
  mark.setAttribute('aria-current','location');
@@ -439,16 +549,18 @@ function selectYear(mark,recenter=false){
 function followYear(event){
  const rail=$('years');
  if(rail.hidden||$('landing').hidden)return;
- const groups=$('cards').children;
+ trackYear(rail,$('cards').children,event.type==='resize')
+}
+function trackYear(rail,groups,recenter){
  const line=Math.max(100,window.innerHeight*.24);
  let i=rail.children.length-1;
  if(window.scrollY+window.innerHeight<document.documentElement.scrollHeight-2){
   while(i>0&&groups[i].getBoundingClientRect().top>line)i--
  }
- selectYear(rail.children[i],event.type==='resize')
+ selectYear(rail.children[i],recenter,rail)
 }
 $('searchNav').onclick=()=>{
- searching=true;cards();location.hash='trips';
+ searching=true;cards();location.hash='adventures';
  requestAnimationFrame(()=>{$('trips').scrollIntoView({block:'start'});$('find').focus({preventScroll:true})})
 };
 $('clearSearch').onclick=()=>{searching=false;$('find').value='';cards()};
@@ -473,7 +585,7 @@ function pan(el,allowed,delta){
 }
 $('more').onclick=()=>zoomWorld(1.6,...pos(tripIndex()[current]));$('less').onclick=()=>zoomWorld(1/1.6,...pos(tripIndex()[current]));$('reset').onclick=()=>feature(current);
 pan($('atlas'),()=>worldZoom>1,(dx,dy)=>{let d=dims();wx=clamp(wx+dx,d.w-d.w*worldZoom,0);wy=clamp(wy+dy,d.h-d.h*worldZoom,0);worldPins()});
-function go(t){location.hash='trip/'+encodeURIComponent(t.id)}
+function go(t){location.hash=mapHash(t)}
 
 $('find').oninput=cards;
 $('menu').onclick=()=>{$('menu').setAttribute('aria-expanded',$('links').classList.toggle('open'))};
@@ -499,7 +611,7 @@ function showAbout(){
  dialog.scrollTop=0
 }
 $('bio').onclick=showAbout;
-$('browse').onclick=()=>{$('about').close();location.hash='trips'};
+$('browse').onclick=()=>{$('about').close();location.hash='adventures'};
 $all('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 function sampleCredits(){
  if(!sampleList().length)return;

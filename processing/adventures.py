@@ -55,6 +55,7 @@ class Recording:
     number: int = -1
     watch: list | None = None
     local_media: tuple = ()
+    previous_kind: str = ""
 
     def at_fraction(self, f):
         return self.points[round(f*(len(self.points)-1))]
@@ -64,7 +65,7 @@ def recording(source, path, entry, points):
     sport = entry["sport"]
     if sport.startswith("Virtual") or sport == "Elliptical" or len(points) < 2:
         return None
-    kind = "Biking" if sport.endswith("Ride") else KINDS.get(sport, "Other")
+    kind = "Cycling" if sport.endswith("Ride") else KINDS.get(sport, "Other")
     distance = [0.]
     for a,b in zip(points, points[1:]):
         distance.append(distance[-1] + dist(a,b))
@@ -82,20 +83,43 @@ def recording(source, path, entry, points):
     name, note = entry.get("name",""), entry.get("description","")
     words = (name + " " + note).lower()
     tags = set()
-    if source == "mom" and kind == "Biking" and re.search(r"\bpatrol(?:ling|led|ler|lers|s)?\b", words):
+    if source == "mom" and kind == "Cycling" and re.search(r"\bpatrol(?:ling|led|ler|lers|s)?\b", words):
         tags.add("patrol")
-    if kind == "Biking" and re.search(r"\baround (?:the )?(?:san diego )?bay\b",words):
+    if kind == "Cycling" and re.search(r"\baround (?:the )?(?:san diego )?bay\b",words):
         if any(32.61 < x < 32.69 and -117.18 < y < -117.128 for x,y in samples):
             tags.add("bay")
     if kind == "Hiking" and dist(samples[48],(32.83,-117.056)) < 40000 and any(dist(p,(32.83,-117.056)) < 3200 for p in samples):
         tags.add("mission")
     if re.search(r"\bhost(?:ing|s)?\b",words):
         tags.add("hosting")
-    if source == "dad" and kind == "Biking" and dt.date(2020,3,30) <= day <= dt.date(2020,9,20):
+    if source == "dad" and kind == "Cycling" and dt.date(2020,3,30) <= day <= dt.date(2020,9,20):
         if re.search(r"\bmitoc\b|last human cycling",words):
             tags.add("mitoc")
     return Recording(source, path, day, kind, name, note, length, samples,
                      entry["loaded"]-videos, videos, tags)
+
+
+def correct_ski_rides(rows):
+    """Some ski days were saved as rides. Require both a ski title and independent GPS evidence."""
+    downhill = defaultdict(list)
+    for r in rows:
+        if r.kind == "Downhill":
+            downhill[r.day].append(r)
+    for r in rows:
+        if r.kind != "Cycling" or not re.search(r"\bski(?:ing)?\b", r.name, re.I):
+            continue
+        if re.search(r"\b(?:bik\w*|cycl\w*|ride|riding|mtb|nordic|xc|cross.country|backcountry)\b", r.name, re.I):
+            continue
+        # Skiers can take different lifts and laps. This checks the ski area,
+        # leaving the stricter, ordered comparison in pair() to decide duplicates.
+        for ski in downhill[r.day]:
+            if ski.source == r.source:
+                continue
+            hits = sum(any(dist(p,q) <= 250 for q in ski.points) for p in r.points)
+            if hits >= .7 * len(r.points):
+                r.previous_kind, r.kind = r.kind, "Downhill"
+                r.tags.difference_update(("bay", "mitoc", "patrol"))
+                break
 
 
 def follows(samples, path, start_offset):
@@ -141,7 +165,7 @@ def same_ride(a,b,check_offset=False):
         return True
     # A late start can put equal-distance samples hundreds of metres apart.
     # Check both full lines only for nearly equal rides with a shared endpoint.
-    if (not check_offset or a.kind != "Biking" or {a.source,b.source} != {"mom","dad"} or
+    if (not check_offset or a.kind != "Cycling" or {a.source,b.source} != {"mom","dad"} or
             min(a.length,b.length) < .96*length or min(ends)>50 or max(ends)>min(600,.06*length)):
         return False
     try:
@@ -190,8 +214,10 @@ def watch_recordings(root, rules, originals=None):
     for kind,points,name,media in (_preview_tracks(root) if originals is None else originals):
         if not points or not points[0][3]:
             continue
+        if kind == "Biking":  # Older Preview.html files
+            kind = "Cycling"
         start = dt.datetime.fromtimestamp(points[0][3]/1000,dt.timezone.utc)
-        entry = dict(date=start.date().isoformat(),sport="Ride" if kind=="Biking" else "Hike",
+        entry = dict(date=start.date().isoformat(),sport="Ride" if kind=="Cycling" else "Hike",
                      name=name,loaded=len(media),videos=sum(bool(m.get("video")) for m in media))
         r = recording("watch",root,entry,points)
         if not r:
@@ -290,10 +316,10 @@ def chapter(g, uid, stories, albums):
     def add(part, label, group):
         albums[part] = (uid,label,group)
         return dict(id=part,title=label,cover=cover(group),**totals(group))
-    if title == "Across America":
-        rides = [[r] for o in items for r in o if r.source == "dad" and r.kind == "Biking"]
+    if title == "Cycling Across America":
+        rides = [[r] for o in items for r in o if r.source == "dad" and r.kind == "Cycling"]
         if rides:
-            summary["ride"] = add(uid+"-ride","Across America · John’s ride",rides)
+            summary["ride"] = add(uid+"-ride",f"{title} · John’s ride",rides)
     if g["section"] == "place":
         for card in story.get("stories",[]):
             subset = [o for o in items if any(card["key"] in r.tags for r in o)]
@@ -302,14 +328,31 @@ def chapter(g, uid, stories, albums):
                 block.update(add(uid+"-"+card["key"],card["title"],subset))
             summary["stories"].append(block)
         parts = defaultdict(list)
+        moved = {}
         for o in items:
             sport = o[0].kind
             season, year = cluster.season(o[0].day,g["rule"])
             parts[year,season,sport].append(o)
-        for n,((year,season,sport),subset) in enumerate(sorted(parts.items(),reverse=True)):
+            for r in o:
+                if r.previous_kind:
+                    moved[year,season,r.previous_kind] = (year,season,sport)
+        # Preserve the old numeric bookmarks, including the slots for albums
+        # that emptied when their last ski day moved to Downhill.
+        def legacy_order(key):
+            year,season,sport = key
+            return year,season,"Biking" if sport == "Cycling" else sport
+        keys = sorted(parts.keys() | moved.keys(), key=legacy_order, reverse=True)
+        ids = {key:f"{uid}-{n}" for n,key in enumerate(keys)}
+        for key in keys:
+            if key not in parts:
+                continue
+            year,season,sport = key
             label = f"{title} · {sport}"
-            block = add(f"{uid}-{n}",label,subset)
+            block = add(ids[key],label,parts[key])
             block.update(year=year,season=season,sport=sport)
+            for old,target in moved.items():
+                if target == key and old not in parts:
+                    block.setdefault("aliases",[]).append(dict(id=ids[old],sport=old[2]))
             summary["parts"].append(block)
     else:
         add(uid,title,items)
@@ -341,6 +384,7 @@ def catalog(root, sessions, originals=None):
     rows.sort(key=lambda r:r.day)
     for n,r in enumerate(rows):
         r.number = n
+    correct_ski_rides(rows)
     outings = list(pair(rows))
     skipped["downloaded"] = len(rows)
     skipped["paired"] = len(rows)-len(outings)

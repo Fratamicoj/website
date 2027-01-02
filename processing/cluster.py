@@ -18,6 +18,8 @@ FIELDS = ("place","latitude","longitude","radius_km","timezone","layout","winter
 LAYOUTS = {"trip","seasonal","local","archive"}
 REGIONS = {"Mammoth Lakes":"California", "San Diego":"California",
            "Washington DC":"D.C. · Maryland · Virginia"}
+# The family spreadsheet still uses the original title.
+ADVENTURE_TITLES = {"Across America": "Cycling Across America"}
 
 
 def key(text):
@@ -126,6 +128,7 @@ def adventures(root):
                 continue
             try:
                 name = row["title"].strip()
+                name = ADVENTURE_TITLES.get(name, name)
                 begin, end = (dt.date.fromisoformat(row[k].strip()) for k in ("from", "through"))
                 center = float(row["latitude"]), float(row["longitude"])
                 radius = float(row["radius_km"])

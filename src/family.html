@@ -2,6 +2,7 @@
 <script>
 (()=>{
  const frame=document.getElementById('destinations');
+ const {mapNames}=publishedMaps||albumLinks();
  function showPage(){
   const open=location.hash==='#places'||location.hash.startsWith('#places/');
   frame.style.display=open?'block':'none';
@@ -9,14 +10,25 @@
   for(const section of document.querySelectorAll('#home,#landing,#returnVisits,#placeMap,#detail,body>footer'))section.inert=open;
   if(open){
    const name=location.hash.slice(8);
-   frame.contentWindow.postMessage?.({openPlace:name},'*');
+   frame.contentWindow.postMessage?.({openPlace:name,mapNames},'*');
    document.title='Fratamico Adventures · Destinations'
   }
  }
  window.addEventListener('message',e=>{
   if(e.source!==frame.contentWindow)return;
   const route=e.data?.familyRoute;
-  if(typeof route==='string'&&/^(home|trips|trip\/family-visit-[a-z0-9-]+)$/.test(route))location.hash=route
+  if(typeof route!=='string')return;
+  if(/^places\/[^\s/?#]+\?[\w%+&=.-]+$/.test(route)){
+   if(location.hash==='#places'||location.hash.startsWith('#places/'))location.hash=route;
+   return
+  }
+  if(/^(home|adventures|trip\/family-visit-[a-z0-9-]+|where_we_went\/[a-z0-9_]+)$/.test(route)){
+   const from=location.hash;
+   location.hash=route;
+   if((route.startsWith('trip/')||route.startsWith('where_we_went/'))&&from.startsWith('#places/')){
+    try{history.replaceState({...history.state,seasonMap:from},'',location.hash)}catch{}
+   }
+  }
  });
  window.addEventListener('hashchange',showPage);
  frame.onload=showPage;

@@ -448,7 +448,7 @@ def images(api, a, track, budget):
 
 def activity_type(sport):
     if sport.endswith("Ride") or sport in ("Handcycle", "Velomobile"):
-        return "Biking"
+        return "Cycling"
     if sport.endswith("Ski") or sport == "Snowboard":
         return "Skiing"
     if sport.endswith("Run"):
@@ -536,8 +536,8 @@ def feed_html(trips, *, private=False):
     page = re.sub(r"^start\(\);", "$('demo').hidden=$('aboutDemo').hidden=$('add').hidden=true;", page, flags=re.M)
     page = page.replace('const pristine="<!doctype html>\\n"+document.documentElement.outerHTML;', "const pristine='';")
     page = page.replace("const describe=kind=>", "const describe=kind=>['Running','Other','Downhill','Cross-country','Snowshoe','Snowboarding'].includes(kind)?kind:", 1)
-    page = page.replace("Hiking:'hike',Biking:'ride'", "Hiking:'hike',Running:'run',Biking:'ride'", 1)
-    page = page.replace("const activities=['Hiking','Biking','Skiing'];",
+    page = page.replace("Hiking:'hike',Cycling:'ride'", "Hiking:'hike',Running:'run',Cycling:'ride'", 1)
+    page = page.replace("const activities=['Hiking','Cycling','Skiing'];",
                         "const activities=[...new Set(JSON.parse($('tripFeed').textContent).flatMap(t=>[t.kind,...(t.routeKinds||[])]))];", 1)
     page = page.replace("t.kind==='Skiing'?", "['Skiing','Downhill','Snowboarding'].includes(t.kind)?")
     page = page.replace("kind==='Skiing'?stats.down", "['Skiing','Downhill','Snowboarding'].includes(kind)?stats.down")
@@ -547,18 +547,18 @@ def feed_html(trips, *, private=False):
         # another day's ride crossed precisely the same road.
         page = page.replace("src:safeSource(m.src),routeIndex:Number.isInteger(m.routeIndex)?m.routeIndex:undefined,lat:m.lat",
                             "src:safeSource(m.src),routeIndex:raw.links.indexOf(m.activity),lat:m.lat")
-        page = page.replace("...matchMedia(m,points,stats.dist)", "...matchWithinActivity(m,points,stats.dist)")
-        page = page.replace("function matchMedia(m,points,dist){", """
+        page = page.replace("...matchRouteMedia(m,points,stats.dist)", "...matchWithinActivity(m,points,stats.dist)")
+        page = page.replace("function matchRouteMedia(m,points,dist){", """
 function matchWithinActivity(m,points,dist){
- if(!Number.isInteger(m.routeIndex)||m.routeIndex<0||m.at!=null)return matchMedia(m,points,dist);
+ if(!Number.isInteger(m.routeIndex)||m.routeIndex<0||m.at!=null)return matchRouteMedia(m,points,dist);
  const begin=points.findIndex(p=>p[4]===m.routeIndex);
  if(begin<0)return {at:null,how:'Unpinned'};
  let end=begin+1;while(end<points.length&&points[end][4]===m.routeIndex)end++;
- const segment=points.slice(begin,end),result=matchMedia(m,segment,measure(segment).dist);
+ const segment=points.slice(begin,end),result=matchRouteMedia(m,segment,measure(segment).dist);
  if(result.at!=null)result.at=line(dist[begin],dist[end-1],result.at);
  return result
 }
-function matchMedia(m,points,dist){""",1)
+function matchRouteMedia(m,points,dist){""",1)
         page = page.replace("if(!t.temporary)$('mapLabel').innerHTML=", "if(false)$('mapLabel').innerHTML=")
         page = page.replace("$('mapLabel').title='View this point in Google Maps'", "$('mapLabel').title=''")
         page = page.replace("function choose(i,j=-1){", """function choose(i,j=-1){
@@ -763,7 +763,9 @@ def combine(folder, output):
         ids.add(uid)
         if not trip.get("tracks") or not all(useful(line) and all(valid(p) for p in line) for line in trip["tracks"]):
             raise Problem(f"Check the route coordinates in {path.name}.")
-        if trip.get("kind") not in ("Hiking", "Skiing", "Biking"):
+        if trip.get("kind") == "Biking":
+            trip["kind"] = "Cycling"
+        if trip.get("kind") not in ("Hiking", "Skiing", "Cycling"):
             raise Problem(f"Unknown activity type in {path.name}.")
         # The journal has already assigned media offsets. Drop exact track times.
         for line in trip["tracks"]:

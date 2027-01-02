@@ -1,3 +1,47 @@
+// Use only provider embed URLs. Never put a pasted iframe or arbitrary URL in the page.
+function highlightSource({youtube,powerpoint}){
+ if(typeof youtube==='string'&&/^[\w-]{11}$/.test(youtube)&&!powerpoint){
+  // YouTube rejects a file: parent with error 153. Only create the player on the web.
+  if(!/^https?:$/.test(location.protocol))return {needsPreview:true};
+  return {src:'https://www.youtube-nocookie.com/embed/'+youtube+
+   '?playsinline=1&origin='+encodeURIComponent(location.origin)}
+ }
+ if(!youtube&&typeof powerpoint==='string'){
+  let url;
+  try{url=new URL(powerpoint)}catch{return null}
+  if(url.protocol!=='https:'||url.username||url.password||url.port)return null;
+  const drive=url.hostname==='onedrive.live.com';
+  const embed=drive&&/^\/embed\/?$/i.test(url.pathname)&&url.search;
+  const office=(drive||url.hostname.endsWith('.sharepoint.com'))&&
+   /\/doc\.aspx$/i.test(url.pathname)&&url.searchParams.get('action')==='embedview';
+  if(embed||office)return {src:url.href,href:url.href}
+ }
+ return null
+}
+function tripHighlights(t){
+ // Public map pins and local albums have different IDs. Use the trip's start month
+ // to keep return visits separate, even if the local album numbers change.
+ const rows=JSON.parse($('highlightFeed')?.textContent||'[]');
+ const items=rows.filter(row=>row.trip===t.title&&row.month===t.date?.slice(0,7)).map(row=>{
+  const source=highlightSource(row);
+  if(!source||!row.title)return '';
+  const title=esc(row.title),video=!!row.youtube;
+  const square=video&&row.shape==='square';
+  const player=source.needsPreview?
+   `<div class="localFilm"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/${row.youtube}/hqdefault.jpg"></div>`:
+   `<iframe loading="lazy" src="${esc(source.src)}" title="${title}" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+  return `<figure${square?' class="squareFilm"':''}>
+   ${player}
+   <figcaption>
+   <span class="smallcaps"><i class="dash"></i>${video?'Video':'Slideshow'}</span>
+   <h3>${title}</h3>
+   ${source.needsPreview?'<p>To watch with the photos, double-click <strong>PreviewHighlights.command</strong> in the website folder. Keep the Terminal window open while you watch.</p>':''}
+   ${video?'':`<a href="${esc(source.href)}" target="_blank" rel="noopener noreferrer">Open in PowerPoint ↗</a>`}
+  </figcaption></figure>`
+ }).join('');
+ return items?`<section class="tripHighlights" aria-label="Trip highlights"><h2>Trip <i>highlights</i></h2>${items}</section>`:''
+}
+
 // A trip can have a named place long before its original GPS files arrive.
 // Draw an offline regional inset from the same Natural Earth dots as the globe.
 const insetImages=new WeakMap();
@@ -36,7 +80,7 @@ function showPlaceMap(t){
  const story=t.story||{};
  const maps='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(t.title==='City to Shore'?'Ocean City, New Jersey':t.pin.join(','));
  panel.innerHTML=`<section class="areaHero"><div class="areaCopy">
-  <a class="visitsBack" href="${group?visitsHash(group):fromGallery(t)?'#trips':'#home'}">${icon('prev')} ${group?esc(group.title):fromGallery(t)?'All adventures':'World map'}</a>
+  <a class="visitsBack" href="${group?visitsHash(group):fromGallery(t)?galleryHash():'#home'}">${icon('prev')} ${group?esc(group.title):fromGallery(t)?'All adventures':'World map'}</a>
   <p class="smallcaps">${esc(['Adventure',shortDate(t)].filter(Boolean).join(' · '))}</p>
   <h1 tabindex="-1">${esc(t.title)}</h1><p class="areaRegion">${esc(t.region)}</p>
   ${story.intro?'<p class="areaIntro">'+esc(story.intro)+'</p>':''}
@@ -48,6 +92,7 @@ function showPlaceMap(t){
   <button type="button" id="toggleAreaPhotos" class="photoSwitch" role="switch" aria-checked="false" aria-label="Photos on map" aria-controls="areaPhotos" hidden>${icon('photos')}Photos<span></span></button>
   <div class="mapControls"><button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button><button aria-label="Recenter map">${icon('map')}</button></div></div>
   ${TrailMap.controls}</div></section>
+  ${tripHighlights(t)}
   <section class="areaNext"><h2>More <i>adventures</i></h2><div>${others.map((v,i)=>`<button type="button" data-near="${i}"><span>${esc([v.region,shortDate(v)].filter(Boolean).join(' · '))}</span><strong>${esc(v.title)}</strong>${icon('next')}</button>`).join('')}</div></section>`;
  panel.hidden=false;
  panel.querySelectorAll('[data-near]').forEach(b=>b.onclick=()=>explore(others[Number(b.dataset.near)]));
@@ -89,10 +134,11 @@ function showPhotoCollection(t){
  const panel=$('returnVisits'),group=fromGallery(t)?null:collectionFor(t),media=t.albumPhotos;
  const album={...t,cover:'',media};
  panel.innerHTML=`<div class="tripHero"><img alt="" src="${esc(t.cover)}"><div class="heroCopy">
-  <a class="visitsBack" href="${group?visitsHash(group):'#trips'}">${icon('prev')}${group?esc(group.title):'All adventures'}</a>
+  <a class="visitsBack" href="${group?visitsHash(group):galleryHash()}">${icon('prev')}${group?esc(group.title):'All adventures'}</a>
   <div><div class="smallcaps">${esc(t.region)}</div><h1 tabindex="-1">${esc(t.title)}</h1>
   <button class="btn line" id="openPhotoMap">${icon('map')}${t.visits?'View maps':'View map'}</button></div>
- </div></div><section class="collectionPhotos"><h2>Trip <i>photos</i></h2><div class="photoTiles">
+ </div></div>${tripHighlights(t)}
+ <section class="collectionPhotos"><h2>Trip <i>photos</i></h2><div class="photoTiles">
  ${media.map((m,i)=>`<button class="foto" data-image="${i}" aria-label="Open photo ${i+1} · ${esc(m.title)}">${visual(m)}<span class="albumLabel">${esc(m.title)} ${icon('expand')}</span></button>`).join('')}
  </div></section>`;
  panel.hidden=false;

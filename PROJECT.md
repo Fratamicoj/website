@@ -61,9 +61,9 @@ Seasonal maps retain activity filters and [distinct icons](src/icons.js). The ad
 | Mammoth Lakes | Hike &amp; walk | 12 | 11 |
 | Mammoth Lakes | Cross-country | 9 | 8 |
 | Mammoth Lakes | Snowshoe | 9 | 9 |
-| Mammoth Lakes | Biking | 2 | 2 |
+| Mammoth Lakes | Cycling | 2 | 2 |
 | San Diego | Hike &amp; walk | 14 | 12 |
-| San Diego | Biking | 4 | 4 |
+| San Diego | Cycling | 4 | 4 |
 
 <!-- family-summary:end -->
 
@@ -85,10 +85,10 @@ Seasonal maps retain activity filters and [distinct icons](src/icons.js). The ad
 - **Matching rounded squares** frame route numbers and photos on the map and in the route list. Replay uses the same shape for photo stops. On crowded maps, zoom in or select one route for more pictures.
 - **Forest** uses dark green routes and matching numbered markers. Hover over a line, number, or list entry to bring the whole route forward in bold coral. Keyboard focus works the same way. When the highlight ends, the selected route stays coral. Numbered markers sit beside the tracks so nearby routes stay readable. On crowded maps, hover over the list entry or zoom in to reveal a number that could not fit. Photo captions have no color dots.
 - **Mammoth Lakes** gets one destination page. Choose **Winter** or **Summer & fall**, then a year or all years, then a visit. A winter spans New Year. Keep a hike on a ski vacation in the same album as the ski days. The first recorded local day determines the season. The current rule starts winter in November and summer in May, with up to four days between recorded dates in one visit.
-- **Mammoth heatmaps** open on downhill skiing across all winters. Choose cross-country, snowshoe, hiking and walking, biking, or all sports when available. Hover over a visit to isolate it or open it to see the entire trip. **Fit all** restores outlying tracks. Each 25 m square gets one count per local outing date, even after multiple laps or recordings that day. Counts across sports can overlap. Downhill hides estimated climbs by default to reduce the effect of lift rides. **Include uphill sections** restores them. Visit maps keep the full route.
+- **Mammoth heatmaps** open on downhill skiing across all winters. Choose cross-country, snowshoe, hiking and walking, cycling, or all sports when available. Hover over a visit to isolate it or open it to see the entire trip. **Fit all** restores outlying tracks. Each 25 m square gets one count per local outing date, even after multiple laps or recordings that day. Counts across sports can overlap. Downhill hides estimated climbs by default to reduce the effect of lift rides. **Include uphill sections** restores them. Visit maps keep the full route.
 - **Central Europe** is one September 2026 journey with stops in Lucerne, Linz, Krems, and Český Krumlov. The dates and places in [Journeys.csv](../TravelLibrary/Journeys.csv) let later uploads join that journey.
 - **Bogotá**, **Bastrop & Austin**, and **Paso Robles** each have their own album. Use a standalone trip for a new destination unless it deserves a recurring collection.
-- **San Diego** has a single seasonal destination like Mammoth, with a gap of up to three days between activities in a visit. Select **Summer & fall** to compare biking and walking routes. Both places use the local calendar in California. To add another recurring place, set its layout to `seasonal` in `Places.csv`.
+- **San Diego** has a single seasonal destination like Mammoth, with a gap of up to three days between activities in a visit. Select **Summer & fall** to compare cycling and walking routes. Both places use the local calendar in California. To add another recurring place, set its layout to `seasonal` in `Places.csv`.
 - **One shared outing gets one route.** Keep both parents’ original recordings and combine their photos. Exact file copies collapse automatically. Compare timing, overlap, distance, sport, and path shape for different recordings. Keep uncertain pairs separate for review. Repeating a favorite route on another day counts as another outing.
 
 ## Photos for the public site
@@ -122,7 +122,15 @@ The January 1 offline check covered 133 adventures, 130 covers, and 13,784 photo
 
 **Data sources.** Garmin’s activity-list CSV can supply dates and titles. A map needs an actual track. The full Garmin archive was requested. Add it when available, then use Strava exports to fill gaps. [ImportWatch.command](../TravelLibrary/ImportWatch.command) attempts up to 100 GPS recordings still on a connected watch. The USB reader was tested with simulated transfers. [Journal.command](Journal.command) is a separate, optional private Strava reader with weekly sync. That sync is independent of the family website.
 
+## Adventure names and links
+
+**Cycling Across America** covers the whole journey. Its local album also links to John’s ride. The family spreadsheet can still use the original title. The website calls bike trips **Cycling** and checks for ski days recorded as rides.
+
+Use the year timeline in **Our adventures** and **Through the seasons** to bookmark a year. Copy the adventure address to share a trip, or use **Where we went** to share its map. Open [PreviewHighlights.command](PreviewHighlights.command) to try the East Africa film on this Mac. The local player needs an HTTP address for YouTube to accept the video request.
+
 ## Next work
+
+Check `#adventure/cycling_across_america`, the seasonal timelines, map links, and East Africa playback on a phone and a computer after deployment. This branch contains no private photo library. A push to this branch leaves GitHub Pages unchanged.
 
 The integration rehearsal includes the tandem, John and Susan, the About us collage, timeline history, route styling, and photo switch. It reconciles the routes release with 127 additional map pins. The 27 published visits retain their original routes and support existing links. The generated page in this snapshot has maps only. Before publishing, compare the current GitHub branches, review the final changes, and rebuild with verified photos for the photo release. The local album test verified that returning from Corsica in 2018 restores the search, the selected card, and its position. Repeat this check on a phone and a computer after publication, including Back, Forward, and **All adventures**. Check existing visit links and the map switch there too.
 
@@ -131,7 +139,7 @@ Verify that the About us panel uses the album cover until the three verified ima
 - Follow the [photo release guide](scripts/PHOTO_RELEASE.md) to confirm the named AWS profile, verify the CloudFront assets, and check the deployed homepage. Keep the maps-only build until the upload succeeds.
 
 1. Confirm live basemap delivery on a networked browser. Local checks covered vector tile decoding, map alignment, offline ski features, credit links, overlapping world map pins, and navigation. Review the January 16, 2026 outing with the family. Both recordings indicate cross-country while one filename suggests snowshoe. If necessary set `kind` to `Snowshoe` for both rows in `Trips.csv`, then refresh. Check a few uphill sections against the original visit maps.
-2. Add the remaining activity history and the first set of family photos, captions, and videos. Check a shared outing, a repeat route, and a trip across New Year. Confirm that the Across America ride links to John’s rides and that the Mission Trails and W&OD stories credit Susan.
+2. Add the remaining activity history and the first set of family photos, captions, and videos. Check a shared outing, a repeat route, and a trip across New Year. Confirm that Cycling Across America links to John’s rides and that the Mission Trails and W&OD stories credit Susan.
 3. Verify the tandem in the live header, footer, destinations, and browser tab after deployment. Choose which photos to publish and revisit visibility of the original recordings.
 
 ## Keeping this guide current

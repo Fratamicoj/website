@@ -49,6 +49,49 @@ function routeBadge(r,project,placed,w,h,radius){
 }
 // Photo visibility is independent of the zoom, route selection, and gallery filter.
 let mapPhotoChoice=null;
+// An outing can be known even when none of its photos can be placed along the track.
+// Keep those thumbnails in a strip at the edge of the map, separate from GPS pins.
+function mapPhotoStrip(layer,t,route,hosted){
+ const byRoute=!hosted&&route<0&&t.routes.length>1;
+ const entries=hosted?t.media:byRoute?t.routes.flatMap(r=>{
+  const cover=r.media.find(m=>!m.video)||r.media[0];
+  return cover?[cover]:[]
+ }):t.routes[Math.max(0,route)]?.media||[];
+ if(!entries.length)return;
+ const label=byRoute?'Photos by route':hosted?'Trip photos':'Route photos';
+ const buttons=entries.map((m,i)=>{
+  const n=m.routeIndex;
+  const title=byRoute?'View route '+(n+1)+' · '+t.routes[n].title:m.title;
+  const badge=byRoute?'<b>'+(n+1)+'</b>':m.video?icon('play'):'';
+  return `<button type="button" ${byRoute?'data-leg="'+n+'"':'data-index="'+(hosted?i:m.albumIndex)+'"'} aria-label="${esc(title)}" title="${esc(title)}">${visual(m)}${badge}</button>`
+ }).join('');
+ layer.innerHTML=`<div class="mapStrip" role="group" aria-label="${label}">
+  <button type="button" aria-label="Scroll photos left">${icon('prev')}</button>
+  <div>${buttons}</div>
+  <button type="button" aria-label="Scroll photos right">${icon('next')}</button>
+ </div>`;
+ const strip=layer.querySelector('.mapStrip');
+ const [prev,rail,next]=strip.children;
+ strip.onpointerdown=strip.onwheel=e=>e.stopPropagation();
+ rail.querySelectorAll('button').forEach(b=>{
+  if(byRoute){
+   bindRouteHighlight(b);
+   b.onclick=()=>{choose(+b.dataset.leg);$('toggleRoutePhotos').focus({preventScroll:true})}
+  }else b.onclick=()=>photo(t,+b.dataset.index)
+ });
+ function sync(){
+  prev.disabled=rail.scrollLeft<1;
+  next.disabled=rail.scrollLeft+rail.clientWidth>=rail.scrollWidth-1
+ }
+ prev.hidden=next.hidden=true;
+ if(rail.scrollWidth>rail.clientWidth){
+  prev.hidden=next.hidden=false;
+  prev.onclick=()=>rail.scrollBy({left:-rail.clientWidth});
+  next.onclick=()=>rail.scrollBy({left:rail.clientWidth});
+  rail.onscroll=sync;
+  sync()
+ }
+}
 function drawMapPhotos(t,project,w,h,placed,route=-1,focus=-1){
  const area=t.placeOnly,small=w<510;
  const layer=$(area?'areaPhotos':'routePhotos'),toggle=$(area?'toggleAreaPhotos':'toggleRoutePhotos');
@@ -57,6 +100,7 @@ function drawMapPhotos(t,project,w,h,placed,route=-1,focus=-1){
  const hosted=!!t.albumPhotos&&!t.media?.length;
  const album=hosted?{...t,cover:'',media:t.albumPhotos}:t;
  const pins=[];
+ let hasLocations=false;
  for(const [i,m] of album.media.entries()){
   let point;
   if(hosted){
@@ -68,18 +112,25 @@ function drawMapPhotos(t,project,w,h,placed,route=-1,focus=-1){
    // On repeated passes there may be a location without a unique replay moment.
    point=m.at==null?[+m.lat,+m.lon]:byDistance(r.points,r.dist,clamp((m.at-r.start)/(r.end-r.start||1)))
   }
+  hasLocations=true;
   const [x,y]=project(point);
   if(x>=3&&x<=w-3&&y>=3&&y<=h-3)pins.push({x,y,i})
  }
- layer.innerHTML='';
- toggle.hidden=!pins.length;
- if(toggle.hidden){toggle.onclick=null;return}
+ // Panning away from actual pins must not turn them into a route strip.
+ const strip=!hasLocations&&(hosted?album.media.length&&(route<0||t.routes.length===1)
+  :route<0?t.routes.some(r=>r.media.length):t.routes[route]?.media.length);
+ const reuse=strip&&layer.stripTrip===t&&layer.stripRoute===route&&layer.stripWidth===w;
+ if(!reuse)layer.innerHTML='';
+ layer.stripTrip=strip?t:null;layer.stripRoute=route;layer.stripWidth=w;
+ toggle.hidden=!pins.length&&!strip;
+ if(toggle.hidden){toggle.onclick=null;layer.hidden=true;toggle.setAttribute('aria-checked','false');return}
  layer.classList.toggle('compact',small);
  let visible=mapPhotoChoice??!overview;
  function show(){
   toggle.setAttribute('aria-checked',String(visible));
   layer.hidden=!visible;
   if(!visible||layer.innerHTML)return;
+  if(strip){mapPhotoStrip(layer,album,route,hosted);return}
   const size=small?44:56,edge=size/2+7;
   const limit=overview?(small?3:6):(small?6:10);
   const occupied=[];
@@ -322,6 +373,10 @@ function album(){
 }
 function choose(i,j=-1){
  const t=trip;
+ // Keep route selections shareable without adding a Back step per click.
+ if(t.routeLinks&&(i>=0||mapPath(location.hash)?.[2])){
+  replaceHash(t.routeLinks[i]||t.mapLink)
+ }
  if(j>=0&&hasMapPoint(t.media[j]))mapPhotoChoice=true;
  selected=i;focusPhoto=j;mapZoom=1;panX=panY=0;filterPhotos=i>=0&&t.routes.length>1;
  const r=t.routes[selected],active=r||t;
@@ -330,7 +385,7 @@ function choose(i,j=-1){
  $('tripNote').textContent=t.temporary?'Session only. Save the HTML to keep this trip.':t.demo?(t.id==='corsica'?'Bikemap GPX tracks · Example photos':t.id==='mammoth'?'Piste data © OpenStreetMap contributors · Example photos':'Published GPX track · Example photos'):'';
  if(t.notes)$('tripNote').textContent=[t.notes[i],t.credit].filter(Boolean).join('\n\n');
  $('downloadHere').hidden=!t.local;$('downloadHere').onclick=()=>saveOffline(t);
- $('legCount').textContent=r?({Skiing:'Run ',Biking:'Ride ',Hiking:'Hike ',Running:'Run '}[r.kind]||'Route ')+(selected+1)+' of '+t.routes.length:routeCount(t)+' · '+fmtMile(t,1);
+ $('legCount').textContent=r?({Skiing:'Run ',Cycling:'Ride ',Hiking:'Hike ',Running:'Run '}[r.kind]||'Route ')+(selected+1)+' of '+t.routes.length:routeCount(t)+' · '+fmtMile(t,1);
  $('seeAll').hidden=!r;
  $('legList').innerHTML=t.routes.map((s,n)=>{
  const im=s.media.find(m=>!m.video);
@@ -352,9 +407,23 @@ function choose(i,j=-1){
  makeMap();album()
 }
 $('allPics').onclick=()=>{filterPhotos=false;album()};
-function openTrip(t){
+function routeLinks(routes,base){
+ const used=new Set();
+ return routes.map(r=>{
+  const name=albumSlug(r.title);
+  let key=name,n=2;
+  while(used.has(key))key=name+'_'+n++;
+  used.add(key);
+  return base+'/'+key
+ })
+}
+function scrollToRoutes(){
+ $('routeHeading').scrollIntoView({block:'start',behavior:'instant'})
+}
+function openTrip(t,base=mapHash(t)){
  mapPhotoChoice=null;
  trip=groupTrip(t);$('landing').hidden=true;$('detail').hidden=false;
+ $('albumHighlights').innerHTML=tripHighlights(t);
  $('tripImage').src=heroSrc(t);$('tripName').textContent=t.title;$('tripName').style.fontSize=t.title.length>20?'clamp(2.35rem,5vw,4.8rem)':t.title.length>11?'clamp(2.8rem,6.8vw,7.8rem)':'';
  $('tripMeta').innerHTML=lead(t);
  const photos=t.media.filter(m=>!m.video).slice(0,3);
@@ -372,9 +441,12 @@ function openTrip(t){
   back.href=visitsHash(collection)
  }else if(back){
   back.innerHTML=icon('prev')+(t.seasonal?' All seasons':' All adventures');
-  back.href=t.seasonal?($('destinations')?'':'index.html')+'#places/'+encodeURIComponent(t.title):'#trips'
+  const place='#places/'+encodeURIComponent(t.title),saved=history.state?.seasonMap;
+  back.href=t.seasonal?($('destinations')?'':'index.html')+(saved?.startsWith(place+'?')?saved:place):galleryHash()
  }
- choose(-1)
+ t.mapLink=base;
+ t.routeLinks=routeLinks(t.routes,base);
+ choose(t.routeLinks.indexOf(location.hash))
 }
 function visitDate(t){
  if(t.placeOnly)return shortDate(t);
@@ -392,7 +464,7 @@ function showVisits(group){
  $('landing').hidden=$('detail').hidden=true;
  $('goMap').classList.remove('active');$('goTrips').classList.add('active');
  const cards=group.returns.map(t=>{
-  const href=(globalThis.journalReview?'#album/':t.albumPhotos?'#photos/':'#trip/')+encodeURIComponent(t.id);
+  const href=adventureHash(t.id);
   const s=t.summary;
   const photos=s?.photos??t.media.filter(m=>!m.video).length;
   const videos=s?.videos??t.media.filter(m=>m.video).length;
@@ -411,30 +483,45 @@ function showVisits(group){
  panel.querySelector('h1').focus({preventScroll:true})
 }
 function navigate(scroll=true){
+ // Hiding a chapter does not stop audio from a playing embed.
+ $all('.tripHighlights').forEach(section=>section.remove());
  if(history.state?.adventureGrid)gridOrigin=history.state.adventureGrid;
  if(!location.hash||location.hash==='#home')gridOrigin=null;
  $('placeMap').hidden=$('returnVisits').hidden=true;
- if(globalThis.journalReview?.navigate(scroll))return;
+ // Old links use recording IDs. Resolve those against the original feed,
+ // even after the local library has taken over the gallery.
+ const legacy=tripForHash(location.hash,publishedMaps?.source);
+ if(legacy)replaceHash(legacy.placeOnly&&publishedMaps?'#adventure/'+publishedMaps.names.get(legacy.id):mapHash(legacy));
  if(location.hash.startsWith('#photos/')){
-  const chapter=tripIndex().find(t=>t.id===location.hash.slice(8)&&t.albumPhotos);
-  if(chapter){showPhotoCollection(chapter);return}
+  const name=(publishedMaps||albumLinks()).names.get(location.hash.slice(8));
+  if(name)replaceHash('#adventure/'+name)
  }
+ if(globalThis.journalReview?.navigate(scroll))return;
+ const album=namedAlbum(location.hash);
+ if(album)replaceHash(adventureHash(album.id));
+ if(album?.albumPhotos){showPhotoCollection(album);return}
+ if(album?.visits){location.replace('#places/'+encodeURIComponent(album.title));return}
  if(location.hash.startsWith('#visits/')){
   const group=returnGroups().find(t=>visitsHash(t)===location.hash);
   if(group){showVisits(group);return}
  }
- const t=tripForHash(location.hash);
+ const map=mapPath(location.hash);
+ const t=album||legacy||(map&&(publishedMaps?.maps.get(map[1])||albumLinks().maps.get(map[1])));
  for(const d of $all('dialog[open]'))d.close();
- const atTrips=location.hash==='#trips';
+ const gallery=location.hash.match(/^#(?:adventures|trips)(?:\/(\d{4}))?$/);
+ const year=gallery?.[1],atTrips=!!gallery;
+ if(gallery)replaceHash('#adventures'+(year?'/'+year:''));
  $('goMap').classList.toggle('active',!t&&!atTrips);$('goTrips').classList.toggle('active',!!t||atTrips);
  if(wide)setWide(false);
  if(t?.placeOnly){showPlaceMap(t)}
  else if(t){openTrip(t)}
  else{const last=trip&&!globalThis.journalReview?chapterIndex(trip):current;trip=null;selected=-1;focusPhoto=-1;filterPhotos=false;$('landing').hidden=false;$('detail').hidden=true;feature(last<0?0:last)}
  document.title=t?t.title+' · Fratamico Adventures':'Fratamico Adventures • Our travel atlas';
- if(scroll){
+ if(map&&t&&!t.placeOnly)scrollToRoutes();
+ else if(scroll||atTrips){
   if(atTrips){
-   if(!restoreGrid())$('trips').scrollIntoView({block:'start',behavior:'instant'})
+   const restored=(!year||galleryHash()===location.hash)&&restoreGrid();
+   if(!restored&&!(year&&showGalleryYear(year)))$('trips').scrollIntoView({block:'start',behavior:'instant'})
   }
   else window.scrollTo({top:0,behavior:'instant'})
  }

@@ -116,7 +116,7 @@ class LibraryTest(unittest.TestCase):
         row, = self.rows("SeasonSports.csv")
         self.assertEqual((row["sport"],row["outings"],row["days"]),("Downhill","3","2"))
         page=(self.root/"Preview.html").read_text()
-        self.assertIn('id="goTrips" href="#trips"',page)
+        self.assertIn('id="goTrips" href="#adventures"',page)
         self.assertNotIn('World dots from',page)
         self.assertNotIn('id="showCredits"',page)
         self.assertIn('© OpenStreetMap</a> · <a href="https://openmaptiles.org/"',page)
@@ -326,8 +326,8 @@ class LibraryTest(unittest.TestCase):
                 track=track.replace(b"Cycling",b"Skiing")
             (self.tracks/f"{date}.gpx").write_bytes(track)
         trips=lib.refresh(self.root)
-        self.assertEqual([a["kind"] for a in trips],["Biking","Biking","Mixed"])
-        self.assertEqual(trips[-1]["routeKinds"],["Biking","Skiing"])
+        self.assertEqual([a["kind"] for a in trips],["Cycling","Cycling","Mixed"])
+        self.assertEqual(trips[-1]["routeKinds"],["Cycling","Skiing"])
         self.assertEqual([(r["season"],r["year"],r["outings"]) for r in self.rows("Visits.csv")],
                          [("Winter","2026–27","1"),("Summer","2026","1"),("Winter","2025–26","2")])
         folder=self.tracks/"another source"
@@ -382,7 +382,7 @@ class LibraryTest(unittest.TestCase):
                 self.assertTrue(first.endswith(end))
                 self.assertNotIn("Old numbers",first)
                 self.assertIn(r"| Peak \| Lake | Winter | 2025–26 | 1 | 2 |",first)
-                self.assertIn(r"| Peak \| Lake | Biking | 2 | 2 |",first)
+                self.assertIn(r"| Peak \| Lake | Cycling | 2 | 2 |",first)
                 self.assertNotIn("a.gpx",first)
                 (self.tracks/"c.gpx").write_bytes(gpx("2026-07-01"))
                 lib.refresh(self.root)

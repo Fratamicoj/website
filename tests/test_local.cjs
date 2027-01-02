@@ -5,7 +5,8 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const html=read('index.html');
 const source=name=>read('src/'+name+'.js');
 const code=[source('view').split('function replayProjection')[0],
- 'const line=(a,b,f)=>a+(b-a)*f;',source('import').split('async function readTracks')[0],
+ // Use the family page's sport handling, which keeps Downhill and Cross-country distinct.
+ 'const line=(a,b,f)=>a+(b-a)*f;',html.slice(html.indexOf('const stamp=x=>'),html.indexOf('async function readTracks')),
  source('light').split('function photo(')[0],source('atlas').split('function sample(')[0]].join('\n');
 const {fromFeed,groupTrip,hasMapPoint}=new Function(code+'\nreturn {fromFeed,groupTrip,hasMapPoint}')();
 const local=html.slice(html.indexOf('async function useLocalAlbums()'),html.indexOf('useLocalAlbums().finally('));
@@ -43,6 +44,7 @@ for(const entry of feed){
  assert.ok(Number.isFinite(card.lat)&&Number.isFinite(card.lon));
  assert.equal(card.cover,entry.cover);
  const s=entry.summary;
+ assert.ok(!s.kinds.includes('Biking'));
  const primary=s.parts.length?s.parts:[entry];
  const all=new Set();
  let n=0,p=0,v=0;
@@ -53,6 +55,10 @@ for(const entry of feed){
   const raw=payload(f,'album');
   assert.equal(raw.id,entry.id);
   const t=groupTrip(fromFeed(raw));
+  if(sub.sport){
+   assert.equal(t.kind,sub.sport);
+   assert.ok(t.routes.every(route=>route.kind===sub.sport));
+  }
   assert.equal(raw.tracks.length,t.routes.length);
   assert.equal(raw.media.length,t.media.length);
   if(t.cover)assert.ok(t.media.some(m=>m.src===t.cover&&!m.video));
@@ -100,19 +106,24 @@ async function checkGrid(){
  const selectors=atlas.slice(atlas.indexOf('let indexedSource'),atlas.indexOf('function drawDots('));
  const cards=atlas.slice(atlas.indexOf('function cards()'),atlas.indexOf("$('searchNav').onclick"));
  const detail=source('detail');
- const navigate=detail.slice(detail.indexOf('function navigate('),detail.indexOf("window.addEventListener('hashchange'"));
+ const navigate=detail.slice(detail.indexOf('function routeLinks('),detail.indexOf('function openTrip('))+
+  detail.slice(detail.indexOf('function navigate('),detail.indexOf("window.addEventListener('hashchange'"));
  const functions=[code,source('places'),source('home'),selectors,cards,local,navigate].join('\n');
  const location={protocol:'https:',hash:''};
- const history={replaceState(state,_,hash){this.state=structuredClone(state);location.hash=hash}};
+ const history={replaceState(state,_,hash){this.state=structuredClone(state);location.hash=hash},
+  pushState(state,_,hash){this.replaceState(state,_,hash)}};
  const viewport={innerWidth:390,innerHeight:844,scrollY:0,
   scrollTo({top}){this.scrollY=top},scrollBy({top}){this.scrollY+=top}};
- const module=new Function('document','$','location','addEventListener','setInterval','window','history',functions+`
-  let data=[],searching=false,wide=false,current=0,trip,selected,focusPhoto,filterPhotos;
+ const module=new Function('document','$','location','addEventListener','setInterval','window','history','matchMedia',functions+`
+  // The published and local versions may use different names for one outing.
+  let data=[fromFeed({id:'family-visit-test',title:'Bastrop & Austin',date:'2026-11-21',
+    kind:'Hiking',routeNames:['Hiking · Nov 21'],tracks:[[[42,9],[42.02,9.01]]]})];
+  let searching=false,wide=false,current=0,trip,selected,focusPhoto,filterPhotos;
   const fmtMile=()=>'',displayCover=()=>'',silhouette=()=>'',lead=()=>'',travelStats=()=>'';
   const icon=()=>'',openTrip=t=>{trip=groupTrip(t)},feature=()=>{};
-  return {useLocalAlbums,cards,navigate,preview:i=>changeScene(data[i]),search(q){searching=true;$('find').value=q;cards()},
-   album:()=>trip,groups:returnGroups,open:i=>{explore(data[i]);location.hash='#'+location.hash;journalReview.navigate()}};
- `)(document,$,location,noop,noop,viewport,history);
+  return {useLocalAlbums,cards,navigate,albumLinks,preview:i=>changeScene(data[i]),search(q){searching=true;$('find').value=q;cards()},
+   album:()=>trip,groups:returnGroups,open:i=>{explore(data[i]);journalReview.navigate()}};
+ `)(document,$,location,noop,noop,viewport,history,()=>({matches:false}));
  await module.useLocalAlbums();
  assert.equal(reads,0);
  location.protocol='file:';
@@ -131,16 +142,122 @@ async function checkGrid(){
  assert.equal(reads,1);
  assert.equal(visibleCards().filter(b=>b.innerHTML.includes('<img ')).length,feed.filter(t=>t.cover).length);
  assert.ok(visibleCards().every(b=>!/(cardMap|tripStamp|<svg)/.test(b.innerHTML)));
+ const {names,ids}=module.albumLinks();
+ for(const id of Object.keys(albums)){
+  assert.match(names.get(id),/^[a-z0-9]+(?:_[a-z0-9]+)*$/);
+  assert.equal(ids.get(names.get(id)),id);
+ }
  for(const g of module.groups())assert.equal(g.returns.length,feed.filter(t=>t.destination===g.title).length);
  for(const [i,t] of feed.entries()){
   module.preview(i);
   const place=t.summary.section==='place';
   assert.equal($('enterTrip').innerHTML,place?'See adventures':'See adventure');
   $('enterTrip').onclick();
-  assert.equal(location.hash,(place?'place/':'album/')+t.id);
+  assert.equal(location.hash,'#adventure/'+names.get(t.id));
+  if(t.title==='Bastrop & Austin'){
+   assert.equal(location.hash,'#adventure/bastrop_and_austin');
+   for(const hash of ['#album/'+t.id,'#album/bastrop_and_austin','#adventure/bastrop_and_austin']){
+    const state=history.state={test:'bookmark'};
+    location.hash=hash;
+    module.navigate(false);
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(location.hash,'#adventure/bastrop_and_austin');
+    assert.equal(module.album().id,t.id);
+    assert.deepEqual(history.state,state);
+   }
+   let onMap=false;
+   $('routeHeading').scrollIntoView=()=>{onMap=true};
+   location.hash='#where_we_went/bastrop_and_austin';
+   module.navigate(false);
+   await new Promise(resolve=>setImmediate(resolve));
+   assert.ok(onMap);
+   assert.equal(module.album().id,t.id);
+   location.hash='#where_we_went/bastrop_and_austin/hiking_nov_21';
+   module.navigate(false);
+   assert.equal(module.album().id,'family-visit-test');
+   location.hash='#trip/family-visit-test';
+   module.navigate(false);
+   await new Promise(resolve=>setImmediate(resolve));
+   assert.equal(location.hash,'#where_we_went/bastrop_and_austin');
+   assert.equal(module.album().id,t.id);
+   history.state=null;
+  }
   if(t.summary.section==='place'){
    module.open(i);
-   assert.ok($('parts').innerHTML.includes('#album/'));
+   const markup=$('parts').innerHTML,parts=t.summary.parts;
+   const years=[...new Set(parts.map(p=>p.year.slice(0,4)))].sort().reverse();
+   assert.deepEqual($('seasonYears').children.map(a=>a.textContent),years);
+   const base='#seasons/'+names.get(t.id)+'/';
+   location.hash='#place/'+t.id;
+   module.navigate(false);
+   assert.equal(location.hash,'#adventure/'+names.get(t.id));
+   assert.deepEqual($('seasonYears').children.map(a=>a.href),years.map(y=>base+y));
+   assert.deepEqual([...markup.matchAll(/data-year="(\d{4})"/g)].map(m=>m[1]),years);
+   const links=[...markup.matchAll(/href="#adventure\/([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
+   assert.deepEqual(links.map(m=>m[1]).sort(),parts.map(p=>names.get(p.id)).sort());
+   for(const [,name,card] of links){
+    const p=parts.find(a=>a.id===ids.get(name));
+    assert.ok(markup.includes('<i>'+p.season+'</i> '+p.year));
+    assert.ok(card.includes('<strong>'+p.sport+'</strong>'));
+    assert.equal(card.match(/<img [^>]*src="([^"]+)"/)?.[1],p.cover||undefined);
+   }
+   // Test a copied URL independently of an album's history state and scroll offset.
+   const rail=$('seasonYears'),list=$('parts');
+   let target;
+   Object.assign(rail,{querySelector:()=>null,scrollTo:noop});
+   document.documentElement={scrollHeight:20000};
+   list.querySelectorAll=()=>[];
+   list.children=years.map((_,i)=>({
+    getBoundingClientRect:()=>({top:i*1000-viewport.scrollY}),
+    scrollIntoView(){target=i},querySelector:()=>({focus:noop})
+   }));
+   const index=Math.floor(years.length/2);
+   rail.children[index].onclick({preventDefault:noop});
+   assert.equal(location.hash,base+years[index]);
+   assert.equal(target,index);
+   for(const width of [390,1250]){
+    viewport.innerWidth=width;
+    history.state=null;
+    target=null;
+    module.navigate(false);
+    assert.equal(target,index);
+    const p=parts.find(row=>row.year.startsWith(years[index]));
+    const query=new URLSearchParams({season:p.season,sport:p.sport});
+    location.hash='#seasons/'+encodeURIComponent(t.title)+'/'+years[index]+'?'+query;
+    module.navigate(false);
+    assert.equal(location.hash,base+years[index]+'?'+query);
+    assert.equal(rail.children[target].textContent,years[index]);
+    const filtered=parts.filter(row=>row.season===p.season&&row.sport===p.sport);
+    assert.deepEqual([...list.innerHTML.matchAll(/data-part="([^"]+)"/g)].map(m=>m[1]).sort(),
+     filtered.map(row=>row.id).sort());
+    let focused=false;
+    const link={dataset:{part:p.id},focus(){focused=true},
+     getBoundingClientRect:()=>({top:1100-viewport.scrollY}),
+     closest:()=>({dataset:{year:years[index]}})};
+    viewport.scrollY=900;
+    list.onclick({target:{closest:()=>link}});
+    const shelf={hash:location.hash,state:history.state};
+    const visit=async(hash,state)=>{
+     location.hash=hash;history.state=state;module.navigate();
+     await new Promise(resolve=>setImmediate(resolve))
+    };
+    await visit('#album/'+p.id,null);
+    assert.equal(location.hash,'#adventure/'+names.get(p.id));
+    const albumState=history.state;
+    assert.equal($('.crumb').href,shelf.hash);
+    list.querySelectorAll=()=>[link];
+    await visit(shelf.hash,shelf.state);
+    assert.equal(focused,true);
+    assert.equal(viewport.scrollY,900);
+    await visit('#adventure/'+names.get(p.id),albumState);
+    assert.equal($('.crumb').href,shelf.hash);
+    await visit($('.crumb').href,null);
+    assert.equal(viewport.scrollY,900);
+    list.querySelectorAll=()=>[];
+    location.hash=base+years[index]
+   }
+   viewport.innerWidth=390;
+   console.log(t.title+' · '+parts.length+' seasonal albums across '+years.length+' years, with direct and filtered year links.');
   }else if(['Glens Falls','Maui'].includes(t.title)){
    module.search(t.title.toLowerCase());
    assert.ok($('years').hidden);
@@ -160,12 +277,11 @@ async function checkGrid(){
    viewport.scrollY=400;
    card.getBoundingClientRect=()=>({top:526-viewport.scrollY});
    card.onclick();
-   assert.equal(location.hash,'album/'+t.id);
-   location.hash='#'+location.hash;
+   assert.equal(location.hash,'#adventure/corsica_2018');
    module.navigate();
    await new Promise(resolve=>setImmediate(resolve));
    assert.equal(module.album().id,t.id);
-   assert.equal($('.crumb').href,'#trips');
+   assert.equal($('.crumb').href,'#adventures');
    assert.equal(viewport.scrollY,0);
    location.hash=$('.crumb').href;
    history.state=null; // A new link, not a history traversal.
@@ -178,6 +294,24 @@ async function checkGrid(){
  }
  module.search('');
  assert.equal(visibleCards().length,feed.length);
+ for(const t of feed)for(const p of t.summary.parts){
+  const name=names.get(p.id);
+  if(p.sport==='Cycling')assert.match(name,/_cycling$/);
+  for(const alias of p.aliases||[]){
+   assert.ok(!albums[alias.id]);
+   const oldName=name.replace(/_[a-z]+$/,'_'+alias.sport.toLowerCase());
+   for(const key of [alias.id,oldName.replace(/_cycling$/,'_biking')]){
+    history.state=null;
+    location.hash='#album/'+key;
+    module.navigate(false);
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(location.hash,'#adventure/'+name);
+    assert.equal(module.album().kind,p.sport);
+    assert.equal(module.album().routes.length,p.routes);
+    if(t.title==='Mammoth Lakes'&&p.sport==='Downhill')assert.equal(module.album().backdrop,'mammoth');
+   }
+  }
+ }
  console.log('One adventure grid, hosted isolation, search, story links, visits, and album selection passed.');
 }
 checkGrid().catch(e=>{console.error(e.message);process.exitCode=1});

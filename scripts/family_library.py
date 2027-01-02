@@ -605,7 +605,7 @@ def library_tracks(root, sources, lookup, zone, warnings):
         meta={"person":person,"platform":platform,**lookup.get(p.name,{}),**lookup.get(name,{})}
         try:
             stat=p.stat()
-            ident=json.dumps([name,stat.st_mtime_ns,stat.st_size,str(zone),meta,per_track,2],sort_keys=True)
+            ident=json.dumps([name,stat.st_mtime_ns,stat.st_size,str(zone),meta,per_track,3],sort_keys=True)
             path=store/(hashlib.sha256(ident.encode()).hexdigest()+".json")
             item=cached(path)
             if not item:

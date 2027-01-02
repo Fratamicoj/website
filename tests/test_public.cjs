@@ -60,11 +60,49 @@ for (const visit of visits) {
   }
 }
 const authored=readFeed(html,'mapFeed');
+// Test the same name in the map-only and photo builds independently of local IDs.
+const indexSource=chrome.slice(chrome.indexOf('let indexedSource'),chrome.indexOf('function changeScene('));
+const albumIndex=new Function('data',indexSource+'\nreturn {tripIndex,albumName,namedAlbum,albumLinks,mapHash,mapPath,tripForHash}');
+const site=albumIndex([...visits,...authored.map(t=>({...t,date:t.month||''}))]);
+for(const t of site.tripIndex()){
+ const name=site.albumName(t.id);
+ assert.match(name,/^[a-z0-9]+(?:_[a-z0-9]+)*$/);
+ assert.equal(site.namedAlbum('#album/'+name),t);
+ assert.equal(site.namedAlbum('#adventure/'+name),t);
+ if(t.title==='Bastrop & Austin')assert.equal(name,'bastrop_and_austin');
+ if(t.title==='Bogotá')assert.equal(name,'bogota');
+}
+assert.equal(site.namedAlbum('#album/unknown/album'),null);
+const crossing={id:'c5',title:'Cycling Across America',summary:{
+ parts:[],stories:[],ride:{id:'c5-ride',title:'Cycling Across America · John’s ride'}
+}};
+const cycling=albumIndex([crossing]);
+assert.equal(cycling.namedAlbum('#adventure/cycling_across_america'),crossing);
+assert.equal(cycling.albumName('c5-ride'),'cycling_across_america_johns_ride');
+const repeats=[
+ {id:'c1',title:'Corsica',date:'2018-10-13'},
+ {id:'c2',title:'Corsica',date:'2024-07-22'},
+ {id:'c3',title:'Hawaiʻi',date:'2024-08-01'},
+ {id:'c4',title:'Hawaii',date:'2024-11-01'},
+];
+for(const order of [repeats,[...repeats].reverse()]){
+ const names=albumIndex(order);
+ assert.equal(names.namedAlbum('#album/corsica_2018'),repeats[0]);
+ assert.equal(names.namedAlbum('#album/corsica_2024'),repeats[1]);
+ assert.equal(names.namedAlbum('#album/hawaii_2024_08'),repeats[2]);
+ assert.equal(names.namedAlbum('#album/hawaii_2024_11'),repeats[3]);
+}
 // Test the actual link resolver bundled for Pages, including old bookmarks.
-const resolver=chrome.match(/function tripForHash\(hash\)\{[\s\S]*?\n\}/);
-assert.ok(resolver, 'Missing trip link resolver');
-const findTrip=new Function('data',resolver[0]+'\nreturn tripForHash')([...visits,...authored]);
-for(const t of [...visits,...authored])assert.equal(findTrip('#trip/'+t.id),t);
+const findTrip=site.tripForHash;
+for(const t of site.albumLinks().source){
+ const hash=site.mapHash(t);
+ assert.match(hash,/^#where_we_went\/[a-z0-9_]+$/);
+ assert.equal(site.albumLinks().maps.get(site.mapPath(hash)[1]),t);
+ if(t.seasonal)assert.ok(hash.includes(t.date.replaceAll('-','_')));
+ if(t.title==='Bastrop & Austin')assert.equal(hash,'#where_we_went/bastrop_and_austin');
+}
+assert.equal(site.mapPath('#where_we_went/bad/../path'),null);
+for(const t of site.albumLinks().source)assert.equal(findTrip('#trip/'+t.id),t);
 for(const [id,title] of [['33d4e65efb07ecaa','Bastrop & Austin'],['e8cd267688008c12','Bogotá'],['5f5f1c027baee5d7','Paso Robles']]){
   if(visits.some(t=>t.title===title))assert.equal(findTrip('#trip/family-visit-'+id)?.title,title);
 }
@@ -118,9 +156,17 @@ for (const visit of sections.flat()) {
   assert.ok(ids.delete(visit.url.split('#trip/')[1]), 'Unknown or repeated visit');
 }
 assert.equal(ids.size, 0, 'Some visits are unreachable from the destination index.');
+// Both copied links and visits redrawn by the map filters use readable URLs.
+const rewrite=frame.slice(frame.indexOf('let lastPlace,linked='),frame.indexOf("if(window.name==='familyPlaces'&&window.parent!==window)window.addEventListener"));
+const links=sections.flat().map(v=>({getAttribute:()=>v.url}));
+new Function('root','sections','names',rewrite+'\nlinkMaps(names)')({querySelectorAll:()=>links},sections,site.albumLinks().mapNames);
+sections.flat().forEach((v,i)=>{
+ assert.equal(links[i].href,v.url);
+ assert.match(v.url,/^index\.html#where_we_went\/[a-z0-9_]+$/)
+});
 const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'icons.js'), 'utf8');
 const {icon, glyph} = new Function(source + '\nreturn {icon,glyph}')();
-const names = ['All', 'Mixed', 'Downhill', 'Cross-country', 'Snowshoe', 'Hiking', 'Biking'];
+const names = ['All', 'Mixed', 'Downhill', 'Cross-country', 'Snowshoe', 'Hiking', 'Cycling'];
 assert.equal(new Set(names.map(icon)).size, names.length);
 for (const name of names) {
   assert.ok(Object.hasOwn(glyph, name) && glyph[name].length > 0);

@@ -254,7 +254,8 @@ def review(originals=None,stage="photos",*,browse=False,check=False,build_local=
         from scripts.local_site import build
         build(feed,albums,rows,deadline,lambda:sessions()==active)
         if browse:
-            webbrowser.open((SRC.parent/"index.html").as_uri())
+            from scripts.highlight_preview import open_album
+            open_album()
         return True
     if not browse and not check:
         print("Double-click Adventures.command to see these albums. The temporary journals stay on this Mac.")

@@ -10,8 +10,8 @@
 {{slicense}} */
 :root{--deep:#0c3336;--paper:#faf8f0;--orange:#fa955d;--ink:#113939;--rule:#cbd6cc}
 *{box-sizing:border-box}body{background:var(--paper);color:var(--ink);font:16px/1.45 DM,system-ui;margin:0}
-a,button,select{color:inherit;font:inherit}a{text-decoration:none}button,select,summary{cursor:pointer}
-button{background:none;border:0}a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #f49653;outline-offset:3px}
+a,button{color:inherit;font:inherit}a{text-decoration:none}button,summary{cursor:pointer}
+button{background:none;border:0}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #f49653;outline-offset:3px}
 .wrap{width:min(90%,1300px);margin:auto}header,.frequent{color:var(--paper);background:var(--deep)}
 nav,nav div,.row,footer{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}nav{min-height:86px;border-bottom:1px solid #ffffff30}
 nav a,footer{font-size:14px}nav a:hover,footer a:hover{text-decoration:underline}
@@ -22,9 +22,6 @@ nav a,footer{font-size:14px}nav a:hover,footer a:hover{text-decoration:underline
 .feature .eyebrow{color:#ffc39d}h1,h2,h3{font:400 65px/1 Instrument,Georgia,serif;letter-spacing:-.025em;margin:0}
 h1{font-size:clamp(58px,7vw,108px);margin:12px 0 22px}
 h3{font-size:43px}p{margin:6px 0 14px}
-.select{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 17px}
-button,select{font-size:14px;border:1px solid #ffffff4a;border-radius:30px;padding:9px 15px;font-weight:550}
-select{margin-left:auto;background:var(--deep);max-width:100%}option{color:white}button[aria-pressed=true]{color:var(--deep);background:var(--paper)}
 .count{font-size:14px;color:#d3e5da;margin-bottom:12px}
 .visits{max-height:270px;overflow:auto;scrollbar-color:#92afa7 transparent;scrollbar-width:thin}
 .visit{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 6px 12px 0;border-top:1px solid #ffffff32;font-size:15px}
@@ -46,10 +43,32 @@ section.paper{padding:62px 0 0}.sectionTitle{margin:8px 0 30px}.sectionTitle spa
 summary span{font:14px DM;margin-left:14px}.small .visit{border-color:var(--rule)}.small .visit:hover{color:#a7431d}
 footer{margin-top:50px;padding:25px 0 40px;border-top:1px solid var(--rule)}
 @media(max-width:830px){.feature{grid-template-columns:1fr;gap:30px;padding:36px 0}.feature .art{max-width:520px;margin:auto}h2{font-size:52px}}
-@media(max-width:600px){.grid{grid-template-columns:1fr}nav{padding:16px 0;gap:10px}nav div{gap:13px}nav a{font-size:13px}h1{font-size:63px}button,select{font-size:13px;padding:8px 10px}section.paper{padding-top:40px}.sectionTitle{gap:10px}footer{font-size:12px}}
-.sports{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 18px}.sports .ic{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.sports button{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:7px 11px;border-color:#8bc8be6b}
-.sports button[aria-pressed=true]{color:#0e332e;background:#a5e2cc}
+@media(max-width:600px){.grid{grid-template-columns:1fr}nav{padding:16px 0;gap:10px}nav div{gap:13px}nav a{font-size:13px}h1{font-size:63px}section.paper{padding-top:40px}.sectionTitle{gap:10px}footer{font-size:12px}}
+/* A compact, horizontal version of the album timeline beside the heatmap. */
+.mapSeasons,.mapYears,.sports{display:flex;align-items:center}
+.mapSeasons{gap:24px;border-bottom:1px solid #ffffff33}
+.mapPeriods button,.mapYears a,.sports button{border:0;border-radius:0;background:none;position:relative;color:#c0d5ce;outline-offset:-3px}
+.mapSeasons button{font:400 1.75rem/1.15 Instrument,serif;min-height:48px;padding:0 0 5px}
+.mapPeriods button[aria-pressed=true],.mapYears a[aria-current],.sports button[aria-pressed=true]{color:#fff9e9}
+.mapPeriods button[aria-pressed=true],.mapYears a[aria-current]{font-style:italic}
+.mapSeasons button[aria-pressed=true]:after,.sports button[aria-pressed=true]:after{
+ content:"";position:absolute;inset:auto 0 -1px;height:2px;background:var(--orange)
+}
+.mapYears{position:relative;overflow:auto;scrollbar-width:thin;scrollbar-color:#749b94 transparent;gap:0}
+.mapYears a{text-align:center;font:400 1.34rem/1 Instrument,serif;flex:1 0 auto;padding:15px 14px 23px}
+.mapYears a:before,.mapYears a:after{position:absolute;content:"";bottom:10px}
+.mapYears a:before{left:0;right:0;height:1px;background:#8cad9f}
+.mapYears a:first-child:before{left:50%}
+.mapYears a:last-child:before{right:50%}
+.mapYears a:after{
+ left:50%;width:7px;height:7px;transform:translate(-50%,3px);border-radius:50%;
+ background:#93afa9;box-shadow:0 0 0 3px var(--deep)
+}
+.mapYears a[aria-current]:after{background:var(--orange);box-shadow:0 0 0 3px var(--deep),0 0 0 4px var(--orange)}
+.sports{gap:0 18px;flex-wrap:wrap;margin:5px 0 20px}
+.sports .ic{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.sports button{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;padding:0;min-height:44px}
+.mapPeriods button:hover,.mapYears a:hover,.sports button:hover{color:#ffb17d}
 .heatTop,.heatLegend,.tools{display:flex;align-items:center;gap:8px}.heatTop{justify-content:space-between;flex-wrap:wrap;color:#f6f1da;margin-bottom:10px;font-size:14px}
 .heatTop span{font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:700}
 .heatTop label{font-size:13px;cursor:pointer}.heatTop input{accent-color:#ffa65d;vertical-align:middle}
@@ -57,13 +76,13 @@ footer{margin-top:50px;padding:25px 0 40px;border-top:1px solid var(--rule)}
 .heroArt:before{pointer-events:none;z-index:2}.heroArt .coverage{display:block;touch-action:none;cursor:crosshair;overflow:hidden;width:100%;height:auto;aspect-ratio:64/45}
 .heroArt .coverage:active{cursor:grabbing}.emptyHeat{padding:80px 32px}
 .scaleBar{position:absolute;left:5%;bottom:5%;border-bottom:2px solid #fffcde;pointer-events:none;color:#fff;font:12px DM;text-shadow:0 1px 5px black;white-space:nowrap}
-.tools{position:absolute;right:12px;bottom:12px;gap:4px}.tools button{border-radius:24px;font:500 13px DM;min-width:35px;height:35px;padding:0 10px;background:#0b3035ed}
+.tools{position:absolute;right:12px;bottom:12px;gap:4px}.tools button{border:1px solid #ffffff4a;border-radius:24px;font:500 13px DM;min-width:35px;height:35px;padding:0 10px;background:#0b3035ed}
 .tools button:hover{color:#113939;background:#fff8e8}.heatLegend{justify-content:center;font-size:12px;margin:15px 0 0;color:#e8f5ed;gap:14px;flex-wrap:wrap}
 .heatLegend i{width:11px;height:11px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:-1px}
 .heatHint{position:absolute;transform:translate(-50%,-145%);background:#fff8e8;color:#123935;font-size:13px;font-weight:650;pointer-events:none;padding:6px 12px;border-radius:8px}
 .heatBox{min-width:0}.visits{max-height:224px}.feature{padding:42px 0 50px}.artcaption{min-height:18px}
-@media(max-width:830px){.feature{display:flex;flex-direction:column;align-items:stretch;gap:22px}.feature>div:first-child{display:contents}.feature .eyebrow,.feature h1,.feature .select,.feature .sports,.feature .count{order:1;margin:0}.heatBox{order:2;max-width:570px;width:100%;margin:auto}.visits{order:3}.feature .art{max-width:none}.heatLegend{gap:10px}.feature{gap:15px}}
-@media(max-width:410px){.heatLegend{gap:8px;font-size:11px}.sports button{padding:6px 10px}.heatTop{gap:6px}}
+@media(max-width:830px){.feature{display:flex;flex-direction:column;align-items:stretch;gap:22px}.feature>div:first-child{display:contents}.feature .eyebrow,.feature h1,.feature .mapPeriods,.feature .sports,.feature .count{order:1;margin:0}.heatBox{order:2;max-width:570px;width:100%;margin:auto}.visits{order:3}.feature .art{max-width:none}.heatLegend{gap:10px}.feature{gap:15px}}
+@media(max-width:410px){.heatLegend{gap:8px;font-size:11px}.heatTop{gap:6px}}
 {{maps_css}}
 .placeIntro{max-width:43ch;font:1.1rem/1.45 DM,sans-serif;margin:-.2em 0 1.5em}
 .wrap.placeStories{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:3vw;padding-top:1em;padding-bottom:4em}
@@ -72,7 +91,7 @@ footer{margin-top:50px;padding:25px 0 40px;border-top:1px solid var(--rule)}
 .placeStories article h2{font:400 clamp(30px,3vw,52px)/1.04 Instrument,serif;margin:.5em 0 .3em}
 .placeStories p{font:1rem/1.6 DM,sans-serif;max-width:46ch}
 </style></head>
-<body><header><nav class="wrap"><a class="brand" href="Journal.html">{{tandem}}<span>Fratamico <i>Adventures</i></span></a><div><a href="Journal.html#trips">Trips</a><a href="Journal.html">World map ↗</a><a href="Library.html">Library</a></div></nav></header>
+<body><header><nav class="wrap"><a class="brand" href="Journal.html">{{tandem}}<span>Fratamico <i>Adventures</i></span></a><div><a href="Journal.html#adventures">Adventures</a><a href="Journal.html">World map ↗</a><a href="Library.html">Library</a></div></nav></header>
 <main id="content"></main><div class="wrap"><footer><span>Private preview · GPS tracks from the family library</span><span><a href="Catalog/Visits.csv">Visit list</a> &nbsp; / &nbsp; <a href="Library.html">Review library →</a></span></footer></div>
 <script id="feed" type="application/json">{{data}}</script>
 <script>
@@ -86,7 +105,7 @@ const visit=(v,i)=>'<a class="visit" data-index="'+i+'" href="'+v.url+'">'+h(v.w
 {{heatcode}}
 sections.filter(s=>s[0].layout==='seasonal').forEach(recurring);
 const trips=sections.filter(s=>s[0].layout==='trip').flat(),paper=document.createElement('section');paper.id='journeys';paper.className='wrap paper';
-paper.innerHTML='<div class="eyebrow">The travel journal</div><div class="row sectionTitle"><h2>Our <i>trips</i></h2><span>'+qty(trips.length,'trip')+' &nbsp; · &nbsp; '+qty(count(trips),'outing')+'</span></div><div class="grid">'+trips.map((v,i)=>{
+paper.innerHTML='<div class="eyebrow">The travel journal</div><div class="row sectionTitle"><h2>Our <i>adventures</i></h2><span>'+qty(trips.length,'adventure')+' &nbsp; · &nbsp; '+qty(count(trips),'outing')+'</span></div><div class="grid">'+trips.map((v,i)=>{
  const note=v.stops.length>1?v.stops.join(' · '):v.sports.join(' & ');
  return '<a class="journey" href="'+v.url+'"><div class="art"><div class="destinationMap"></div><span class="num">'+String(i+1).padStart(2,'0')+'</span><span class="cta">↗</span></div><div class="eyebrow">'+h([v.region,v.when].filter(Boolean).join(' · '))+' &nbsp; · &nbsp; '+qty(v.outings,'outing')+'</div><h3>'+h(v.name)+'</h3><div class="note">'+h(note)+'</div></a>'
 }).join('')+'</div>';
@@ -101,19 +120,44 @@ if(more.length){
  local.innerHTML=more.map(vs=>'<details><summary>'+h(vs[0].name)+' <span>'+(vs[0].layout==='local'?'Local outings':'Archive')+' · '+count(vs)+'</span></summary>'+vs.map(visit).join('')+'</details>').join('');
  root.appendChild(local)
 }
-if(!sections.length)paper.innerHTML='<h2>Our <i>trips</i></h2><p>Import GPS recordings from the <a href="Library.html">library</a> to see destinations.</p>';
+if(!sections.length)paper.innerHTML='<h2>Our <i>adventures</i></h2><p>Import GPS recordings from the <a href="Library.html">library</a> to see destinations.</p>';
 // The combined family page opens visits in the surrounding journal.
+let lastPlace,linked=false;
+function linkMaps(names){
+ const readable=url=>url.replace(/#trip\/([a-z0-9-]+)$/, (old,id)=>names.has(id)?'#where_we_went/'+names.get(id):old);
+ // Apply to both existing links and visits redrawn by a season or activity filter.
+ for(const v of sections.flat())v.url=readable(v.url);
+ for(const link of root.querySelectorAll('a[href*="#trip/"]'))link.href=readable(link.getAttribute('href'));
+ linked=true
+}
 if(window.name==='familyPlaces'&&window.parent!==window)window.addEventListener('message',e=>{
  if(e.source!==parent||typeof e.data?.openPlace!=='string')return;
- const key=e.data.openPlace;
+ if(!linked&&e.data.mapNames instanceof Map)linkMaps(e.data.mapNames);
+ const [key,query]=e.data.openPlace.split('?');
  const chosen=Array.from(root.children).find(node=>node.place&&encodeURIComponent(node.place)===key);
  for(const node of root.children)node.hidden=!!chosen&&node!==chosen;
- if(chosen)window.scrollTo(0,0)
+ if(chosen){
+  chosen.openPeriod(query);
+  if(lastPlace!==key)window.scrollTo(0,0)
+ }
+ lastPlace=key
 });
+else{
+ function openMapYear(){
+  const [key,query]=location.hash.slice(8).split('?');
+  for(const node of root.children)if(node.place){
+   const selected=key===encodeURIComponent(node.place);
+   node.openPeriod(selected?query:'');
+   if(selected)node.scrollIntoView({block:'start',behavior:'instant'})
+  }
+ }
+ window.addEventListener('hashchange',openMapYear);
+ if(location.hash.startsWith('#places/'))openMapYear()
+}
 if(window.name==='familyPlaces'&&window.parent!==window)document.addEventListener('click',e=>{
  const href=e.target.closest('a')?.getAttribute('href');
  if(!href)return;
- if(href==='Journal.html'||href==='Journal.html#trips'||href.startsWith('Journal.html#trip/')){
+ if(href==='Journal.html'||href==='Journal.html#adventures'||href.startsWith('Journal.html#trip/')||href.startsWith('Journal.html#where_we_went/')){
   e.preventDefault();
   parent.postMessage({familyRoute:href.split('#')[1]||'home'},'*')
  }else if(href==='#journeys'||href==='#'){

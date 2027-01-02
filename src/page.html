@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml;base64,{{favicon}}">
 <title>Fratamico Adventures • Our travel journal</title>
 <!--
-FRATAMICO ADVENTURES | Personal trip journal. Everything works without a server.
+FRATAMICO ADVENTURES | Personal trip journal. Embedded videos need a web server.
 Change the name and introduction here. No framework or build step needed.
 -->
 <style>
@@ -115,7 +115,7 @@ footer{flex-wrap:wrap}footer p{order:3}
 <nav class="row" aria-label="Main">
 <a href="#home" class="brand">{{tandem}}<span>Fratamico <i>Adventures</i></span></a>
 <div class="row links" id="links">
-<a class="active" id="goMap" href="#home">World map</a><a id="goTrips" href="#trips">Adventures</a><button id="bio">About us</button>
+<a class="active" id="goMap" href="#home">World map</a><a id="goTrips" href="#adventures">Adventures</a><button id="bio">About us</button>
 <button class="round" id="searchNav" aria-label="Search adventures"><svg class="ic" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button></div>
 <button id="menu" class="round" aria-controls="links" aria-label="Open navigation" aria-expanded="false"><i data-icon="menu"></i></button>
 </nav>
@@ -142,10 +142,10 @@ footer{flex-wrap:wrap}footer p{order:3}
 <button id="fullAtlas" aria-expanded="false"><i data-icon="expand"></i> Expand map</button>
 </div>
 </section>
-<main id="trips"><div class="sectionTop"><h1>Our <i>adventures</i></h1></div>
+<main id="trips"><div id="adventures" class="sectionTop"><h1>Our <i>adventures</i></h1></div>
 <div id="searchbar" hidden><input type="search" hidden id="find" aria-label="Search adventures" placeholder="Search by place, trip, or year"><button id="clearSearch" class="round" aria-label="Close search"><i data-icon="close"></i></button></div>
 <div class="archive">
-<div id="years" role="navigation" aria-label="Adventures by year" hidden></div>
+<div id="years" class="yearScale" role="navigation" aria-label="Adventures by year" hidden></div>
 <div id="cards"></div>
 </div></main>
 </div>
@@ -154,7 +154,7 @@ footer{flex-wrap:wrap}footer p{order:3}
 <main id="returnVisits" hidden></main>
 <main id="detail" hidden>
 <div class="tripHero"><img id="tripImage" alt=""><div class="heroCopy">
-<a class="crumb" href="#trips"><i data-icon="prev"></i> All adventures</a>
+<a class="crumb" href="#adventures"><i data-icon="prev"></i> All adventures</a>
 <div><div id="tripMeta" class="smallcaps"></div><h1 id="tripName"></h1><div class="stats" id="tripStats"></div></div></div><button id="albumShortcut" aria-label="Jump to photos"></button>
 </div>
 <div class="tripContent">
@@ -169,6 +169,7 @@ footer{flex-wrap:wrap}footer p{order:3}
 <aside id="legs"><div class="row"><strong id="legCount"></strong><button id="seeAll" class="under">Show all</button></div><div id="legList"></div><div id="highlight" aria-live="polite"></div></aside>
 </div>
 <div class="sourceRow"><span id="tripNote"></span><button class="under" id="downloadHere" hidden>Save trip as HTML</button><button class="under" id="routeFile">Download trip GPX</button></div>
+<div id="albumHighlights"></div>
 <div class="row sectionTop albumTop"><h2 id="photoHeading">Trip photos</h2><div class="row"><button id="allPics" class="under">View all photos</button><span class="note" id="albumTotal"></span></div></div>
 <div id="album"></div>
 <div class="row endLinks"><a href="#home" class="btn line"><i data-icon="map"></i>World map</a><button id="another" class="btn primary">Next trip</button></div>
@@ -188,6 +189,7 @@ footer{flex-wrap:wrap}footer p{order:3}
 <!-- DIALOGS -->
 <script id="tripFeed" type="application/json">[]</script>
 <script id="photoFeed" type="application/json">[]</script>
+<script id="highlightFeed" type="application/json">[]</script>
 <script id="mapFeed" type="application/json">[]</script>
 <script>
 "use strict";

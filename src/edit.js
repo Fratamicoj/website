@@ -57,7 +57,7 @@ function updateReview(){
  if(!metrics.d){$('report').textContent=draft.media.length?draft.media.length+' media files ready. Add a GPX or TCX track to place them.':'Choose a valid GPS track to continue.';return}
  const media=draft.media;
  for(const m of media){
-  if(!m.manual&&!m.fixed)Object.assign(m,matchMedia({...m,at:null},points,metrics.dist))
+  if(!m.manual&&!m.fixed)Object.assign(m,matchRouteMedia({...m,at:null},points,metrics.dist))
  }
  const pending=media.filter(m=>m.at==null).length;
  $('report').textContent=draft.legs.length+' route segment'+(draft.legs.length===1?'':'s')+' · '+draft.miles.toFixed(1)+' mi · '+media.length+' media files'+(pending?'\n'+pending+' need review. Drag to place them or keep them in the gallery only.':'');
@@ -120,13 +120,13 @@ $('builder').onsubmit=async e=>{
  $('saveTrip').disabled=true;
  try{await storeRecord('put',record)}catch{trip.temporary=true}
  $('saveTrip').disabled=false;
- data=[trip,...data.filter(t=>t.id!==trip.id)];cards();feature(0);editor.close();if(location.hash==="#trip/"+encodeURIComponent(trip.id))navigate();else go(trip);
+ data=[trip,...data.filter(t=>t.id!==trip.id)];cards();feature(0);editor.close();if(location.hash===mapHash(trip))navigate();else go(trip);
 
 };
 $('removeTrip').onclick=async()=>{
  if($('removeTrip').textContent!=='Confirm removal'){$('removeTrip').textContent='Confirm removal';return}
  try{await storeRecord('delete',editingId)}catch{if(!draft.source?.temporary){$('report').textContent='Removal failed. Please try again.';return}}
- data=data.filter(t=>t.id!==editingId);if(!data.length)data=samples.slice();feature(0);cards();editor.close();location.hash='trips'
+ data=data.filter(t=>t.id!==editingId);if(!data.length)data=samples.slice();feature(0);cards();editor.close();location.hash='adventures'
 };
 function dataURL(file){
  return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(file)})

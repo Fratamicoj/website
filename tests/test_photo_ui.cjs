@@ -8,11 +8,12 @@ const source = [
   atlas.split('function sample(')[0],
   atlas.slice(atlas.indexOf('let indexedSource'),atlas.indexOf('function changeScene(')),
   atlas.slice(atlas.indexOf('function cards()'),atlas.indexOf("$('searchNav').onclick")),
-  detail.split('function openTrip(')[0],
+  detail.split('function visitDate(')[0],
   `const icon=()=>'',glyph={camera:''},allowBasemaps=false,cancelAnimationFrame=()=>{};
   function pan(){}
+  const lead=()=>'',tripHighlights=()=>'';
   let trip=groupTrip(fromFeed(raw)),data=[trip],searching=false,selected=-1;
-  return {cards,makeMap,drawMapPhotos,choose,album,photo,viewer,trip,safeSource};`
+  return {cards,makeMap,drawMapPhotos,choose,album,photo,viewer,trip,safeSource,openTrip,selection:()=>selected};`
 ].join('\n');
 const url = n => 'https://d1sv1htalr3poi.cloudfront.net/photos/v1/'+String(n).repeat(64)+'.jpg';
 const raw = {id:'family-visit-example',title:'Island',date:'2025-06-15',kind:'Hiking',region:'West',
@@ -23,8 +24,16 @@ const raw = {id:'family-visit-example',title:'Island',date:'2025-06-15',kind:'Hi
   ]};
 for(const width of [390, 1250]){
   const elements = {};
-  const make = () => ({classList:{add(){},toggle(){}},style:{},children:[],clientWidth:width,
-    clientHeight:500,setAttribute(k,v){this[k]=v},addEventListener(){},querySelector(){return null},querySelectorAll(){return []},
+  const make = () => ({classList:{add(){},toggle(){}},style:{},children:[],clientWidth:width,focus(){},
+    clientHeight:500,setAttribute(k,v){this[k]=v},addEventListener(){},querySelector(selector){
+      if(selector!=='.mapStrip')return null;
+      const buttons=[...this.innerHTML.matchAll(/<button type="button" data-(leg|index)="(\d+)"/g)]
+        .map(([,key,value])=>({dataset:{[key]:value}}));
+      const rail={clientWidth:width-210,scrollWidth:buttons.length*60,scrollLeft:0,
+        scrollBy({left}){this.scrollLeft+=left;this.onscroll()},querySelectorAll:()=>buttons};
+      this.strip={children:[make(),rail,make()],buttons};
+      return this.strip
+    },querySelectorAll(){return []},
     append(child){this.children.push(child)},replaceChildren(){this.children=[]},showModal(){this.open=true}});
   const $ = id => elements[id] ??= make();
   const document = {createElement:make,querySelectorAll:()=>[]};
@@ -74,10 +83,17 @@ for(const width of [390, 1250]){
   assert.ok($('frame').innerHTML.includes(url(1)));
   assert.equal($('desc').hidden,false);
   assert.equal($('desc').textContent,'Lunch <here>');
-  const multi=new Function('document','$','raw',source)(document,$,{...raw,
+  const location={hash:'#adventure/island'},history={state:{saved:true},replaceState(state,_,hash){
+    assert.equal(state,this.state);
+    location.hash=hash
+  }};
+  document.querySelector=()=>null;
+  const multi=new Function('document','$','location','history','raw',source)(document,$,location,history,{...raw,
+    routeNames:['Café & Pier','Café & Pier'],
     tracks:[...raw.tracks,[[42.02,9.01],[42.04,9.02]]],
     media:[{...raw.media[0],at:.25},{...raw.media[1],routeIndex:1}]});
-  multi.choose(-1);
+  multi.openTrip(multi.trip);
+  assert.equal(location.hash,'#adventure/island');
   assert.equal(toggle.hidden,false);
   assert.equal(toggle['aria-checked'],'false');
   assert.equal(pins.innerHTML,'');
@@ -85,18 +101,77 @@ for(const width of [390, 1250]){
   assert.ok(pins.innerHTML.includes(url(2)));
   assert.ok(!pins.innerHTML.includes(url(5)));
   multi.choose(1);
-  assert.equal(toggle.hidden,true);
-  assert.equal(pins.innerHTML,'');
+  const copied=location.hash;
+  assert.equal(copied,'#where_we_went/island/cafe_and_pier_2');
+  assert.equal(toggle.hidden,false);
+  assert.match(pins.innerHTML,/aria-label="Route photos"/);
+  assert.ok(pins.innerHTML.includes(url(5)));
+  assert.doesNotMatch(pins.innerHTML,/geoPhoto|<circle/);
+  pins.strip.buttons[0].onclick();
+  assert.ok($('big').innerHTML.includes(url(4)));
+  multi.choose(0);
+  assert.equal(location.hash,'#where_we_went/island/cafe_and_pier');
+  location.hash=copied;
+  multi.openTrip(multi.trip);
+  assert.equal(multi.selection(),1);
   multi.choose(0);
   assert.equal(toggle['aria-checked'],'true');
   toggle.onclick();
   multi.choose(-1);
+  assert.equal(location.hash,'#where_we_went/island');
   assert.equal(toggle['aria-checked'],'false');
   const place={placeOnly:true,media:[],albumPhotos:[{...raw.media[0],at:null},raw.media[1]]};
   multi.drawMapPhotos(place,()=>[width/2,250],width,500,[]);
   $('toggleAreaPhotos').onclick();
   assert.ok($('areaPhotos').innerHTML.includes(url(2)));
   assert.ok(!$('areaPhotos').innerHTML.includes(url(5)));
+  const noGps={...place,albumPhotos:[raw.media[1]]};
+  multi.drawMapPhotos(noGps,()=>[width/2,250],width,500,[]);
+  assert.match($('areaPhotos').innerHTML,/aria-label="Trip photos"/);
+  $('areaPhotos').strip.buttons[0].onclick();
+  assert.ok($('big').innerHTML.includes(url(4)));
+  multi.drawMapPhotos(place,()=>[-10,-10],width,500,[]);
+  assert.equal($('toggleAreaPhotos').hidden,true);
+  assert.equal($('areaPhotos').innerHTML,'');
+
+  // A known outing with no timed points still has photos, but no fabricated pins.
+  const untimed=new Function('document','$','raw',source)(document,$,{...raw,
+    tracks:Array(14).fill(raw.tracks[0]),media:[
+      ...Array.from({length:14},(_,routeIndex)=>({...raw.media[1],routeIndex})).filter(m=>m.routeIndex!==8),
+      {routeIndex:1,src:'media/test.mp4',video:true,title:'Clip'}
+    ]});
+  untimed.choose(-1);
+  assert.equal(toggle.hidden,false);
+  assert.equal(toggle['aria-checked'],'false');
+  toggle.onclick();
+  assert.match(pins.innerHTML,/aria-label="Photos by route"/);
+  assert.doesNotMatch(pins.innerHTML,/geoPhoto|<circle|data-leg="8"/);
+  const strip=pins.strip;
+  assert.equal(strip.buttons.length,13);
+  assert.equal(strip.buttons.at(-1).dataset.leg,'13');
+  const [prev,rail,next]=strip.children;
+  assert.equal(next.hidden,width>1000);
+  if(!next.hidden){
+    assert.equal(prev.disabled,true);
+    next.onclick();
+    assert.equal(prev.disabled,false);
+    assert.ok(rail.scrollLeft>0)
+  }
+  untimed.makeMap();
+  assert.equal(pins.strip,strip);
+  strip.buttons[1].onclick();
+  assert.equal(untimed.selection(),1);
+  assert.equal(pins.strip.buttons.length,2);
+  pins.strip.buttons[1].onclick();
+  assert.match($('big').innerHTML,/video controls.*media\/test.mp4/);
+  assert.ok(untimed.trip.media.every(m=>m.at===null));
+  toggle.onclick();
+  untimed.choose(8);
+  assert.equal(toggle.hidden,true);
+  assert.equal(pins.innerHTML,'');
+  untimed.choose(-1);
+  assert.equal(toggle.hidden,false);
+  assert.equal(toggle['aria-checked'],'false');
   console.log('Photo UI logic passed for '+width+'px. Cover, gallery, route pin, replay and viewer checked.');
 }
 
@@ -188,6 +263,7 @@ for(const width of [390,1250]){
   };
   const history={
     get state(){return entries[index].state},
+    pushState(state,_,hash){entries.splice(++index,Infinity,{hash,state:structuredClone(state)})},
     replaceState(state,_,hash){entries[index]={hash,state:structuredClone(state)}},
     back(){index--;api.navigate()},forward(){index++;api.navigate()}
   };
@@ -231,8 +307,12 @@ for(const width of [390,1250]){
   assert.equal(groups.at(-1).attrs['aria-label'],'Undated adventures');
   groups.forEach((g,i)=>{g.y=500+i*1000;g.firstElementChild.y=g.y});
   rail.children.forEach((b,i)=>{b.offsetLeft=desktop?0:i*68;b.offsetTop=desktop?i*48:0});
+  assert.equal(rail.children[8].href,'#adventures/2018');
+  rail.children[8].onclick({metaKey:true,preventDefault(){assert.fail('Allow opening a new tab')}});
+  assert.equal(location.hash,'');
   rail.onpointerdown({currentTarget:rail,target:rail.children[0],button:0,pointerId:1,pointerType:desktop?'mouse':'touch'});
   if(desktop){
+    rail.onpointermove({pointerId:1,buttons:1,clientY:310});
     rail.onpointermove({pointerId:1,buttons:1,clientY:390});
     rail.onpointerup();
   }else{
@@ -243,17 +323,29 @@ for(const width of [390,1250]){
   assert.equal(scrolled,groups[8]);
   assert.equal(focused,groups[8].firstElementChild);
   assert.equal(rail.querySelector('[aria-current]').textContent,'2018');
+  assert.equal(location.hash,'#adventures/2018');
+  assert.equal(index,1);
+  rail.children[2].click();
+  assert.equal(location.hash,'#adventures/2024');
+  history.back();
+  assert.equal(scrolled,groups[8]);
+  history.forward();
+  assert.equal(scrolled,groups[2]);
+  rail.children[8].click();
+  window.scrollY=0;
+  api.navigate(false);
+  assert.equal(window.scrollY,groups[8].y);
   window.scrollY=groups[5].y-140;
   api.followYear({type:'scroll'});
   assert.equal(rail.querySelector('[aria-current]').textContent,'2021');
   const card=groups[5].firstElementChild;
   card.click();
-  assert.equal(location.hash,'#photos/island-5');
+  assert.equal(location.hash,'#adventure/island_5');
   api.navigate();
-  assert.match($('returnVisits').innerHTML,/href="#trips".*All adventures/);
+  assert.match($('returnVisits').innerHTML,/href="#adventures\/2021".*All adventures/);
   assert.equal(window.scrollY,0);
   history.back();
-  assert.equal(location.hash,'#trips');
+  assert.equal(location.hash,'#adventures/2021');
   assert.equal(focused,card);
   assert.equal(card.getBoundingClientRect().top,140);
   history.forward();
@@ -262,7 +354,8 @@ for(const width of [390,1250]){
   window.scrollY=groups[8].y+24;
   const older=groups[8].firstElementChild;
   older.click();api.navigate();
-  location.hash='#trips';api.navigate();
+  location.hash='#trips/2018';api.navigate();
+  assert.equal(location.hash,'#adventures/2018');
   assert.equal(focused,older);
   assert.equal(older.getBoundingClientRect().top,-24);
   assert.equal(rail.querySelector('[aria-current]').textContent,'2018');

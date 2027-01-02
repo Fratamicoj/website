@@ -28,17 +28,48 @@ class AdventureTests(TestCase):
             "Island,2024-07-18,2024-07-25,42,9,90,feature,West\n"
             "Mainland,2024-07-18,2024-07-25,44,7,90,trip,East\n")
 
-    def save(self,who,index,day=22,lat=42,reverse=False,sport="Ride"):
+    def save(self,who,index,day=22,lat=42,reverse=False,sport="Ride",name="Local"):
         f = self.people[who][1]/(str(index)+".route")
         pts = [[lat,9,None,None],[lat+.01,9.01,None,None],[lat+.015,9.02,None,None]]
         if reverse:
             pts.reverse()
-        entry = dict(sport=sport,loaded=1,name="Local",description="Note",date=f"2024-07-{day}")
+        entry = dict(sport=sport,loaded=1,name=name,description="Note",date=f"2024-07-{day}")
         shot = dict(caption="Lunch",src="data:image/jpeg;base64,YWJj",lat=lat,lon=9)
         trip = dict(tracks=[pts],routeNames=["Local"],media=[shot])
         f.write_bytes(gzip.compress(json.dumps(dict(entries=[entry],trips=[trip]),
                                                separators=(",",":")).encode()))
         return f
+
+    def test_ski_recorded_as_ride_keeps_both_titles_and_old_album_slot(self):
+        rules = self.root/"Places.csv"
+        rules.write_text(rules.read_text()+"Peak,42,9,30,Europe/Paris,seasonal,5,11,3\n")
+        self.save(0,1,name="Good day for skiing!")
+        self.save(1,2,sport="AlpineSki",name="Morning activity")
+        self.save(1,3,sport="NordicSki",day=23)
+        self.save(0,4,sport="Hike",day=24)
+        feed,albums,_,stats = a.catalog(self.root,self.people)
+        self.assertEqual(stats["paired"],1)
+        parts = feed[0]["summary"]["parts"]
+        self.assertEqual([p["sport"] for p in parts],["Hiking","Downhill","Cross-country"])
+        self.assertEqual(parts[1]["aliases"],[{"id":"c0-3","sport":"Cycling"}])
+        self.assertNotIn("c0-3",albums)
+        ski = preview.album(albums[parts[1]["id"]])
+        self.assertEqual(ski["routeKinds"],["Downhill"])
+        self.assertEqual({m["activityTitle"] for m in ski["media"]},{"Good day for skiing!","Morning activity"})
+
+    def test_ski_title_needs_independent_same_day_slope_evidence(self):
+        self.save(0,1,name="Morning ski")
+        self.save(1,2,sport="AlpineSki")
+        self.save(0,3,name="Après ski bike ride")
+        self.save(0,4,name="Road to ski area",lat=42.1)
+        self.save(0,5,name="Ride")
+        self.save(0,6,name="Ski runs",day=23)
+        self.save(0,7,name="Morning spring ski",day=24)
+        self.save(0,8,sport="AlpineSki",day=24)
+        _,_,rows,_ = a.catalog(self.root,self.people)
+        corrected = [r.name for r in rows if r.previous_kind]
+        self.assertEqual(corrected,["Morning ski"])
+        self.assertEqual(sum(r.kind=="Cycling" for r in rows),5)
 
     def test_ordered_rules_and_regrouping(self):
         plans = list(cluster.adventures(self.root))
@@ -188,7 +219,7 @@ class AdventureTests(TestCase):
         def original(day,lat=42):
             start=dt.datetime(2024,7,day,12,tzinfo=dt.timezone.utc).timestamp()*1000
             leg=[[lat,9,None,start],[lat+.01,9.01,None,start+60000],[lat+.015,9.02,None,start+120000]]
-            return ("Biking",leg,"Test ride",[dict(src="Media/family%20photo.jpg",at=.4,title="Lunch")])
+            return ("Cycling",leg,"Test ride",[dict(src="Media/family%20photo.jpg",at=.4,title="Lunch")])
         feed,albums,rows,stats=a.catalog(root,self.people,[original(22),original(23),original(22,43)])
         self.assertEqual((stats["watch_used"],stats["watch_added"],stats["watch_review"]),(1,1,1))
         self.assertEqual(feed[0]["summary"]["routes"],2)
@@ -211,7 +242,7 @@ class AdventureTests(TestCase):
         s = feed[0]["summary"]
         self.assertTrue(s["stories"])
         self.assertNotIn("id",s["stories"][0])
-        self.assertEqual(s["parts"][0]["sport"],"Biking")
+        self.assertEqual(s["parts"][0]["sport"],"Cycling")
         self.assertEqual(len(albums),1)
 
     def test_across_america_uses_johns_name_and_only_his_rides(self):
@@ -219,10 +250,11 @@ class AdventureTests(TestCase):
         self.save(0,1,day=22)
         self.save(1,2,day=23)
         feed,albums,_,_ = a.catalog(self.root,self.people)
+        self.assertEqual(feed[0]["title"],"Cycling Across America")
         summary = feed[0]["summary"]
         self.assertIn("John",summary["intro"])
         ride = summary["ride"]
-        self.assertEqual(ride["title"],"Across America · John’s ride")
+        self.assertEqual(ride["title"],"Cycling Across America · John’s ride")
         self.assertEqual(preview.album(albums[ride["id"]])["date"],"2024-07-23")
 
     def test_preview_is_local_and_escapes_text(self):

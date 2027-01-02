@@ -4,6 +4,10 @@ Open [index.html](index.html) in a browser to explore the family’s real trips.
 
 In the updated gallery, choose a year on the left or swipe across years on a phone. After visiting an album, use Back or **All adventures** to return to the same card and search results.
 
+Copy an adventure link such as `#adventure/cycling_across_america` to open the entire trip. Copy its map link, `#where_we_went/cycling_across_america`, to go to the map. A year link such as `#adventures/2026` opens that year in the gallery.
+
+To watch the East Africa highlight on this Mac, run `./PreviewHighlights.command` and leave Terminal open. The hosted page plays the video directly.
+
 See [PROJECT.md](PROJECT.md) for current trip counts, grouping decisions, and the review queue.
 
 ## Updating the site

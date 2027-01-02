@@ -46,7 +46,7 @@ def dist(a, b):
 
 def sport(value):
     name = (value or "").lower()
-    for pattern, kind in [(r"bike|biking|cycl|ride|gravel|mtb|vélo", "Biking"),
+    for pattern, kind in [(r"bike|biking|cycl|ride|gravel|mtb|vélo", "Cycling"),
                           (r"ski|snowboard|downhill|cross.country", "Skiing"), (r"run|jog", "Running"),
                           (r"hik|walk|trek", "Hiking")]:
         if re.search(pattern, name):
@@ -180,8 +180,8 @@ def read_fit(raw):
                             tm+631065600 if tm is not None and tm >= 0x10000000 else None))
         if msg in (18, 12):
             code = row.get(5 if msg == 18 else 0)
-            kind = {1:"Running",2:"Biking",11:"Walking",12:"Cross-country",13:"Downhill",14:"Snowboarding",
-                    17:"Hiking",21:"Biking",35:"Snowshoe"}.get(code, kind)
+            kind = {1:"Running",2:"Cycling",11:"Walking",12:"Cross-country",13:"Downhill",14:"Snowboarding",
+                    17:"Hiking",21:"Cycling",35:"Snowshoe"}.get(code, kind)
     return None, kind or profile, [records]
 
 

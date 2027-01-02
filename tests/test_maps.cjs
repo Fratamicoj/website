@@ -133,7 +133,8 @@ for(const width of [390,1250]){
   const elements={},frames=[];
   let view;
   const $=id=>elements[id]??={style:{},classList:{toggle(){}},clientWidth:width,clientHeight:500,
-    getBoundingClientRect:()=>({left:10,top:20,width,height:500}),
+    setAttribute(name,value){this[name]=value},
+    setAttribute(k,v){this[k]=v},getBoundingClientRect:()=>({left:10,top:20,width,height:500}),
     addEventListener(name,listener,options){this[name]=listener;assert.equal(options.passive,false)}};
   const choose=routeControls($,fn=>frames.push(fn),{viewport:map.viewport,update:(_,v)=>view=v});
   const flush=()=>frames.splice(0).forEach(fn=>fn());
@@ -151,6 +152,7 @@ for(const width of [390,1250]){
   assert.equal(svg.match(/class="tag"[^>]*><rect [^>]*rx=/g).length,2);
   assert.equal(svg.match(/<rect class="tagHit"[^>]*rx=/g).length,2);
   assert.equal($('toggleRoutePhotos').hidden,true);
+  assert.equal($('toggleRoutePhotos')['aria-checked'],'false');
   assert.equal(svg.match(/class="routeHit"/g).length,2);
   assert.doesNotMatch(svg,/<use\b/);
   for(const [,d] of lines)assert.ok(svg.includes('d="'+d+'" role="button"'));
